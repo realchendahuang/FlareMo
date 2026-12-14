@@ -69,7 +69,7 @@ export function MemoCardHeader({
     <>
       <div className="flex w-full items-center justify-between gap-2">
         <Link
-          className="group/time flex min-w-0 items-center gap-2 rounded-sm text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25"
+          className="tone-focus group/time flex min-w-0 items-center gap-2 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink focus-visible:text-tone-ink"
           onFocus={prefetchDetail}
           onMouseEnter={prefetchDetail}
           params={{ memoId: memo.id }}
@@ -79,9 +79,9 @@ export function MemoCardHeader({
               reads ("Kim · 3 分钟前"); a personal note has no audience
               besides its author, so the name is noise there. */}
           {memo.visibility !== "private" && memo.creator_name && (
-            <span className="shrink-0 font-medium text-foreground/80">
+            <span className="shrink-0 font-medium text-tone-ink">
               {memo.creator_name}
-              <span className="ms-2 font-normal text-muted-foreground">·</span>
+              <span className="ms-2 font-normal text-tone-ink-faint">·</span>
             </span>
           )}
           {/* flomo's header rule: identity only, no placeholders. The
@@ -103,7 +103,7 @@ export function MemoCardHeader({
           {commentAction}
           {memo.pinned && memo.state === "normal" && (
             <span
-              className="inline-flex size-6 items-center justify-center text-muted-foreground"
+              className="inline-flex size-6 items-center justify-center text-tone-ink-muted"
               title={t("memo.pinned")}
             >
               <PinIcon aria-label={t("memo.pinned")} className="size-3.5" />

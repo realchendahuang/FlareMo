@@ -65,7 +65,7 @@ export function ComposerCanvasToolbar({
   const { t } = useI18n();
   const attachmentInputId = `flaremo-canvas-attachment-${useId()}`;
   return (
-    <div className="flex min-w-0 items-center gap-0.5 sm:gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5 [mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)] sm:[mask-image:none]">
+    <div className="tone-no-scrollbar flex min-w-0 items-center gap-0.5 sm:gap-1 overflow-x-auto py-0.5 [mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)] sm:[mask-image:none]">
       {/* Headings */}
       <Button
         aria-label={t("article.toolH2")}
@@ -100,7 +100,7 @@ export function ComposerCanvasToolbar({
         <Heading3Icon />
       </Button>
 
-      <div className="h-4 w-px bg-border/60 mx-0.5" />
+      <div className="h-4 w-px bg-tone-border mx-0.5" />
 
       {/* Inline formatting */}
       <Button
@@ -168,7 +168,7 @@ export function ComposerCanvasToolbar({
         <CodeIcon />
       </Button>
 
-      <div className="h-4 w-px bg-border/60 mx-0.5" />
+      <div className="h-4 w-px bg-tone-border mx-0.5" />
 
       {/* Blocks: Quote, Rule, Table */}
       <Button
@@ -222,7 +222,7 @@ export function ComposerCanvasToolbar({
         <TableIcon />
       </Button>
 
-      <div className="h-4 w-px bg-border/60 mx-0.5" />
+      <div className="h-4 w-px bg-tone-border mx-0.5" />
 
       {/* Lists */}
       <Button
@@ -274,7 +274,7 @@ export function ComposerCanvasToolbar({
         <CheckSquareIcon />
       </Button>
 
-      <div className="h-4 w-px bg-border/60 mx-0.5" />
+      <div className="h-4 w-px bg-tone-border mx-0.5" />
 
       {/* Tag, Attachments, Date & Voice */}
       <Button
@@ -343,7 +343,7 @@ export function ComposerCanvasToolbar({
         <Button
           aria-label={t("composer.voice")}
           title={t("composer.voice")}
-          className={voiceActive ? "text-brand-600" : undefined}
+          className={voiceActive ? "text-tone-accent-ink" : undefined}
           disabled={isPending}
           size="icon-sm"
           type="button"

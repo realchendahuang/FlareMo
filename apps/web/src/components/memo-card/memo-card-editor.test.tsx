@@ -523,5 +523,8 @@ describe("MemoCardEditor attachment uploads and keyboard UX (Issue #162)", () =>
       visibility: "private",
     });
     expect(container.querySelector("#flaremo-card-editor-input")).toBeNull();
+    expect(container.querySelector("article")?.className).toContain(
+      "tone-card",
+    );
   });
 });

@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <!-- Updated by the bootstrap script below and by ThemeProvider so the
          browser chrome / iOS status bar tracks the resolved theme. -->
-    <meta data-flaremo-theme-color name="theme-color" content="#faf9f7" />
+    <meta data-flaremo-theme-color name="theme-color" content="#f7f7f5" />
     <link
       data-dark-href="/brand/flaremo-mark-dark-320.png"
       data-flaremo-favicon
@@ -32,13 +32,14 @@
               : "light"
             : theme;
         document.documentElement.classList.add(resolved);
+        document.documentElement.dataset.toneMode = resolved;
         const favicon = document.querySelector("[data-flaremo-favicon]");
         const faviconHref =
           favicon?.dataset[resolved === "dark" ? "darkHref" : "lightHref"];
         if (faviconHref) favicon.href = faviconHref;
         const themeColor = document.querySelector("[data-flaremo-theme-color]");
         if (themeColor) {
-          themeColor.content = resolved === "dark" ? "#0d0c0b" : "#faf9f7";
+          themeColor.content = resolved === "dark" ? "#111110" : "#f7f7f5";
         }
       } catch {}
       // Mirror I18nProvider's resolution (stored preference, else navigator)
@@ -65,7 +66,7 @@
       } catch {}
     </script>
   </head>
-  <body>
+  <body class="tone-app">
     <!-- Marker the service worker looks for before it will cache this document
          as the offline app shell: it proves the response is the real app rather
          than a Cloudflare Access login or error page. -->

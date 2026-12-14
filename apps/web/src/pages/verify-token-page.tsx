@@ -47,17 +47,15 @@ export function VerifyTokenPage({
   return (
     <AuthPageFrame title={t(title)}>
       {result === "pending" && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-tone-ink-muted">
           {t("auth.verifyEmailVerifying")}
         </p>
       )}
       {result === "ok" && (
         <div className="flex flex-col gap-3">
-          <p className="text-sm leading-6 text-muted-foreground">
-            {t(success)}
-          </p>
+          <p className="text-sm leading-6 text-tone-ink-muted">{t(success)}</p>
           <Link
-            className="text-sm font-medium text-brand-600 underline-offset-4 hover:underline"
+            className="tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-accent-ink underline-offset-4 hover:underline"
             to="/login"
           >
             {t("auth.signIn")}
@@ -69,11 +67,9 @@ export function VerifyTokenPage({
           {/* An expired link is a dead end to explain, not an alarm: muted
               like the success copy, so the one link below stays the only
               colored thing on the card. */}
-          <p className="text-sm leading-6 text-muted-foreground">
-            {t(invalid)}
-          </p>
+          <p className="text-sm leading-6 text-tone-ink-muted">{t(invalid)}</p>
           <Link
-            className="text-sm font-medium text-brand-600 underline-offset-4 hover:underline"
+            className="tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-accent-ink underline-offset-4 hover:underline"
             to="/login"
           >
             {t("auth.signIn")}

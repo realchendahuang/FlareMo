@@ -178,6 +178,7 @@ describe("MemoContent", () => {
     expect(cards[0]?.textContent).toContain(
       "Ember 3 keeps the surface calm and paper-warm.",
     );
+    expect(cards[0]?.className).toContain("bg-tone-subtle");
   });
 
   it("opens the lightbox when clicking an inline markdown image without wrapping it in a button", async () => {

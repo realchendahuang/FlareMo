@@ -132,15 +132,15 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
   if (isLoading && !hasData) {
     return (
       <div aria-hidden="true" className="flex flex-col gap-2 py-2">
-        <Skeleton className="h-12 w-full rounded-lg" />
-        <Skeleton className="h-12 w-full rounded-lg" />
+        <Skeleton className="h-12 w-full rounded-[var(--tone-radius-md)]" />
+        <Skeleton className="h-12 w-full rounded-[var(--tone-radius-md)]" />
       </div>
     );
   }
   if (isError && !hasData) {
     return (
       <QueryErrorState
-        className="min-h-40 py-6 text-muted-foreground"
+        className="min-h-40 py-6 text-tone-ink-muted"
         isRetrying={isRefetching}
         onRetry={() => void refetch()}
       />
@@ -153,7 +153,7 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
           <EmptyMedia variant="icon">
             <BellIcon />
           </EmptyMedia>
-          <EmptyDescription className="text-xs">
+          <EmptyDescription className="text-sm text-tone-ink-muted">
             {t("notifications.empty")}
           </EmptyDescription>
         </EmptyHeader>
@@ -167,17 +167,17 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
         const unread = notification.status === "unread";
         return (
           <button
-            className="flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-start outline-none motion-safe:transition-colors motion-safe:duration-150 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/25"
+            className="tone-menu-item tone-focus flex items-start gap-2.5 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-start motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover"
             key={notification.name}
             type="button"
             onClick={() => activate(notification)}
           >
             <span
               className={cn(
-                "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md",
+                "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)]",
                 unread
-                  ? "bg-card text-foreground shadow-xs ring-1 ring-border/70 dark:bg-muted"
-                  : "bg-muted/70 text-muted-foreground",
+                  ? "border border-tone-border bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-xs)]"
+                  : "bg-tone-subtle text-tone-ink-muted",
               )}
             >
               <Icon className="size-3.5" />
@@ -187,8 +187,8 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
                 className={cn(
                   "flex items-center justify-between gap-2 text-xs",
                   unread
-                    ? "font-medium text-foreground"
-                    : "text-muted-foreground",
+                    ? "font-medium text-tone-ink"
+                    : "text-tone-ink-secondary",
                 )}
               >
                 <span className="min-w-0 truncate">
@@ -201,18 +201,18 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
                     )}
                   {t(TYPE_LABELS[notification.type])}
                 </span>
-                <span className="shrink-0 font-normal tabular-nums text-muted-foreground">
+                <span className="shrink-0 font-sans font-normal text-tone-ink-muted tone-tabular">
                   {formatMemoRelativeTime(notification.create_time, locale)}
                 </span>
               </span>
-              <span className="line-clamp-2 text-xs break-words text-muted-foreground">
+              <span className="line-clamp-2 text-[13px] break-words text-tone-ink-muted">
                 {notification.memo_snippet}
               </span>
             </span>
             {unread && (
               <span
                 aria-hidden="true"
-                className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
+                className="mt-2 size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent"
               />
             )}
           </button>

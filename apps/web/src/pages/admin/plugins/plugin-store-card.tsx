@@ -87,7 +87,6 @@ export function PluginStoreCard({
               onChange={handleUpload}
             />
             <Button
-              className="h-7 text-xs"
               disabled={busy}
               size="sm"
               type="button"
@@ -117,10 +116,10 @@ export function PluginStoreCard({
         </div>
       }
     >
-      <div className="flex flex-col gap-4 p-3.5">
+      <div className="tone-stack flex flex-col gap-3 p-3.5">
         {uploadError && <Alert variant="destructive">{uploadError}</Alert>}
         <div className="flex flex-wrap items-center gap-2">
-          <StoreIcon className="size-4 shrink-0 text-muted-foreground" />
+          <StoreIcon className="size-4 shrink-0 text-tone-ink-muted" />
           {(storeQuery.data?.sources ?? []).map((source) => (
             <Badge
               key={source.id}
@@ -133,37 +132,37 @@ export function PluginStoreCard({
           ))}
         </div>
         {storeQuery.isPending && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-tone-ink-muted">
             <Spinner className="size-4" />
             {t("admin.plugins.loading")}
           </div>
         )}
         {storeQuery.isError && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-tone-ink-muted">
             {t("admin.plugins.storeUnavailable")}
           </p>
         )}
         {storeEntries.map((entry) => (
           <div
-            className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
+            className="flex items-center justify-between gap-3 rounded-[var(--tone-radius-md)] bg-tone-subtle px-3 py-2.5"
             key={`${entry.sourceId}:${entry.id}`}
           >
             <div className="flex min-w-0 items-center gap-3">
               {entry.preview ? (
                 <img
                   alt=""
-                  className="size-10 shrink-0 rounded border object-cover"
+                  className="size-10 shrink-0 rounded-[var(--tone-radius-sm)] object-cover ring-1 ring-inset ring-tone-border-subtle"
                   loading="lazy"
                   src={entry.preview}
                 />
               ) : (
-                <div className="flex size-10 shrink-0 items-center justify-center rounded border bg-muted/40">
-                  <PackageIcon className="size-4 text-muted-foreground" />
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)] bg-tone-surface ring-1 ring-inset ring-tone-border-subtle">
+                  <PackageIcon className="size-4 text-tone-ink-muted" />
                 </div>
               )}
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-sm font-medium text-tone-ink">
                     {localized(entry.name, locale, entry.id)}
                   </p>
                   <Badge variant="secondary">
@@ -181,11 +180,11 @@ export function PluginStoreCard({
                     </Badge>
                   )}
                 </div>
-                <p className="truncate text-xs text-muted-foreground">
+                <div className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
                   {localized(entry.description, locale, "") ||
                     entry.author?.name ||
                     storeSourceName(entry.sourceId)}
-                </p>
+                </div>
                 {(entry.contributes?.shareCardTemplates ?? []).some(
                   (card) => card.preview,
                 ) && (
@@ -196,7 +195,7 @@ export function PluginStoreCard({
                       .map((card) => (
                         <img
                           alt={localized(card.name, locale, card.id)}
-                          className="h-14 w-auto rounded border object-cover"
+                          className="h-14 w-auto rounded-[var(--tone-radius-sm)] object-cover ring-1 ring-tone-border-subtle"
                           key={card.id}
                           loading="lazy"
                           src={card.preview ?? ""}
@@ -213,7 +212,7 @@ export function PluginStoreCard({
           </div>
         ))}
         {storeQuery.data && storeEntries.length === 0 && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-tone-ink-muted">
             {t("admin.plugins.storeEmpty")}
           </p>
         )}

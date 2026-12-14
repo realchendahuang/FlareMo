@@ -76,43 +76,44 @@ export function AccountSettingsDialog({
         initialFocus={(type) => (type === "keyboard" ? true : popupRef.current)}
         ref={popupRef}
         showCloseButton={false}
-        className="flex h-svh max-h-svh w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-[min(46rem,calc(100svh-4rem))] sm:max-h-[calc(100svh-4rem)] sm:max-w-4xl sm:flex-row sm:rounded-2xl sm:border"
+        className="flex h-svh max-h-svh w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-tone-bg p-0 sm:h-[min(46rem,calc(100svh-4rem))] sm:max-h-[calc(100svh-4rem)] sm:max-w-4xl sm:flex-row sm:rounded-[var(--tone-radius-xl)] sm:border sm:border-tone-border"
       >
         {/* ========================================================================= */}
         {/* 1. NARROW SCREEN / MOBILE: MASTER VIEW (一级主菜单)                         */}
         {/* ========================================================================= */}
         <div
           className={cn(
-            "flex flex-1 flex-col overflow-hidden bg-background sm:hidden",
+            "flex flex-1 flex-col overflow-hidden bg-tone-bg sm:hidden",
             mobileView === "detail" && "hidden",
             mobileView === "master" && "motion-safe:animate-fade",
           )}
         >
           {/* Mobile Master Navigation Bar */}
-          <div className="flex shrink-0 items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur-md">
-            <DialogTitle className="text-lg font-semibold tracking-tight">
+          <div className="tone-glass-bar flex shrink-0 items-center justify-between border-b border-tone-border px-4 py-3">
+            <DialogTitle className="text-lg font-semibold tracking-tight text-tone-ink">
               {t("settings.title")}
             </DialogTitle>
             <Button
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="h-8 px-2.5 font-medium text-primary hover:bg-accent/50"
+              className="h-8 px-2.5 font-medium text-tone-accent-ink hover:bg-tone-hover hover:text-tone-accent-ink"
             >
               {t("settings.done")}
             </Button>
           </div>
 
           {/* Mobile Master List */}
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5">
+          <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-4">
             {/* Apple ID Style Account Header */}
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => {
                 setSection("account");
                 setMobileView("detail");
               }}
-              className="flex w-full items-center justify-between gap-3.5 rounded-2xl border border-border/60 bg-card p-4 text-start shadow-2xs cursor-pointer hover:bg-accent/40 active:bg-accent/60 transition-colors"
+              className="tone-card tone-press-card h-auto w-full justify-between gap-3.5 rounded-[var(--tone-radius-xl)] border border-tone-border bg-tone-card p-4 text-start font-normal whitespace-normal shadow-[var(--tone-shadow-card)] hover:bg-tone-hover active:bg-tone-selected"
             >
               <div className="flex min-w-0 items-center gap-3.5">
                 <Avatar
@@ -128,30 +129,27 @@ export function AccountSettingsDialog({
                   size="xl"
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-base font-semibold text-foreground">
+                  <div className="truncate text-base font-semibold text-tone-ink">
                     {meQuery.data?.name ??
                       session.data?.user.name ??
                       session.data?.user.username}
                   </div>
-                  <div className="truncate text-xs text-muted-foreground mt-0.5">
+                  <div className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
                     {session.data?.user.username
                       ? `@${session.data.user.username}`
                       : session.data?.user.email}
                   </div>
                   <div className="mt-1.5 flex items-center gap-1.5">
                     {meQuery.data?.role && (
-                      <Badge
-                        variant="secondary"
-                        className="h-4 px-1.5 text-xs font-normal"
-                      >
+                      <Badge variant="secondary" className="font-normal">
                         {roleLabel(meQuery.data?.role, t)}
                       </Badge>
                     )}
                   </div>
                 </div>
               </div>
-              <ChevronRightIcon className="size-5 shrink-0 text-muted-foreground/40 rtl:rotate-180" />
-            </button>
+              <ChevronRightIcon className="size-5 shrink-0 text-tone-ink-faint rtl:rotate-180" />
+            </Button>
 
             {/* Mobile Nav Groups */}
             {navGroups.map((group) => (
@@ -192,15 +190,15 @@ export function AccountSettingsDialog({
         {/* ========================================================================= */}
         <div
           className={cn(
-            "flex flex-1 flex-col overflow-hidden bg-background sm:hidden",
+            "flex flex-1 flex-col overflow-hidden bg-tone-bg sm:hidden",
             mobileView === "master" && "hidden",
             mobileView === "detail" && "motion-safe:animate-fade",
           )}
         >
           {/* Mobile Detail Navigation Bar */}
-          <div className="flex shrink-0 items-center justify-between border-b bg-background/90 px-2 py-2 backdrop-blur-md">
+          <div className="tone-glass-bar flex shrink-0 items-center justify-between border-b border-tone-border px-2 py-2">
             <Button
-              className="-ms-1 gap-0.5 px-1.5 font-medium text-primary hover:bg-accent/50 hover:text-primary"
+              className="-ms-1 gap-0.5 px-1.5 font-medium text-tone-accent-ink hover:bg-tone-hover hover:text-tone-accent-ink"
               onClick={() => setMobileView("master")}
               size="sm"
               variant="ghost"
@@ -208,14 +206,14 @@ export function AccountSettingsDialog({
               <ChevronLeftIcon className="size-5 rtl:rotate-180" />
               <span>{t("settings.title")}</span>
             </Button>
-            <h2 className="truncate px-2 font-heading text-sm font-semibold tracking-tight text-foreground">
+            <h2 className="truncate px-2 font-heading text-sm font-semibold tracking-tight text-tone-ink">
               {activeLabel}
             </h2>
             <Button
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="h-8 px-2.5 font-medium text-primary hover:bg-accent/50"
+              className="h-8 px-2.5 font-medium text-tone-accent-ink hover:bg-tone-hover hover:text-tone-accent-ink"
             >
               {t("settings.done")}
             </Button>
@@ -249,22 +247,23 @@ export function AccountSettingsDialog({
         {/* ========================================================================= */}
         {/* 3. WIDE SCREEN / DESKTOP: macOS STYLE SPLIT VIEW (宽屏双栏分栏)            */}
         {/* ========================================================================= */}
-        <aside className="hidden shrink-0 flex-col border-e bg-muted/30 p-3 sm:flex sm:w-64">
+        <aside className="hidden shrink-0 flex-col border-e border-tone-border bg-tone-sidebar p-3 sm:flex sm:w-64">
           <div className="flex items-center justify-between px-2 pt-1 pb-2">
-            <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
+            <DialogTitle className="text-base font-semibold tracking-tight text-tone-ink">
               {t("settings.title")}
             </DialogTitle>
           </div>
 
           {/* Compact User Header in Sidebar */}
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => setSection("account")}
             className={cn(
-              "mb-2 flex w-full cursor-pointer items-center gap-3 rounded-xl p-2.5 text-start text-foreground transition-colors",
+              "mb-2 h-auto w-full justify-start gap-3 rounded-[var(--tone-radius-lg)] p-2.5 text-start font-normal text-tone-ink whitespace-normal",
               section === "account"
-                ? "bg-card shadow-xs ring-1 ring-border/70 dark:bg-muted"
-                : "hover:bg-muted/70",
+                ? "bg-tone-surface shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border hover:bg-tone-surface"
+                : "hover:bg-tone-hover",
             )}
           >
             <Avatar
@@ -279,37 +278,34 @@ export function AccountSettingsDialog({
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <p className="truncate text-sm font-semibold leading-tight text-foreground">
+                <p className="truncate text-sm font-semibold leading-tight text-tone-ink">
                   {meQuery.data?.name ??
                     session.data?.user.name ??
                     session.data?.user.username}
                 </p>
                 {meQuery.data?.role && (
-                  <Badge
-                    variant="secondary"
-                    className="h-4 px-1.5 text-xs font-normal"
-                  >
+                  <Badge variant="secondary" className="font-normal">
                     {roleLabel(meQuery.data?.role, t)}
                   </Badge>
                 )}
               </div>
-              <p className="truncate text-xs text-muted-foreground mt-0.5">
+              <div className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
                 {session.data?.user.username
                   ? `@${session.data.user.username}`
                   : t("settings.group.account")}
-              </p>
+              </div>
             </div>
-          </button>
+          </Button>
 
           {/* Sidebar Nav Items */}
-          <nav className="no-scrollbar flex flex-1 flex-col gap-3 overflow-y-auto py-1">
+          <nav className="tone-no-scrollbar flex flex-1 flex-col gap-3 overflow-y-auto py-1">
             {navGroups.map((group) => (
               <div
                 key={group.titleKey ?? "default"}
                 className="flex flex-col gap-0.5"
               >
                 {group.titleKey && (
-                  <div className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">
+                  <div className="px-2.5 pt-1.5 pb-1 text-[13px] font-medium text-tone-ink-muted">
                     {t(group.titleKey)}
                   </div>
                 )}
@@ -317,21 +313,22 @@ export function AccountSettingsDialog({
                   const active = section === item.id;
                   const Icon = item.icon;
                   return (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
                       key={item.id}
                       aria-current={active ? "true" : undefined}
                       onClick={() => setSection(item.id)}
                       className={cn(
-                        "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-start text-[13.5px] outline-none transition-[background-color,color,box-shadow] focus-visible:ring-3 focus-visible:ring-ring/25 [&>svg]:text-muted-foreground",
+                        "h-8 w-full justify-start gap-2.5 rounded-[var(--tone-radius-md)] px-2.5 text-start text-[13.5px] font-normal [&>svg]:text-tone-ink-muted",
                         active
-                          ? "bg-card font-medium text-foreground shadow-xs ring-1 ring-border/70 dark:bg-muted [&>svg]:text-primary"
-                          : "text-foreground/70 hover:bg-muted/70 hover:text-foreground",
+                          ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border hover:bg-tone-surface [&>svg]:text-tone-accent-ink"
+                          : "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
                       )}
                     >
                       <Icon className="size-4 shrink-0" />
-                      <span className="truncate flex-1">{item.label}</span>
-                    </button>
+                      <span className="flex-1 truncate">{item.label}</span>
+                    </Button>
                   );
                 })}
               </div>
@@ -339,9 +336,9 @@ export function AccountSettingsDialog({
           </nav>
 
           {/* Desktop Sign Out */}
-          <div className="mt-auto pt-3 border-t border-border/40">
+          <div className="mt-auto border-t border-tone-border-subtle pt-3">
             <Button
-              className="w-full justify-start gap-2.5 px-2.5 text-[13.5px] text-foreground/70"
+              className="w-full justify-start gap-2.5 px-2.5 text-[13.5px] text-tone-ink-secondary hover:text-tone-ink"
               onClick={() => void handleSignOut()}
               variant="ghost"
             >
@@ -355,10 +352,10 @@ export function AccountSettingsDialog({
         </aside>
 
         {/* Desktop Detail Pane */}
-        <section className="hidden min-w-0 flex-1 flex-col overflow-hidden sm:flex">
+        <section className="hidden min-w-0 flex-1 flex-col overflow-hidden bg-tone-bg sm:flex">
           {/* Desktop Detail Header */}
-          <div className="flex shrink-0 items-center justify-between border-b px-6 py-4">
-            <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
+          <div className="flex shrink-0 items-center justify-between border-b border-tone-border px-6 py-4">
+            <h2 className="font-heading text-lg font-semibold tracking-tight text-tone-ink">
               {activeLabel}
             </h2>
             <Button
@@ -366,7 +363,7 @@ export function AccountSettingsDialog({
               size="icon-sm"
               onClick={onClose}
               aria-label={t("common.close")}
-              className="size-7 rounded-md text-muted-foreground hover:text-foreground"
+              className="size-7 rounded-[var(--tone-radius-sm)] text-tone-ink-muted hover:text-tone-ink"
             >
               <XIcon className="size-4" />
             </Button>

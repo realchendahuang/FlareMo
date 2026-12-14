@@ -311,7 +311,7 @@ export function renderShareDocument(input: ShareMetaInput): string {
     />
     <style>${PAPER_PAGE_STYLES}</style>
   </head>
-  <body>
+  <body class="tone-app">
     <div class="desk">
       <main class="sheet">
         <header class="masthead ui" lang="zh-CN">
@@ -346,7 +346,7 @@ function renderShareUnavailableDocument(product: string): string {
     <meta name="robots" content="noindex, nofollow" />
     <style>${PAPER_UNAVAILABLE_STYLES}</style>
   </head>
-  <body>
+  <body class="tone-app">
     <div class="note">
       <span class="seal" aria-hidden="true"></span>
       <p>这张纸条已经被收回，或从未寄出。</p>

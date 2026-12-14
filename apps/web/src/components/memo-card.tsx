@@ -162,16 +162,18 @@ export const MemoCard = memo(function MemoCard({
     <article
       data-memo-id={memo.id}
       className={cn(
-        "paper group relative flex w-full flex-col gap-2 rounded-xl border border-border/60 bg-card px-4 py-3.5 text-card-foreground shadow-xs [content-visibility:auto] [contain-intrinsic-size:auto_120px] motion-safe:animate-rise motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-border hover:shadow-sm sm:px-5 sm:py-4",
+        "tone-card paper group relative flex w-full flex-col gap-2 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card px-4 py-3.5 text-tone-ink shadow-[var(--tone-shadow-xs)] [content-visibility:auto] [contain-intrinsic-size:auto_120px] motion-safe:animate-rise motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-tone-border-strong hover:shadow-[var(--tone-shadow-xs)] sm:px-5 sm:py-4",
         // Pinned: a slim inset ember bar (one of the four places the brand
         // gradient is allowed), instead of a thick colored border.
         memo.pinned &&
-          "before:pointer-events-none before:absolute before:inset-y-4 before:start-0 before:w-[3px] before:rounded-e-full before:bg-brand-gradient",
-        isFocused && !isEditing && "border-ring/60 ring-3 ring-ring/20",
-        // Ember 3: a writing surface deepens its edge and lifts its shadow
+          "before:pointer-events-none before:absolute before:inset-y-4 before:start-0 before:w-[3px] before:rounded-e-[var(--tone-radius-pill)] before:bg-brand-gradient",
+        isFocused &&
+          !isEditing &&
+          "border-tone-accent-border shadow-[var(--tone-shadow-focus)]",
+        // Tone 3: a writing surface deepens its edge and lifts its shadow
         // rather than drawing a heavy form-input focus ring.
         isEditing &&
-          "border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] shadow-md",
+          "border-tone-border-strong shadow-[var(--tone-shadow-card)]",
       )}
       style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }}
     >

@@ -29,8 +29,8 @@ const VoicePanel = lazy(() =>
 function VoicePanelSkeleton() {
   return (
     <div className="flex flex-col gap-3 p-4">
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <Skeleton className="h-28 w-full rounded-xl" />
+      <Skeleton className="h-12 w-full rounded-[var(--tone-radius-lg)]" />
+      <Skeleton className="h-28 w-full rounded-[var(--tone-radius-lg)]" />
     </div>
   );
 }

@@ -67,8 +67,7 @@ export function MemoTaskBadge({ tasks }: { tasks: Task[] }) {
   return (
     <Link
       className={cn(
-        "inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs motion-safe:transition-colors",
-        "border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+        "tone-focus inline-flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-sm)] border border-tone-border bg-tone-subtle px-2 py-0.5 text-xs text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink motion-safe:transition-colors",
       )}
       search={search}
       title={t("memo.tasks.open")}
@@ -79,7 +78,7 @@ export function MemoTaskBadge({ tasks }: { tasks: Task[] }) {
       ) : (
         <ListChecksIcon aria-hidden="true" className="size-3.5 shrink-0" />
       )}
-      <span className="shrink-0 tabular-nums">
+      <span className="shrink-0 tone-tabular">
         {allDone
           ? t("memo.tasks.allDone")
           : t("memo.tasks.progress", { done, total: tasks.length })}
@@ -88,7 +87,7 @@ export function MemoTaskBadge({ tasks }: { tasks: Task[] }) {
         <span
           className={cn(
             "inline-flex shrink-0 items-center gap-1",
-            overdue && "text-destructive",
+            overdue && "text-[var(--tone-danger-ink)]",
           )}
         >
           <CalendarClockIcon aria-hidden="true" className="size-3.5" />

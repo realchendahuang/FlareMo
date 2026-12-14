@@ -362,7 +362,7 @@ export function renderArticleDocument(input: ArticleMetaInput): string {
     />
     <style>${PAPER_PAGE_STYLES}</style>
   </head>
-  <body>
+  <body class="tone-app">
     <div class="desk">
       <main class="sheet">
         <header class="masthead ui" lang="zh-CN">
@@ -396,7 +396,7 @@ function renderArticleUnavailableDocument(product: string): string {
     <meta name="robots" content="noindex, nofollow" />
     <style>${PAPER_UNAVAILABLE_STYLES}</style>
   </head>
-  <body>
+  <body class="tone-app">
     <div class="note">
       <span class="seal" aria-hidden="true"></span>
       <p>这篇文章还没有落笔，或已经收起。</p>

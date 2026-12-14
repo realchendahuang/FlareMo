@@ -1,7 +1,7 @@
 {
   "specVersion": 1,
   "name": "FlareMo 官方目录",
-  "updatedAt": "2026-10-04T03:59:07.410Z",
+  "updatedAt": "2026-12-14T20:28:25.250Z",
   "plugins": [
     {
       "id": "flaremo-cards",
@@ -181,8 +181,8 @@
       },
       "artifact": {
         "url": "flaremo-cards/flaremo-cards-1.2.0.zip",
-        "sha256": "5e12564bba723309b9de0ff8a5e7220f87b151b5f1ef9f19672ca77278288ecb",
-        "size": 198528
+        "sha256": "ba21138583d346ef87a5ba2ce98ef860157260a03b3c25dc71bbcc7e6a3e7ace",
+        "size": 198455
       }
     },
     {
@@ -242,7 +242,7 @@
                   "es": "Color del matasellos",
                   "ar": "لون الختم"
                 },
-                "default": "#c2410c"
+                "default": "#cc3a1d"
               }
             ],
             "preview": "sandbox-demo/stamp.png"
@@ -251,8 +251,8 @@
       },
       "artifact": {
         "url": "sandbox-demo/sandbox-demo-1.0.0.zip",
-        "sha256": "ef25546240e1d5cb16031e6502f85239803d3bd83f7d7f602c07456fe6ef5287",
-        "size": 111601
+        "sha256": "2896c3813c8d992dc2d9583e282ffb6d378ce7c4b5bd7cfada3940640614b3b4",
+        "size": 112225
       }
     },
     {
@@ -304,8 +304,8 @@
       },
       "artifact": {
         "url": "kosx-pack/kosx-pack-1.0.0.zip",
-        "sha256": "7ce582173fb409eed2500687a4bf912cab3968e540ea5cd66b4f0ca744f772b3",
-        "size": 100050
+        "sha256": "daf9b79c130931e328d153c0c82878d5d9e4c0d36bcccb8b0e555efe79dcaae4",
+        "size": 100016
       }
     }
   ]

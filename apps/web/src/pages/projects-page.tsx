@@ -92,13 +92,17 @@ function ViewTabs({
   return (
     <div
       aria-label={t("projects.viewsLabel")}
-      className={SEGMENT_TRACK_CLASS}
+      className={cn("tone-segmented", SEGMENT_TRACK_CLASS)}
       role="tablist"
     >
       {VIEW_ORDER.map((item) => (
         <button
           aria-selected={view === item}
-          className={cn(SEGMENT_CLASS, view === item && SEGMENT_ACTIVE_CLASS)}
+          className={cn(
+            "tone-focus",
+            SEGMENT_CLASS,
+            view === item && SEGMENT_ACTIVE_CLASS,
+          )}
           key={item}
           role="tab"
           type="button"
@@ -107,7 +111,7 @@ function ViewTabs({
           <span className="sm:hidden">{t(VIEW_META[item].shortLabel)}</span>
           <span className="hidden sm:inline">{t(VIEW_META[item].label)}</span>
           {counts[item] > 0 && (
-            <span className="text-xs font-normal text-muted-foreground tabular-nums">
+            <span className="tone-tabular text-xs font-normal text-tone-ink-muted">
               {counts[item]}
             </span>
           )}
@@ -270,7 +274,7 @@ export function ProjectsPage() {
               onMutated={invalidate}
             />
           )}
-          <p className="ms-auto hidden min-w-0 truncate ps-3 text-xs text-muted-foreground sm:block">
+          <p className="ms-auto hidden min-w-0 truncate ps-3 text-sm text-tone-ink-muted sm:block">
             {selectedProject?.description || t(meta.hint)}
           </p>
         </div>

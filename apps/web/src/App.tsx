@@ -217,13 +217,13 @@ export function FlareMoApp() {
       >
         <div className="flex flex-col gap-3">
           {teamExpired && (
-            <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise">
+            <div className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
               <EyeIcon aria-hidden="true" className="size-3.5 shrink-0" />
               {t("space.expiredNotice")}
             </div>
           )}
           {isReader && space === "team" && (
-            <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise">
+            <div className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
               <EyeIcon aria-hidden="true" className="size-3.5 shrink-0" />
               {t("space.readonlyNotice")}
             </div>
@@ -251,7 +251,7 @@ export function FlareMoApp() {
             />
           )}
           {isSemanticSearch && semanticResultsQuery.data?.degraded ? (
-            <p className="mb-3 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <p className="mb-3 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted">
               {t("search.semanticDegraded")}
             </p>
           ) : null}
@@ -260,15 +260,15 @@ export function FlareMoApp() {
           )}
           {showOnThisDayBanner && (
             <Link
-              className="mb-3 flex items-center gap-2.5 rounded-xl border border-brand-300/40 bg-brand-50/50 px-3.5 py-2.5 text-sm text-foreground motion-safe:animate-rise motion-safe:transition-[background-color,border-color] motion-safe:duration-150 hover:bg-brand-50 dark:border-brand-400/25 dark:bg-brand-400/5 dark:hover:bg-brand-400/10"
+              className="tone-focus mb-3 flex items-center gap-2.5 rounded-[var(--tone-radius-lg)] border border-tone-accent-border bg-tone-accent-soft px-3.5 py-2.5 text-sm text-tone-ink motion-safe:animate-rise motion-safe:transition-[background-color,border-color] motion-safe:duration-150 hover:border-tone-accent"
               data-testid="on-this-day-banner"
               to="/review/daily"
             >
-              <CalendarDaysIcon className="shrink-0 text-brand-500 dark:text-brand-400" />
+              <CalendarDaysIcon className="shrink-0 text-tone-accent-ink" />
               <span className="min-w-0 flex-1 truncate">
                 {t("review.onThisDayBanner", { count: reviewRemaining })}
               </span>
-              <ChevronRightIcon className="shrink-0 text-muted-foreground" />
+              <ChevronRightIcon className="shrink-0 text-tone-ink-muted" />
             </Link>
           )}
           {semanticEnabled &&
@@ -279,7 +279,7 @@ export function FlareMoApp() {
             !memosQuery.isLoading &&
             !memosQuery.isFetchingNextPage &&
             !memosQuery.isError && (
-              <div className="mb-3 flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise">
+              <div className="mb-3 flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
                 <SparklesIcon className="size-3.5 shrink-0" />
                 <span className="min-w-0 flex-1">
                   {t("search.noResultsHint")}
@@ -362,7 +362,7 @@ export function FlareMoApp() {
           {showScrollToTop && (
             <Button
               aria-label={t("common.scrollToTop")}
-              className="fixed bottom-6 end-6 z-30 size-9 rounded-full border border-border/60 bg-background/85 p-0 text-muted-foreground shadow-sm backdrop-blur-md hover:bg-muted hover:text-foreground active:scale-95 motion-safe:animate-scale-in motion-safe:transition-all sm:end-8"
+              className="tone-glass-floating fixed bottom-6 end-6 z-[var(--tone-z-header)] size-9 rounded-[var(--tone-radius-pill)] border border-tone-border p-0 text-tone-ink-muted hover:text-tone-ink active:scale-95 motion-safe:animate-scale-in motion-safe:transition-colors sm:end-8"
               size="icon"
               title={t("common.scrollToTop")}
               type="button"

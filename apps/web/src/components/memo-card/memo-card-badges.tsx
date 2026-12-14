@@ -1,6 +1,7 @@
 import { Globe2Icon, LockIcon, MicIcon, UsersIcon } from "lucide-react";
 import type { Memo, MemoState, MemoVisibility } from "@/api";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { formatClock } from "@/lib/transcript";
 import { cn } from "@/lib/utils";
@@ -14,12 +15,16 @@ export function VoiceBadge({ memo }: { memo: Memo }) {
   const { t } = useI18n();
   const duration = memo.payload.durationSeconds;
   return (
-    <Badge className="rounded-md" variant="outline" title={t("capture.title")}>
+    <Badge
+      className="rounded-[var(--tone-radius-sm)]"
+      variant="outline"
+      title={t("capture.title")}
+    >
       <MicIcon />
       {typeof duration === "number" &&
         Number.isFinite(duration) &&
         duration > 0 && (
-          <span className="tabular-nums">{formatClock(duration)}</span>
+          <span className="tone-tabular">{formatClock(duration)}</span>
         )}
     </Badge>
   );
@@ -56,8 +61,10 @@ export function VisibilityBadge({
   if (visibility === "private") return null;
 
   return (
-    <button
+    <Button
       type="button"
+      size="icon-xs"
+      variant="ghost"
       onClick={(e) => {
         e.stopPropagation();
         onClick?.();
@@ -65,14 +72,14 @@ export function VisibilityBadge({
       aria-label={label}
       title={label}
       className={cn(
-        "flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none transition-all duration-150 cursor-pointer focus-visible:ring-3 focus-visible:ring-ring/25 motion-safe:hover:-translate-y-px motion-safe:active:scale-95",
+        "size-6 rounded-[var(--tone-radius-sm)] text-tone-ink-muted",
         visibility === "public"
-          ? "hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/15 dark:hover:text-brand-400"
-          : "hover:bg-muted hover:text-foreground",
+          ? "hover:bg-tone-accent-soft hover:text-tone-accent-ink"
+          : "hover:bg-tone-hover hover:text-tone-ink",
       )}
     >
       {icon}
-    </button>
+    </Button>
   );
 }
 

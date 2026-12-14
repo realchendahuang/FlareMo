@@ -202,9 +202,9 @@ export function VoicePanel() {
 
   if (!config && settingsQuery.isPending) {
     return (
-      <div className="flex flex-col gap-3 p-4">
-        <Skeleton className="h-12 w-full rounded-xl" />
-        <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-3 p-4">
+        <Skeleton className="h-12 w-full rounded-[var(--tone-radius-lg)]" />
+        <Skeleton className="h-28 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -220,7 +220,7 @@ export function VoicePanel() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup
         footer={
           envManaged
@@ -314,7 +314,7 @@ export function VoicePanel() {
           </DialogHeader>
 
           <form
-            className="flex flex-col gap-4"
+            className="tone-stack flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               if (!config) return;
@@ -337,7 +337,7 @@ export function VoicePanel() {
               );
             }}
           >
-            <div className="flex flex-col gap-1.5 text-sm font-medium">
+            <div className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary">
               <span>{t("voiceSettings.provider")}</span>
               <ToggleGroup
                 variant="outline"
@@ -374,7 +374,7 @@ export function VoicePanel() {
             </div>
 
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="voice-model"
             >
               {t("voiceSettings.model")}
@@ -397,7 +397,7 @@ export function VoicePanel() {
                   : (["apiKey"] as const)
             ).map((field) => (
               <label
-                className="flex flex-col gap-1.5 text-sm font-medium"
+                className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
                 key={field}
                 htmlFor={`voice-${field}`}
               >

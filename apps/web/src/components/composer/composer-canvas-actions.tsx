@@ -25,7 +25,7 @@ export function ComposerCanvasActions({
   onVisibilityChange: (visibility: MemoVisibility) => void;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 items-center gap-[var(--tone-gap-inline)]">
       <ComposerVisibilityMenu
         showVisibility={showVisibility}
         visibility={visibility}

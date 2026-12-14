@@ -41,20 +41,20 @@ export function ShortcutsDialog({
           <DialogTitle>{t("shortcuts.title")}</DialogTitle>
           <DialogDescription>{t("shortcuts.subtitle")}</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col divide-y divide-border/60">
+        <div className="flex flex-col divide-y divide-tone-border-subtle">
           {SHORTCUT_ROWS.map(({ key, combos }) => (
             <div
               className="flex items-center justify-between gap-3 py-2 text-sm"
               key={key}
             >
-              <span className="text-muted-foreground">{t(key)}</span>
+              <span className="text-tone-ink-secondary">{t(key)}</span>
               <span className="inline-flex shrink-0 items-center gap-1">
                 {combos.map((combo, index) => (
                   <Fragment key={combo}>
                     {index > 0 && (
                       <span
                         aria-hidden="true"
-                        className="px-0.5 text-xs text-muted-foreground/60"
+                        className="px-0.5 text-xs text-tone-ink-faint"
                       >
                         /
                       </span>

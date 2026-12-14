@@ -1,7 +1,7 @@
 /*
  * The header search field, shared by the timeline's palette trigger and the
- * in-page filters. One shape for "search here": h-8 card field with
- * the input border, the same hover deepening and focus ring as every input.
+ * in-page filters. Matches the Tone UI recessed input trough surface and
+ * double-ring focus shadow.
  */
 export const HEADER_SEARCH_FIELD_CLASS =
-  "group relative flex h-8 items-center rounded-lg border border-input/80 bg-card text-xs shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20 dark:bg-input/20";
+  "tone-control group relative flex h-8 items-center rounded-[var(--tone-radius-md)] border border-[var(--tone-border-control)] bg-tone-input text-xs shadow-[var(--tone-input-trough)] transition-[border-color,box-shadow] duration-150 hover:border-tone-border-hover focus-within:border-tone-ink focus-within:shadow-[var(--tone-shadow-focus)]";

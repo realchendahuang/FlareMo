@@ -51,10 +51,10 @@ export function ComposerVisibilityMenu({
               <Button
                 aria-label={t("composer.visibility.aria")}
                 className={cn(
-                  "h-7 gap-1 rounded-full border px-2.5 text-xs font-normal transition-colors",
+                  "h-7 gap-1 rounded-[var(--tone-radius-pill)] border px-2.5 text-xs font-normal transition-colors",
                   visibility === "protected"
-                    ? "border-primary/30 bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground",
+                    ? "border-tone-accent-border bg-tone-accent-soft text-tone-accent-ink hover:bg-tone-accent-soft hover:text-tone-accent-ink"
+                    : "border-tone-border bg-tone-surface text-tone-ink-muted hover:text-tone-ink",
                 )}
                 disabled={isPending}
                 size="sm"
@@ -103,7 +103,7 @@ export function ComposerVisibilityMenu({
       {canSubmit && !isPending && (
         <span
           aria-hidden="true"
-          className="pointer-events-none hidden items-center gap-0.5 font-sans text-xs text-muted-foreground select-none motion-safe:animate-fade md:inline-flex"
+          className="pointer-events-none hidden items-center gap-0.5 font-sans text-xs text-tone-ink-muted select-none motion-safe:animate-fade md:inline-flex"
         >
           {SUBMIT_HINT}
         </span>

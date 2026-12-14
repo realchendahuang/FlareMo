@@ -267,9 +267,12 @@ export function ShareImageDialog({
           <DialogTitle>{t("share.imageTitle")}</DialogTitle>
           <DialogDescription>{t("share.imageSubtitle")}</DialogDescription>
         </DialogHeader>
-        <div className="flex justify-center py-1 max-h-[60vh] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:theme(colors.muted.foreground/30)_transparent]">
+        <div className="tone-scrollbar flex max-h-[60vh] justify-center overflow-y-auto py-1">
           {payload?.kind === "document" && (
-            <div ref={previewRef} className="rounded-lg shadow-sm">
+            <div
+              ref={previewRef}
+              className="rounded-[var(--tone-radius-md)] shadow-[var(--tone-shadow-xs)]"
+            >
               <ShareCardDocumentView
                 context={{
                   data: cardData,
@@ -298,7 +301,7 @@ export function ShareImageDialog({
           )}
           {!payload && (
             <div
-              className="flex items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground"
+              className="flex items-center justify-center rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle text-sm text-tone-ink-muted"
               style={{ width: size.width, height: size.height }}
             >
               {payloadQuery.isError
@@ -348,20 +351,21 @@ export function ShareImageDialog({
           className="no-scrollbar -mx-5 flex min-w-0 gap-1 overflow-x-auto border-0 px-5 py-0.5 [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)]"
         >
           {cards.map((item) => (
-            <button
+            <Button
               aria-pressed={card?.id === item.id}
               className={cn(
-                "shrink-0 rounded-full px-3 py-1 text-xs whitespace-nowrap motion-safe:transition-colors",
-                card?.id === item.id
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                "h-7 shrink-0 rounded-[var(--tone-radius-pill)] px-3 text-xs whitespace-nowrap",
+                card?.id !== item.id &&
+                  "text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink",
               )}
               key={item.id}
+              size="xs"
               type="button"
+              variant={card?.id === item.id ? "default" : "ghost"}
               onClick={() => setTemplateId(item.id)}
             >
               {resolveCardLabel(item, locale, t)}
-            </button>
+            </Button>
           ))}
         </fieldset>
         <DialogFooter>

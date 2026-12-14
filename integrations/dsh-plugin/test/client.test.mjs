@@ -212,9 +212,9 @@ test('apply 注入自己的样式表', () => {
   assert.match(style.textContent, /--fm-foreground:/)
   assert.match(style.textContent, /--fm-brand-500:/)
   assert.match(style.textContent, /--fm-grain:/)
-  // 组件造型走 class（按钮/卡片/输入框），深色由 DSH 的 data-ds-dark-theme 驱动。
+  // 组件造型走 class（按钮/卡片/输入框），深色由 DSH 的 data-ds-dark-theme 驱动（排除显式 "false"）。
   assert.match(style.textContent, /\.fm-btn/)
-  assert.match(style.textContent, /body\[data-ds-dark-theme\] \.dsh-flaremo-root/)
+  assert.match(style.textContent, /body\[data-ds-dark-theme\]:not\(\[data-ds-dark-theme="false"\]\) \.dsh-flaremo-root/)
 })
 
 test('左栏图标组件按 size 渲染', () => {

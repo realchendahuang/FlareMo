@@ -5,11 +5,11 @@
     "style": {
       "minHeight": "100%",
       "padding": 32,
-      "background": { "light": "#faf9f5", "dark": "#18181b" },
-      "color": { "light": "#1f1e1d", "dark": "#f5f3ef" },
+      "background": { "light": "#ffffff", "dark": "#191918" },
+      "color": { "light": "#1a1a17", "dark": "#f0f0ec" },
       "borderWidth": 1,
-      "borderColor": { "light": "#e8e4dc", "dark": "#2a2a2d" },
-      "borderRadius": 8
+      "borderColor": { "light": "#e6e6e1", "dark": "#252522" },
+      "borderRadius": 16
     },
     "children": [
       {
@@ -28,7 +28,7 @@
               "font": {
                 "family": "serif",
                 "size": 46,
-                "weight": 700,
+                "weight": 600,
                 "lineHeight": 0.8,
                 "color": "brand.500"
               }
@@ -39,8 +39,8 @@
             "text": "{date}",
             "style": {
               "font": {
-                "size": 11,
-                "color": { "light": "#a1a1aa", "dark": "#71717a" }
+                "size": 12,
+                "color": { "light": "#504f4a", "dark": "#b3b1a9" }
               }
             }
           }

@@ -3,21 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-3 py-2.5 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-[var(--tone-radius-md)] px-3 py-2.5 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "border-border/60 bg-card text-card-foreground",
-        // Status variants share one recipe: a hairline + 8–10% tint of the
-        // status color, with the *-emphasis ink so the copy stays readable
-        // in both themes. Body text inherits the ink rather than going muted.
+        default: "bg-tone-subtle text-tone-ink",
+        // Status variants use borderless tonal fills so alerts nested inside
+        // cards never stack border-in-border (Space Over Nested Borders).
         destructive:
-          "border-destructive/25 bg-destructive/6 text-destructive *:data-[slot=alert-description]:text-destructive/90 dark:bg-destructive/10",
+          "bg-tone-danger-soft text-[var(--tone-danger-ink)] *:data-[slot=alert-description]:text-[var(--tone-danger-ink)]",
         warning:
-          "border-warning/30 bg-warning/10 text-warning-emphasis *:data-[slot=alert-description]:text-warning-emphasis/90",
+          "bg-tone-warning-soft text-[var(--tone-warning-ink)] *:data-[slot=alert-description]:text-[var(--tone-warning-ink)]",
         success:
-          "border-success/30 bg-success/8 text-success-emphasis *:data-[slot=alert-description]:text-success-emphasis/90",
-        info: "border-info/25 bg-info/8 text-info-emphasis *:data-[slot=alert-description]:text-info-emphasis/90",
+          "bg-tone-success-soft text-[var(--tone-success-ink)] *:data-[slot=alert-description]:text-[var(--tone-success-ink)]",
+        info: "bg-tone-info-soft text-[var(--tone-info-ink)] *:data-[slot=alert-description]:text-[var(--tone-info-ink)]",
       },
     },
     defaultVariants: {
@@ -46,7 +45,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="alert-title"
       className={cn(
-        "font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        "font-medium text-tone-ink group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-tone-accent-ink",
         className
       )}
       {...props}
@@ -62,7 +61,7 @@ function AlertDescription({
     <div
       data-slot="alert-description"
       className={cn(
-        "text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+        "text-sm text-balance text-tone-ink-muted md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-tone-ink [&_p:not(:last-child)]:mb-4",
         className
       )}
       {...props}

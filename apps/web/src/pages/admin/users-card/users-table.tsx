@@ -25,6 +25,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
@@ -79,16 +86,16 @@ export function UsersTable({
 }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       {/* Header: Title with member count & Add button */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-tone-ink">
             {t("admin.usersTitle")}
           </h3>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+          <Badge variant="secondary" className="tone-tabular">
             {allUsers.length}
-          </span>
+          </Badge>
         </div>
         {isTeamAdmin && (
           <Button
@@ -109,10 +116,10 @@ export function UsersTable({
       {/* Lightweight search input: visible if there are more than 3 members or already searching */}
       {(allUsers.length > 3 || memberSearch) && (
         <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <SearchIcon className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-tone-ink-faint" />
           <Input
             aria-label={t("admin.memberSearchPlaceholder")}
-            className="h-9 ps-9 pe-8 text-xs bg-muted/20 border-border/50 hover:border-border/80 focus:bg-background transition-colors"
+            className="h-9 border-tone-border bg-tone-subtle ps-9 pe-8 transition-colors hover:border-tone-border-strong focus-visible:bg-tone-input"
             placeholder={t("admin.memberSearchPlaceholder")}
             value={memberSearch}
             onChange={(event) => setMemberSearch(event.target.value)}
@@ -122,7 +129,7 @@ export function UsersTable({
               type="button"
               aria-label={t("search.clear")}
               onClick={() => setMemberSearch("")}
-              className="absolute top-1/2 end-1.5 -translate-y-1/2 text-muted-foreground"
+              className="absolute top-1/2 end-1.5 -translate-y-1/2 text-tone-ink-muted hover:text-tone-ink"
               size="icon-xs"
               variant="ghost"
             >
@@ -132,17 +139,17 @@ export function UsersTable({
         </div>
       )}
       {/* Grouped Member List */}
-      <div className="overflow-hidden rounded-xl border border-border/60 bg-card divide-y divide-border/40 shadow-2xs">
+      <div className="tone-settings-group overflow-hidden rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card divide-y divide-tone-border-subtle shadow-[var(--tone-shadow-card)]">
         {usersQuery.isLoading && (
           <div className="flex flex-col gap-2 p-4">
-            <Skeleton className="h-12 w-full rounded-lg" />
-            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-[var(--tone-radius-md)]" />
+            <Skeleton className="h-12 w-full rounded-[var(--tone-radius-md)]" />
           </div>
         )}
 
         {usersQuery.isError && (
           <QueryErrorState
-            className="min-h-40 py-6 text-muted-foreground"
+            className="min-h-40 py-6 text-tone-ink-muted"
             isRetrying={usersQuery.isFetching}
             onRetry={() => void usersQuery.refetch()}
           />
@@ -156,10 +163,10 @@ export function UsersTable({
             return (
               <div
                 key={user.id}
-                className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-accent/30"
+                className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-tone-hover/60"
               >
                 {/* Left: Avatar & Identity */}
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex min-w-0 items-center gap-3">
                   <Avatar
                     className="size-9 shrink-0"
                     name={user.name || user.username}
@@ -167,16 +174,16 @@ export function UsersTable({
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-medium text-foreground">
+                      <span className="truncate text-sm font-medium text-tone-ink">
                         {user.name || user.username}
                       </span>
                       {isSelf && (
-                        <span className="rounded bg-primary/10 px-1 py-0.5 text-xs font-normal text-primary">
+                        <Badge variant="brand" className="font-normal">
                           {t("admin.selfBadge")}
-                        </span>
+                        </Badge>
                       )}
                     </div>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground truncate mt-0.5">
+                    <div className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-tone-ink-muted">
                       <span>@{user.username}</span>
                       <span>·</span>
                       <span className="truncate">{user.email}</span>
@@ -204,14 +211,11 @@ export function UsersTable({
                       </Badge>
                       {readerStatus &&
                         (readerStatus.expired ? (
-                          <Badge
-                            variant="destructive"
-                            className="h-5 px-1.5 text-xs"
-                          >
+                          <Badge variant="destructive">
                             {t("admin.expired")}
                           </Badge>
                         ) : (
-                          <span className="text-xs text-muted-foreground hidden sm:inline">
+                          <span className="tone-tabular hidden text-[13px] text-tone-ink-muted sm:inline">
                             {t("admin.daysLeft", {
                               days: String(readerStatus.days),
                             })}
@@ -219,10 +223,7 @@ export function UsersTable({
                         ))}
                     </div>
                   ) : (
-                    <Badge
-                      variant="outline"
-                      className="gap-1 text-muted-foreground font-normal text-xs"
-                    >
+                    <Badge variant="outline" className="gap-1 font-normal">
                       <UserIcon className="size-3" />
                       <span>{t("admin.role.member")}</span>
                     </Badge>
@@ -238,7 +239,7 @@ export function UsersTable({
                             size="icon-sm"
                             type="button"
                             variant="ghost"
-                            className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                            className="size-7 cursor-pointer text-tone-ink-muted hover:text-tone-ink"
                           >
                             <MoreHorizontalIcon className="size-4" />
                           </Button>
@@ -311,22 +312,25 @@ export function UsersTable({
 
         {/* Empty state when searching */}
         {usersQuery.data && filteredMembers.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
-            <UsersIcon className="size-7 text-muted-foreground/40" />
-            <p className="text-xs text-muted-foreground">
-              {t("admin.memberSearchEmpty")}
-            </p>
+          <Empty className="min-h-40 py-8">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <UsersIcon />
+              </EmptyMedia>
+              <EmptyTitle>{t("admin.memberSearchEmpty")}</EmptyTitle>
+            </EmptyHeader>
             {memberSearch && (
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => setMemberSearch("")}
-                className="cursor-pointer"
-              >
-                {t("admin.clearFilters")}
-              </Button>
+              <EmptyContent>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setMemberSearch("")}
+                >
+                  {t("admin.clearFilters")}
+                </Button>
+              </EmptyContent>
             )}
-          </div>
+          </Empty>
         )}
       </div>
     </div>

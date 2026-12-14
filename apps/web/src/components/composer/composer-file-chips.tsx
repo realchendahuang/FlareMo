@@ -42,7 +42,7 @@ export function ComposerFileChips({
     <div className={cn("flex flex-wrap gap-1.5 px-4 pb-2", className)}>
       {files.map((file) => (
         <div
-          className="flex max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-muted/50 py-1 ps-2.5 pe-1 text-xs text-muted-foreground"
+          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle py-1 ps-2.5 pe-1 text-xs text-tone-ink-muted"
           key={getFileKey(file)}
         >
           {isImageFile(file) ? (
@@ -50,11 +50,9 @@ export function ComposerFileChips({
           ) : (
             <PaperclipIcon aria-hidden="true" className="size-3.5 shrink-0" />
           )}
-          <span className="max-w-48 truncate text-foreground/85">
-            {file.name}
-          </span>
+          <span className="max-w-48 truncate text-tone-ink">{file.name}</span>
           {file.size > 0 && (
-            <span className="shrink-0 tabular-nums text-muted-foreground/80">
+            <span className="shrink-0 tone-tabular text-tone-ink-muted">
               {formatBytes(file.size)}
             </span>
           )}

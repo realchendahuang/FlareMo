@@ -45,12 +45,12 @@ export function MemoOutline({
         <li key={entry.id}>
           <a
             className={cn(
-              "block truncate rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted hover:text-foreground",
-              entry.depth > 2 && "pl-5",
-              entry.depth === 2 && "pl-3.5",
+              "tone-focus block truncate rounded-[var(--tone-radius-sm)] px-2 py-1 text-xs transition-colors hover:bg-tone-hover hover:text-tone-ink",
+              entry.depth > 2 && "ps-5",
+              entry.depth === 2 && "ps-3.5",
               activeId === entry.id
-                ? "bg-brand-50 text-brand-700 dark:bg-brand-400/12 dark:text-brand-200"
-                : "text-muted-foreground",
+                ? "bg-tone-accent-soft font-medium text-tone-accent-ink"
+                : "text-tone-ink-muted",
             )}
             href={`#${entry.id}`}
             onClick={(event) => {
@@ -72,7 +72,7 @@ export function MemoOutline({
     <>
       {/* Narrow screens collapse the outline so it does not push the body down. */}
       <Collapsible.Root className={cn("lg:hidden", className)}>
-        <Collapsible.Trigger className="flex w-full items-center justify-between rounded-lg border border-border/60 px-3 py-2 text-xs font-medium text-muted-foreground">
+        <Collapsible.Trigger className="tone-focus flex w-full items-center justify-between rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface px-3 py-2 text-xs font-medium text-tone-ink-secondary transition-colors hover:bg-tone-hover hover:text-tone-ink">
           {t("reading.outline")}
           <ChevronDownIcon className="size-3.5 transition-transform data-open:rotate-180" />
         </Collapsible.Trigger>
@@ -82,7 +82,7 @@ export function MemoOutline({
       <nav
         aria-label={t("reading.outline")}
         className={cn(
-          "hidden max-h-[70vh] overflow-y-auto lg:block sticky top-24",
+          "tone-scrollbar hidden max-h-[70vh] overflow-y-auto lg:block sticky top-24",
           className,
         )}
       >

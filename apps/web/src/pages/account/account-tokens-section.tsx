@@ -115,7 +115,6 @@ export function AccountTokensSection({
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs"
               onClick={() => setCreateTokenOpen(true)}
             >
               <PlusIcon data-icon="inline-start" className="size-3.5" />
@@ -133,7 +132,7 @@ export function AccountTokensSection({
         {tokensQuery.isLoading && <TokenListSkeleton />}
         {tokensQuery.isError && (
           <QueryErrorState
-            className="min-h-40 py-6 text-muted-foreground"
+            className="min-h-40 py-6 text-tone-ink-muted"
             isRetrying={tokensQuery.isFetching}
             onRetry={() => void tokensQuery.refetch()}
           />
@@ -169,14 +168,14 @@ export function AccountTokensSection({
             <DialogTitle>{t("auth.createToken")}</DialogTitle>
           </DialogHeader>
           <form
-            className="flex flex-col gap-4"
+            className="tone-stack flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               void onCreateToken();
             }}
           >
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="token-name"
             >
               {t("auth.tokenName")}
@@ -191,7 +190,7 @@ export function AccountTokensSection({
               />
             </label>
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="token-scopes"
             >
               {t("auth.tokenScopes")}
@@ -210,14 +209,14 @@ export function AccountTokensSection({
                 <option value="notes">{t("auth.tokenScopeNotes")}</option>
                 <option value="admin">{t("auth.tokenScopeAdmin")}</option>
               </Select>
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-[13px] font-normal text-tone-ink-muted">
                 {adminScoped
                   ? t("auth.tokenScopeAdminHint")
                   : t("auth.tokenScopeNotesHint")}
               </span>
             </label>
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="token-expiry"
             >
               {t("auth.tokenExpiry")}
@@ -232,12 +231,12 @@ export function AccountTokensSection({
                 value={permanent ? "" : tokenExpiryDays}
                 onChange={(event) => setTokenExpiryDays(event.target.value)}
               />
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-[13px] font-normal text-tone-ink-muted">
                 {t("auth.tokenExpiryHint")}
               </span>
             </label>
             <label
-              className="flex items-center justify-between gap-3 text-sm font-medium"
+              className="flex items-center justify-between gap-3 text-sm font-medium text-tone-ink"
               htmlFor="token-permanent"
             >
               <span>{t("auth.tokenPermanent")}</span>
@@ -316,27 +315,28 @@ function PersonalAccessTokenRow({
     : t("auth.never");
 
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-accent/20">
+    <div className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-tone-hover/60">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium">
+          <p className="truncate text-sm font-medium text-tone-ink">
             {token.name ?? t("auth.unnamedToken")}
           </p>
-          <Badge
-            variant={token.enabled ? "secondary" : "outline"}
-            className="text-xs h-5 px-1.5"
-          >
+          <Badge variant={token.enabled ? "secondary" : "outline"}>
             {token.enabled ? t("auth.active") : t("auth.revoked")}
           </Badge>
         </div>
-        <p className="mt-0.5 text-xs text-muted-foreground truncate">
-          {token.prefix ?? "memos_pat_"}
-          {token.start ? `${token.start}…` : ""} · {t("auth.expires")}: {expiry}
+        <div className="tone-tabular mt-0.5 truncate text-[13px] text-tone-ink-muted">
+          <span className="font-mono">
+            {token.prefix ?? "memos_pat_"}
+            {token.start ? `${token.start}…` : ""}
+          </span>
+          {" · "}
+          {t("auth.expires")}: {expiry}
           {" · "}
           {token.scopes.includes("admin")
             ? t("auth.tokenScopeAdmin")
             : t("auth.tokenScopeNotes")}
-        </p>
+        </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {token.enabled && (
@@ -344,7 +344,6 @@ function PersonalAccessTokenRow({
             disabled={pending || deleting}
             size="sm"
             variant="ghost"
-            className="h-8 px-2 text-xs"
             onClick={() => setConfirmingRevoke(true)}
           >
             {pending && <Spinner data-icon="inline-start" />}
@@ -355,7 +354,7 @@ function PersonalAccessTokenRow({
           disabled={pending || deleting}
           size="sm"
           variant="ghost"
-          className="h-8 px-2 text-xs text-muted-foreground hover:text-destructive"
+          className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
           onClick={() => setConfirmingDelete(true)}
         >
           {deleting && <Spinner data-icon="inline-start" />}
@@ -424,7 +423,7 @@ function PersonalAccessTokenRow({
 
 function TokenListSkeleton() {
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-tone-border-subtle">
       <Skeleton className="h-14 w-full" />
       <Skeleton className="h-14 w-full" />
     </div>

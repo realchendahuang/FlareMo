@@ -11,8 +11,8 @@ export const THEME_STORAGE_KEY = "flaremo:theme";
 
 /** 两种解析主题的浏览器 chrome 色（地址栏/状态栏），随主题切换同步进 meta */
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
-  light: "#f5f6f7",
-  dark: "#0a0a0a",
+  light: "#f7f7f5",
+  dark: "#111110",
 };
 
 const CYCLE: ThemeMode[] = ["system", "light", "dark"];
@@ -50,6 +50,7 @@ export function applyTheme(
     const root = document.documentElement;
     root.classList.toggle("dark", resolved === "dark");
     root.dataset.themeMode = mode;
+    root.dataset.toneMode = resolved;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", THEME_COLORS[resolved]);
@@ -61,4 +62,4 @@ export function applyTheme(
  * <head> 内联启动脚本：阻塞执行、首帧绘制前定题，深色用户不闪白屏。
  * 与 applyTheme 逻辑一致（class + data-theme-mode + meta），零依赖内联。
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{var m="system";try{m=localStorage.getItem("flaremo:theme")||"system"}catch(e){}var d=m==="dark"||(m!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.dataset.themeMode=m;var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",d?"#0a0a0a":"#f5f6f7");}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var m="system";try{m=localStorage.getItem("flaremo:theme")||"system"}catch(e){}var d=m==="dark"||(m!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.dataset.themeMode=m;r.dataset.toneMode=d?"dark":"light";var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute("content",d?"#111110":"#f7f7f5");}catch(e){}})();`;

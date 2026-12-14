@@ -48,7 +48,7 @@ export function ScopeSwitcher({
         render={
           <Button
             aria-label={t("scope.label")}
-            className="max-w-44 gap-1 text-muted-foreground hover:text-foreground data-[popup-open]:text-foreground"
+            className="max-w-44 gap-1 text-tone-ink-secondary hover:text-tone-ink data-[popup-open]:text-tone-ink"
             size="sm"
             variant="ghost"
           />

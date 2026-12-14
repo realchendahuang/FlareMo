@@ -134,14 +134,14 @@ export function AccountCredentialsSection({
             <DialogTitle>{t("auth.emailTitle")}</DialogTitle>
           </DialogHeader>
           <form
-            className="flex flex-col gap-4"
+            className="tone-stack flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               void onEmailSubmit();
             }}
           >
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="account-email-password"
             >
               {t("auth.currentPassword")}
@@ -157,7 +157,7 @@ export function AccountCredentialsSection({
               />
             </label>
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="account-new-email"
             >
               {t("auth.newEmail")}
@@ -203,14 +203,14 @@ export function AccountCredentialsSection({
             <DialogTitle>{t("auth.passwordTitle")}</DialogTitle>
           </DialogHeader>
           <form
-            className="flex flex-col gap-4"
+            className="tone-stack flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               void onPasswordSubmit();
             }}
           >
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="account-current-password"
             >
               {t("auth.currentPassword")}
@@ -224,7 +224,7 @@ export function AccountCredentialsSection({
               />
             </label>
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="account-new-password"
             >
               {t("auth.newPassword")}
@@ -239,7 +239,7 @@ export function AccountCredentialsSection({
               />
             </label>
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="account-password-confirmation"
             >
               {t("auth.confirmPassword")}
@@ -328,9 +328,9 @@ export function DeleteAccountSection({
               {t("auth.deleteAccountDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="flex flex-col gap-3 py-2">
+          <div className="tone-stack flex flex-col gap-3 py-2">
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="delete-account-password"
             >
               {t("auth.deleteAccountPassword")}

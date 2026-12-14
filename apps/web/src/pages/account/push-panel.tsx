@@ -92,7 +92,7 @@ export function PushPanel() {
 
   if (!supported) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="tone-stack flex flex-col gap-5">
         <SettingsSectionGroup>
           <SettingsRow
             icon={BellRingIcon}
@@ -108,8 +108,8 @@ export function PushPanel() {
   }
   if (configQuery.isPending) {
     return (
-      <div className="flex flex-col gap-3 p-4">
-        <Skeleton className="h-12 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-3 p-4">
+        <Skeleton className="h-12 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -127,7 +127,7 @@ export function PushPanel() {
     subscribeMutation.isPending || unsubscribeMutation.isPending;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup>
         <SettingsRow
           icon={BellRingIcon}

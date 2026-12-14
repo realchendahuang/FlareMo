@@ -46,11 +46,12 @@ export function TrashSection({ onMutated }: { onMutated: () => void }) {
   const count = deletedProjects.length + deletedTasks.length;
 
   return (
-    <div className="mt-2 flex flex-col gap-1 border-t border-border/60 pt-2">
-      <button
+    <div className="mt-2 flex flex-col gap-1 border-t border-tone-border pt-2">
+      <Button
         aria-expanded={open}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-xs text-muted-foreground outline-none hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25"
+        className="h-8 w-full justify-start gap-2 rounded-[var(--tone-radius-md)] px-3 text-xs font-normal text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink"
         type="button"
+        variant="ghost"
         onClick={() => setOpen((value) => !value)}
       >
         <ChevronDownIcon
@@ -63,16 +64,16 @@ export function TrashSection({ onMutated }: { onMutated: () => void }) {
           {t("view.trash")}
         </span>
         {count > 0 && (
-          <Badge className="tabular-nums" variant="secondary">
+          <Badge className="tone-tabular" variant="secondary">
             {count}
           </Badge>
         )}
-      </button>
+      </Button>
       {open && (
         <div className="flex flex-col gap-0.5">
           {(projectsQuery.isError || tasksQuery.isError) && (
             <QueryErrorState
-              className="min-h-24 py-2 text-xs text-muted-foreground"
+              className="min-h-24 py-2 text-xs text-tone-ink-muted"
               isRetrying={projectsQuery.isFetching || tasksQuery.isFetching}
               onRetry={() => {
                 if (projectsQuery.isError) void projectsQuery.refetch();
@@ -96,7 +97,7 @@ export function TrashSection({ onMutated }: { onMutated: () => void }) {
             !projectsQuery.isPending &&
             !tasksQuery.isPending &&
             count === 0 && (
-              <p className="px-3 py-1 text-xs text-muted-foreground">
+              <p className="px-3 py-1 text-sm text-tone-ink-muted">
                 {t("projects.trashEmpty")}
               </p>
             )}
@@ -140,13 +141,13 @@ function TrashRow({
   const { t } = useI18n();
   const [pending, setPending] = useState(false);
   return (
-    <div className="group flex h-8 items-center gap-2 rounded-lg px-3 text-xs text-muted-foreground">
+    <div className="group flex h-8 items-center gap-2 rounded-[var(--tone-radius-md)] px-3 text-xs text-tone-ink-muted">
       {icon}
       <span className="min-w-0 flex-1 truncate line-through">{label}</span>
       <Button
-        className={`h-6 px-2 text-xs opacity-0 group-hover:opacity-100 focus:opacity-100 ${COARSE_VISIBLE}`}
+        className={`opacity-0 group-hover:opacity-100 focus:opacity-100 ${COARSE_VISIBLE}`}
         disabled={pending}
-        size="sm"
+        size="xs"
         type="button"
         variant="ghost"
         onClick={async () => {

@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useClipboard } from "@/hooks/use-clipboard";
 import { useI18n } from "@/i18n";
@@ -136,67 +137,68 @@ export function MemoVisibilityDialog({
             const Icon = option.icon;
             const isSelected = memo.visibility === option.value;
             return (
-              <button
+              <Button
                 key={option.value}
                 type="button"
+                variant="ghost"
                 aria-pressed={isSelected}
                 disabled={isUpdating}
                 onClick={() => void handleSelectVisibility(option.value)}
                 className={cn(
-                  "relative flex items-center gap-3 rounded-xl border p-3 text-start transition-all duration-150 motion-safe:hover:-translate-y-px motion-safe:active:scale-[0.99]",
+                  "relative h-auto w-full justify-start gap-3 rounded-[var(--tone-radius-lg)] border p-3 text-start whitespace-normal",
                   isSelected
-                    ? "border-brand-500/50 bg-brand-50/50 shadow-xs ring-1 ring-brand-500/20 dark:border-brand-400/40 dark:bg-brand-500/10"
-                    : "border-border/60 bg-card/40 hover:border-border hover:bg-card",
+                    ? "border-tone-accent-border bg-tone-accent-soft text-tone-ink shadow-[var(--tone-shadow-xs)] hover:bg-tone-accent-soft"
+                    : "border-tone-border bg-tone-surface text-tone-ink hover:border-tone-border-strong hover:bg-tone-hover",
                 )}
               >
                 <div
                   className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                    "flex size-9 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] transition-colors",
                     isSelected
-                      ? "bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300"
-                      : "bg-muted/70 text-muted-foreground",
+                      ? "bg-tone-surface text-tone-accent-ink"
+                      : "bg-tone-subtle text-tone-ink-muted",
                   )}
                 >
                   <Icon className="size-4" />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-sm font-medium text-foreground">
+                  <span className="text-sm font-medium text-tone-ink">
                     {option.label}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-[13px] font-normal text-tone-ink-muted">
                     {option.description}
                   </span>
                 </div>
                 {isSelected && (
-                  <div className="flex shrink-0 items-center text-brand-600 dark:text-brand-400 motion-safe:animate-scale-in">
+                  <div className="flex shrink-0 items-center text-tone-accent-ink motion-safe:animate-scale-in">
                     <CheckIcon className="size-4" />
                   </div>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
 
         {memo.visibility === "public" && (
-          <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/30 p-3 motion-safe:animate-fade motion-safe:duration-150">
+          <div className="flex flex-col gap-2 rounded-[var(--tone-radius-lg)] bg-tone-subtle p-3 motion-safe:animate-fade motion-safe:duration-150">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-foreground">
+              <span className="text-xs font-medium text-tone-ink">
                 {t("share.publicLink")}
               </span>
               {isUpdating && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1 text-xs text-tone-ink-muted">
                   <Spinner className="size-3" />
                   {t("share.generatingLink")}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 type="text"
                 readOnly
                 value={shareUrl ?? ""}
                 placeholder={t("share.generatingLink")}
-                className="min-w-0 flex-1 rounded-lg border border-border/60 bg-background/80 px-2.5 py-1.5 font-mono text-xs text-foreground outline-none select-all transition-colors hover:border-border focus:border-brand-500"
+                className="min-w-0 flex-1 font-mono text-xs select-all md:text-xs"
               />
               <Button
                 type="button"
@@ -208,7 +210,7 @@ export function MemoVisibilityDialog({
               >
                 {copied ? (
                   <>
-                    <CheckIcon className="size-3.5 text-success-emphasis motion-safe:animate-scale-in" />
+                    <CheckIcon className="size-3.5 text-[var(--tone-success-ink)] motion-safe:animate-scale-in" />
                     <span>{t("toast.linkCopied")}</span>
                   </>
                 ) : (
@@ -228,7 +230,7 @@ export function MemoVisibilityDialog({
                   onClick={() => {
                     window.open(shareUrl, "_blank", "noopener,noreferrer");
                   }}
-                  className="shrink-0 text-muted-foreground hover:text-foreground"
+                  className="shrink-0 text-tone-ink-muted hover:text-tone-ink"
                 >
                   <ExternalLinkIcon className="size-3.5" />
                 </Button>

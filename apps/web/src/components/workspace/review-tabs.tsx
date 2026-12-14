@@ -14,7 +14,10 @@ import { useI18n } from "@/i18n";
 export function ReviewTabs() {
   const { t } = useI18n();
   return (
-    <nav aria-label={t("nav.review")} className={SEGMENT_TRACK_CLASS}>
+    <nav
+      aria-label={t("nav.review")}
+      className={`${SEGMENT_TRACK_CLASS} bg-tone-subtle`}
+    >
       <Link
         activeProps={{ className: TAB_ACTIVE_CLASS, "aria-current": "page" }}
         className={TAB_CLASS}

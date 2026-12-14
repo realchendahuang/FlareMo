@@ -5,11 +5,11 @@
     "style": {
       "minHeight": "100%",
       "padding": 30,
-      "background": { "light": "#f8f9fa", "dark": "#121314" },
-      "color": { "light": "#1e293b", "dark": "#e2e8f0" },
+      "background": { "light": "#f7f7f5", "dark": "#111110" },
+      "color": { "light": "#1a1a17", "dark": "#f0f0ec" },
       "borderWidth": 1,
-      "borderColor": { "light": "#e4e7eb", "dark": "#25272a" },
-      "borderRadius": 6
+      "borderColor": { "light": "#e6e6e1", "dark": "#252522" },
+      "borderRadius": 10
     },
     "children": [
       {
@@ -26,8 +26,8 @@
             "style": {
               "font": {
                 "family": "mono",
-                "size": 11,
-                "color": { "light": "#64748b", "dark": "#94a3b8" }
+                "size": 12,
+                "color": { "light": "#504f4a", "dark": "#b3b1a9" }
               }
             }
           }

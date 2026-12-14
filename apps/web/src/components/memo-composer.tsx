@@ -55,7 +55,10 @@ type MemoComposerProps = {
  */
 function ComposerEditorSkeleton() {
   return (
-    <div className="min-h-32 rounded-t-xl bg-muted/30" aria-hidden="true" />
+    <div
+      className="min-h-32 rounded-t-[var(--tone-radius-lg)] bg-tone-subtle"
+      aria-hidden="true"
+    />
   );
 }
 
@@ -229,7 +232,7 @@ export function MemoComposer({
 
   return (
     <form
-      className="paper group relative flex w-full flex-col rounded-xl border border-border/80 bg-card shadow-xs motion-safe:animate-rise motion-safe:transition-[border-color,box-shadow,background-color] motion-safe:duration-200 focus-within:border-[color-mix(in_oklch,var(--input),var(--foreground)_10%)] focus-within:shadow-md data-[dragging=true]:border-primary/55 data-[dragging=true]:bg-primary/[0.025] data-[dragging=true]:shadow-md"
+      className="paper group relative flex w-full flex-col rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card shadow-[var(--tone-shadow-xs)] motion-safe:animate-rise motion-safe:transition-[border-color,box-shadow,background-color] motion-safe:duration-200 focus-within:border-tone-border-strong focus-within:shadow-[var(--tone-shadow-card)] data-[dragging=true]:border-tone-accent-border data-[dragging=true]:bg-tone-accent-soft data-[dragging=true]:shadow-[var(--tone-shadow-card)]"
       data-compact={isCompact ? "true" : undefined}
       data-dragging={isDraggingFiles ? "true" : undefined}
       onBlur={(event) => {
@@ -354,7 +357,7 @@ export function MemoComposer({
           onClear={() => commitDraft({ schedule: undefined })}
         />
       )}
-      <div className="flex h-11 items-center justify-between gap-2 rounded-b-xl border-t border-border/50 px-2.5 motion-safe:transition-colors group-data-[compact=true]:border-transparent">
+      <div className="flex h-11 items-center justify-between gap-2 rounded-b-[var(--tone-radius-lg)] border-t border-tone-border-subtle px-2.5 motion-safe:transition-colors group-data-[compact=true]:border-transparent">
         <ComposerToolbar
           activeFormats={activeFormats}
           isPending={isPending}

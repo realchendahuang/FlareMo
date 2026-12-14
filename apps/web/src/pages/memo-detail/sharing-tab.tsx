@@ -59,7 +59,7 @@ export function SharingTab({
         </Button>
       </div>
       {context.shares.length === 0 && (
-        <Empty className="min-h-40 border border-dashed border-border/70 py-8">
+        <Empty className="min-h-40 rounded-[var(--tone-radius-lg)] bg-tone-subtle py-8">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Link2Icon />
@@ -72,11 +72,11 @@ export function SharingTab({
         const url = `${globalThis.location.origin}/share/${share.token}`;
         return (
           <div
-            className="flex items-center gap-1 rounded-lg border py-1.5 ps-3 pe-1.5"
+            className="flex items-center gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle py-1.5 ps-3 pe-1.5"
             key={share.name}
           >
             <a
-              className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+              className="tone-focus min-w-0 flex-1 truncate rounded-[var(--tone-radius-sm)] font-mono text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
               rel="noopener"
               target="_blank"
               href={url}

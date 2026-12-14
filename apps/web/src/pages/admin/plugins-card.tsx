@@ -22,9 +22,9 @@ export function PluginsCard() {
 
   if (settingsQuery.isPending) {
     return (
-      <div className="flex flex-col gap-5">
-        <Skeleton className="h-32 w-full rounded-xl" />
-        <Skeleton className="h-32 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-5">
+        <Skeleton className="h-32 w-full rounded-[var(--tone-radius-lg)]" />
+        <Skeleton className="h-32 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -32,7 +32,7 @@ export function PluginsCard() {
   if (settingsQuery.isError || !settings) {
     return (
       <QueryErrorState
-        className="min-h-44 text-muted-foreground"
+        className="min-h-44 text-tone-ink-muted"
         isRetrying={settingsQuery.isFetching}
         onRetry={() => void settingsQuery.refetch()}
       />
@@ -40,7 +40,7 @@ export function PluginsCard() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <PluginListCard
         busy={state.busy}
         plugins={state.plugins}

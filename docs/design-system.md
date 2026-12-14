@@ -1,127 +1,97 @@
-# FlareMo 设计系统（Ember 2）
+# FlareMo 设计系统（Tone UI · TN-BRAND-111）
 
 **产品设计原则：简约不简单，克制不放肆。**
 
-FlareMo 的视觉语言叫 Ember：界面保持安静，暖调中性色承担约 90% 的表面，品牌火焰色只出现在关键动作和状态上。克制是高级感的主要来源。
+FlareMo 统一采用 **Tone UI（TN-BRAND-111 v12.0）** 设计系统（唯一规范源：`https://tonenote.chendahuang.com`）：界面保持安静，**90% Radix Sand 暖中性画布与表面**承载阅读与书写，**9% Pure Ink 单色墨灰层级**承担主操作与信息层次，**最多 1% 功能点缀色**用于关键品牌标识与状态强调。
 
-Ember 2（2026-10）在此基础上收紧了三件事：**墨色是默认、火焰色是强调**（默认按钮、激活的筛选 chip 用墨色，每屏唯一的主 CTA 才用火焰色）；**纸张层级代替彩色高亮**（侧栏/设置的激活项是一张浮起的纸片：卡片底 + 发丝环 + xs 阴影，图标染火焰色，不再整行铺品牌浅底）；**更精确的形状**（圆角整体收小，控件 10px、卡片 14px、弹窗 18px）。
+## 五条不可违背的视觉红线
 
-Ember 3（2026-10-31）把这套规则落到基础层，让组件不必各自记住：
+1. **90 / 9 / 1 Radix Sand × Pure Ink**：`--tone-bg` 画布（亮 `#f7f7f5` / 暗 `#111110`）托起 `--tone-bg-surface` 卡片（亮 `#ffffff` / 暗 `#191918`），嵌套/内凹区域用 `--tone-bg-subtle`（亮 `#f2f2ef` / 暗 `#141413`）。严禁残留 Tailwind 默认冷灰/纯白色板（`bg-white`、`text-gray-*`、`border-slate-*`、`bg-zinc-*`）或在业务样式里散写硬编码 `#hex`/`rgb()`。
+2. **排版硬下限与文案瘦身（Copy Diet）**：
+   - 全站文本硬下限 **`>= 12px`**（禁用 `< 12px` 与废弃 `--tone-text-2xs`）；
+   - 字重严格限定 **`400 / 500 / 600`** 三档（禁止正文与 UI 使用 `700–900` 粗体）；
+   - 严禁全大写宽字距微标签（`uppercase tracking-wider/widest`）、`01 ·` 编号前缀、`<p className="text-xs">` 说明副标题以及解释性废话（“在这里管理您的…”）。
+3. **留白优先，拒绝嵌套线框**：
+   - 严禁卡片套卡片的双重边框（`.tone-app` 下嵌套卡片自动退回无边框 `--tone-bg-subtle`）；
+   - 纯 CSS 玻璃材质（`ToneGlass`）**只用于浮层**（吸顶栏、Dialog、Popover、命令面板），普通卡片/侧栏/表格一律不透明中性表面，并支持 `data-tone-surface="solid"` 与 `prefers-reduced-transparency` 降级；
+   - 矩形控件与容器采用 **Apple G² 连续曲率圆角**（`--tone-radius-sm/md/lg/xl`: `6 / 10 / 16 / 22px`，`--tone-corner-shape: superellipse(1.75)`），胶囊与头像保持真圆（`round`）。
+4. **语义 Token 与真实控件**：应用根挂载 `.tone-app`，基础样式来自本地化部署的 `tone.css` + `tailwind-v4.css`；React 交互原语基于 `@base-ui/react` 的 `render` prop（**零 `@radix-ui/*`、零 `asChild`**）。
+5. **触觉物理动效与无障碍**：
+   - 统一双环 `:focus-visible`（`.tone-focus` / `--tone-shadow-focus`）；
+   - 严禁 `transition-all`，显式声明过渡属性；常规动效 `<= 250ms` 且退出快于进入；
+   - 所有 Enter 提交输入框必须守卫 CJK 输入法 `e.nativeEvent.isComposing`；
+   - 彩色实底严格配 `--tone-ink-on-accent`（禁止用会反色的 `--tone-ink-on-primary`）；控件描边满足 WCAG 1.4.11 `>= 3:1`（`--tone-border-control`），正文满足 WCAG AA `>= 4.5:1`。
 
-- **`accent` 是中性色**：菜单焦点、命令面板选中、行 hover、空状态图标底都用它（暖灰，不再是品牌浅底）。需要品牌暗示的地方直接用 `primary/10` 一类的 tint，并且只用在小面积状态上。
-- **页面标题图标是墨色**：`WorkspacePageHeader` 会把传入的图标统一染成 `muted-foreground`。位置由侧栏激活行的火焰色图标表达，标题不再重复。
-- **热力图数字保持墨色**：活跃度只由底色深浅表达，只有最高一档是实色加 `primary-foreground`。
-- **空状态图标是一张小纸片**：`EmptyMedia variant="icon"` 为 40px、`rounded-xl`、卡片底、发丝环、`shadow-sm`，图标 18px 墨灰。页面不要再覆盖它的底色（错误态的 destructive tint 除外）。
-- **键帽统一用 `Kbd`**（`components/ui/kbd.tsx`），不要手写 `<kbd>` 样式。
-- **页头搜索框统一用 `HEADER_SEARCH_FIELD_CLASS`**（`components/search-field-styles.ts`）。
-- **发送按钮统一用 `SendButton`**（`components/composer/send-button.tsx`），时间线、全屏书写两处一致：没内容时是灰色圆盘，有内容时点亮渐变。
-- **中英混排**：`html` 开启 `text-autospace: normal` 与 `text-spacing-trim: normal`，汉字与拉丁字母、数字之间自动留出细空（作者手打的空格不会叠加），行首全角标点自动挤压。不支持的浏览器保持原样。
+## 产品结构
 
-## 产品结构（Ember 3 同期定案）
+- **搜索只有一个入口**：⌘K 命令面板。宽屏页头是输入框形态按钮，窄屏是放大镜图标，两者打开同一面板；已生效查询由时间线上方筛选条承担清除。
+- **文章只从「文章」页开始写**：输入框全屏按钮打开同一条记录的全屏版本，没有标题栏。
+- **侧栏决定「去哪」，页头决定「看哪些」**：长期存在、会「去」的页面放侧栏（记录、回顾、待办、文章、归档、回收站）；临时缩小当前列表、用完即清的条件放页头（空间筛选 `ScopeSwitcher`、搜索）。
 
-- **搜索只有一个入口**：⌘K 命令面板。宽屏页头是一个输入框形状的按钮，窄屏是放大镜图标，两者打开同一个面板；已生效的查询显示在输入框里（窄屏图标上有一个小圆点），并由时间线上方的筛选条承担清除。时间线里不再放第二个搜索框。
-- **文章只从「文章」页开始写**。输入框的全屏按钮（`composer.longform`，「全屏书写」）打开的是同一条记录的全屏版本，没有标题栏，也不提供「转成文章」。
-- **侧栏决定「去哪」，页头决定「看哪些」**。侧栏是页面：记录、回顾、待办、文章，以及沉在底部的归档、回收站（它们是去处，不是时间线的筛选）。页头左侧是页面标题，右侧只放缩小当前列表的条件：空间筛选（`ScopeSwitcher`，只在有共享团队时出现，选项为全部空间 / 个人空间 / 团队空间，可与归档、回收站组合）和搜索。新增入口先按这条判断放哪边：长期存在、会「去」的放侧栏；临时缩小当前列表、用完即清的放页头。
+## 色彩与明暗双态
 
-## 色彩
+主应用 token 定义在 `apps/web/src/styles/tone.css`、`apps/web/src/styles/tailwind-v4.css` 与 `apps/web/src/index.css`（`.dark` 切换暗色，桥接 `[data-accent]` 多主题色阶）。
 
-所有 token 定义在 `apps/web/src/index.css`，用 oklch 书写，`.dark` 类切换暗色。
+| 语义角色 | Tone Token | Light | Dark | 用途 |
+| :--- | :--- | :--- | :--- | :--- |
+| 画布（90%） | `--tone-bg` | `#f7f7f5` | `#111110` | 页面底色 |
+| 卡片 / 面板 | `--tone-bg-surface` | `#ffffff` | `#191918` | 抬升表面（无噪点纸纹） |
+| 嵌套 / 内凹 | `--tone-bg-subtle` | `#f2f2ef` | `#141413` | 代码块、卡片内子区、浅底 |
+| 主墨色 | `--tone-ink` | `#1a1a17` | `#f0f0ec` | 标题、正文、激活项 |
+| 次墨色 | `--tone-ink-secondary` | `#383733` | `#d2d0c9` | 导航、标签、表单 label、表头 |
+| 辅助墨色 | `--tone-ink-muted` | `#504f4a` | `#b3b1a9` | 时间戳、计数、次要元信息 |
+| 弱提示墨色 | `--tone-ink-faint` | `#63625d` | `#929088` | placeholder、静默图标 |
+| 发丝分隔 | `--tone-border` | `#e6e6e1` | `#252522` | 列表分隔、表格横线 |
+| 控件描边 | `--tone-border-control` | `#8f8d86` | `#696760` | 输入框/描边按钮（`>= 3:1`） |
+| 主行动色（9%） | `--tone-primary` | `#1a1a17` | `#f0f0ec` | 默认单色主 CTA |
+| 主行动文字 | `--tone-ink-on-primary` | `#fdfdfc` | `#111110` | 仅用于 `--tone-primary` 实底 |
+| 功能点缀（<=1%） | `--tone-accent` | `#cc3a1d` / `var(--brand-500)` | `#c43519` / `var(--brand-400)` | 关键点缀、品牌印记、置顶 |
+| 点缀文字 | `--tone-ink-on-accent` | `#ffffff` | `#ffffff` | 彩色实底文字（不随明暗反转成暗墨） |
+| 危险 / 错误 | `--tone-danger` | `#ce2d32` | `#e5484d` | 错误、破坏性确认 |
 
-- 品牌色阶 `--flame-50` ~ `--flame-700` + `--flame-coral`(Tailwind 类 `flame-*`)。`--flame-500` 是亮色模式主行动色（白底对比度达标），暗色模式用 `--flame-400`。
-- 中性色带暖调（hue 60–80，小 chroma)，不要用纯灰。
-- 语义色：`primary` / `secondary` / `muted` / `accent` / `destructive` / `success` / `warning` / `info` 及各自的 `-foreground`。
-- 状态色有两种文字 token：`-foreground` 只用于**实心底**上的文字（暗色下是深色）；**浅色底（10% 左右 tint）**上的文字用 `success-emphasis` / `warning-emphasis` / `info-emphasis`，两套主题都保证可读。提示条用 `Alert` 的 `warning` / `success` / `info` / `destructive` 变体，状态徽标用 `Badge` 的 `success` / `warning` / `info` 变体；不要再手写 `amber-*` / `emerald-*` / `blue-*` 等原始色板类。原始色板只允许出现在纯装饰处（头像哈希配色、外观设置的主题预览色块）。
-- 品牌渐变 `--gradient-brand`(Tailwind 类 `bg-brand-gradient`）只允许出现在：logo、composer 发送按钮（`Button variant="gradient"`）、置顶记录的内嵌指示条、认证页品牌区的短横线。其余主 CTA 一律用实色 `brand`。
-- hover 用暖调 `muted`；`accent` 在 Ember 3 已是中性色（见上），可以放心用于 hover 与选中。
-
-## 纸张质感（Paper）
-
-整个产品是一叠纸：
-
-- **纸色**：亮色背景是奶白纸（`--background` hue 82、chroma 0.0075），卡片是略亮的米白而非纯白；暗色是「台灯下的纸」，表面保持暖调（hue 70），不走中性灰。
-- **纸纹**：`--paper-grain` 是一张内联 SVG 分形噪声贴图（约 400 字节，无网络请求），亮色约 6% 暖墨、暗色约 3.5% 亮斑。`body` 全局铺一层；纸面元素加 `.paper` 再铺一层并得到「受光的顶边」（`--paper-edge`，通过 Tailwind 的 `--tw-inset-shadow` 槽位叠加，不会吃掉 ring 和投影）。
-- **哪些是纸**：记录卡、composer、`Card`、设置分组、侧栏统计卡与日历画布。浮层（Dialog、菜单、Toast）是玻璃，不加纸纹。
-- **图标笔画**：lucide 默认 2px 全局降为 1.75px（只覆盖默认值，显式 `strokeWidth` 仍生效），与 Geist 在 UI 字号下的笔画重量一致。
-
-### 公开阅读页（分享 / 文章）
-
-`/share/:token` 与 `/article/:slug` 是 Worker 渲染的零 JS 文档，样式统一在 `apps/worker/src/routes/paper-page-styles.ts`：
-
-- 一张带纸纹的纸放在稍深的「书桌」上，下面压着一张微微旋转的纸（窄屏隐藏）。
-- 正文用衬线：拉丁 Iowan Old Style / Palatino / Georgia，汉字按 `<html lang>` 选宋体 / 明朝 / 明朝体韩文，17px / 1.9。
-- 唯一的颜色是一枚火焰色「印章」圆点（刊头）和链接下划线；引用是一条火焰色细线；分隔线是「· · ·」。
-- 刊头是邮戳式日期 `2026 · 10 · 29`，结尾是信笺式落款 `— 作者　写于 2026年10月29日`，页脚一行「在 FlareMo 里，安静地记下想法」。
-- 失效页是一张微斜的小纸条：「这张纸条已经被收回，或从未寄出。」
+- **暗色层级**：亮色使用暖调 Shadow-Border（`--tone-shadow-border` + `--tone-shadow-card`）；暗色通过单调表面明度阶梯（`#111110 → #141413 → #191918 → #222220`）叠加 `1px` 顶部高光（`--tone-specular-top`）区分层级。
+- **状态色双文字口径**：实心底使用对应 `-foreground` / `--tone-ink-on-accent`；10%–18% 浅底提示条/徽标使用 `success-emphasis` / `warning-emphasis` / `info-emphasis`，确保亮暗双态对比度达标。严禁双层变淡（不要对 `--tone-ink-muted` / `--tone-ink-faint` 再叠 `opacity-*`）。
 
 ## 字体与排版
 
-- 字体栈：Geist Variable + CJK 回退，**按语言域分派**——`--font-cjk` 与 `--font-cjk-serif` 在 `:root` / `:root:lang(ja)` / `:root:lang(ko)` 三处分别定义，日韩各拿自己的字形。新增 UI 文本不要绕过 `font-sans`；分享卡插件另可选 `sans` / `heading` / `serif` / `mono` 四档。
-- **全站统一排版阶梯（Type Scale）**：
-  - **Display / 统计大数**：`text-2xl leading-none font-semibold tabular-nums`
-  - **页面大标题 (H1)**：`text-lg sm:text-xl font-semibold tracking-tight`。例外：`WorkspacePageHeader` 是 h-14 吸顶工具栏，标题保持 `text-sm sm:text-base`，与工具栏控件同一视觉重量。
-  - **弹窗/区域大标题 (H2)**：`text-base font-semibold tracking-tight`
-  - **分组标签 (H3/Label)**：`text-xs font-medium text-muted-foreground`（去除全大写与非拉丁宽字距）
-  - **侧边栏与设置导航项**：`h-8 rounded-lg px-2.5 text-[13.5px]`，图标 `size-4` 且为 `text-muted-foreground`；未激活 `text-foreground/70 hover:bg-muted/70`；激活为纸片：`bg-card shadow-xs ring-1 ring-border/70 font-medium`，图标转 `text-primary`（暗色用 `bg-muted`）。主侧栏（`NAV_ITEM`/`NAV_ACTIVE`）、标签树、设置侧栏共用这一套，严禁实心大橙块或五彩图标徽章。
-  - **正文与描述**：笔记正文 15px / leading-7(`.memo-markdown` 已固化）；UI 说明文案 `text-sm leading-relaxed`。
-  - **辅助信息/时间戳/徽标**：`text-xs`，严禁低于 12px 的翻译文本。
-- **字号下限：12px（`text-xs`）用于一切会被翻译的文案。** 10px/11px 只允许承载纯数字、计数徽标与键盘符号（`<kbd>` 里的 `↑↓` / `↵` / `esc`）——汉字在 12px 以下笔画开始粘连，而中文是主力语言，这条是硬线（`typography.test.ts` 会扫源码拦截）。
-- **字距**：`tracking-tight` 只对拉丁语系成立。汉字字面几乎占满 em 框、两侧留白极小，负字距会让笔画多的字粘连；因此 `[dir="rtl"]` 与 `:lang(zh/ja/ko)` 各有一条归零规则。**这两条必须写在 `@layer base` 之外**——它们要覆盖 `@layer utilities` 里的 `.tracking-*`，而 CSS 分层规则中后声明的层永远胜过前一层、与特异性无关，写在 base 里会被工具类无声盖掉（历史上这两条都因此失效过，测试已加回归守卫）。
+- **全站无衬线自托管字体栈**（严禁外链 `tonenote.chendahuang.com/fonts/*`，产品 UI 禁用衬线 / 宋体 / `Cal Sans`）：
+  - 拉丁主字体：本地自托管 Geist Variable / Inter Variable；
+  - CJK 按语言域分派（`:root` / `:root:lang(ja)` / `:root:lang(ko)` / `:lang(zh)`），中/日/韩各取原生无衬线字形，阿拉伯语回退本地自托管 Noto Sans Arabic；
+  - 等宽字体（`--tone-font-mono`）：**仅用于**代码、CLI 命令、路径、色值、`<kbd>`、配对码/OTP 与日志；普通数字（统计、日期、金额、百分比）必须使用 `font-sans` + `tabular-nums`。
+- **字号与字重阶梯**：
+  - Display / 统计大数：`24px+`，`font-semibold (600)`，`tabular-nums`；
+  - 页面主标题（H1）：`20px–26px`，`font-semibold (600)`；
+  - 区域/弹窗标题（H2）：`16px–20px`，`font-semibold (600)`；
+  - 表单标签 / 按钮 / 激活 tab / 复合选项：`font-medium (500)`；
+  - 正文（`15px / 1.75`）、单行开关/复选框/列表行/表格单元格：`font-normal (400)`；
+  - 徽标、`<kbd>`、时间戳等紧凑元信息：**硬下限 `12px`**。
+- **中英混排与字距**：`html` 开启 `text-autospace: normal` 与 `text-spacing-trim: normal`。负字距（`--tone-tracking-display` / `--tone-tracking-heading`）仅用于拉丁语系，`:lang(zh/ja/ko)` 与 `[dir="rtl"]` 归零为 `0em`（写在 `@layer base` 之外以压过工具类）。
 
-## 形状与层级
+## 动效与交互
 
-- 圆角基准 `--radius: 0.625rem`（Ember 2 从 0.875 收紧），阶梯按倍数推导：`md` 8px（sm/xs 按钮、菜单项、日历格）、`lg` 10px（按钮、输入框、下拉）、`xl` 14px（卡片、记录卡、设置分组）、`2xl` 18px（Dialog、AlertDialog）；筛选 chip 全圆角，标签 chip 用 `rounded-md`。
-- 层级规则：页面 `bg-background` → 卡片 `bg-card + shadow-xs` → 浮层 `bg-popover + shadow-lg`（DropdownMenu、AlertDialog、composer 建议列表、Spotlight 统一 `shadow-lg` + 发丝线）。`shadow-2xs` / `shadow-xl` / `shadow-2xl` 已在 `@theme` 中别名到暖调阶梯（2xs→xs，xl/2xl→lg），暗色下同样归零；不要再引入 Tailwind 默认的冷黑阴影。亮色模式用暖调阴影（`--shadow-xs/sm/md/lg`)；暗色模式不用阴影表达层级——`.dark` 的 shadow token 置近零，靠表面明度阶梯（实测值 0.155 / 0.21 / 0.235）+ 发丝线区分层级。
-- 分隔用发丝线 `border-border/60`，不要用粗重边框。
+- 时长阶梯：`--tone-dur-press-in`（90ms）/ `--tone-dur-micro`（110ms）/ `--tone-dur-control`（160ms）/ `--tone-dur-press-out`（200ms）/ `--tone-dur-surface`（220ms）；仅动 `transform` / `opacity` / 显式颜色与阴影属性，禁止 `transition-all`。
+- 遵循 5 层媒体查询韧性：`prefers-reduced-motion`、`prefers-reduced-transparency`、`prefers-contrast: more`、`forced-colors: active` 与 `@media print`。
+- 骨架屏统一 shimmer（禁用 `animate-pulse`）；破坏性操作需二次确认（AlertDialog，禁用 `window.confirm`）；查询失败使用带重试的错误态，不可静默退回空态。
 
-## 动效
+## 多端与次级界面同步
 
-token:`animate-rise`(200ms expo 入场）、`animate-fade`(140ms)、`animate-scale-in`(140ms spring，小元素）、`animate-shimmer`（骨架屏）。
+所有 Web、SSR、插件与原生表面共用同一套 Tone UI（TN-BRAND-111）视觉基准：
 
-时长只有三档（`:root` 的 `--duration-fast` 120ms / `--duration-overlay` 160ms / `--duration-surface` 220ms）：交互反馈、浮层（菜单、tooltip）、表面（弹窗、抽屉、页面入场）。浮层入场统一为淡入加缩放到 97%（`zoom-in-97`），位移 4px（`slide-in-from-*-1`）；全屏书写画布用 98%。不要再用 shadcn 默认的 95% 与 8px，那个幅度在小菜单上显得发飘。
+1. **官网（`apps/site/`）**：接入本地化 `tone.css` + `tailwind-v4.css` 与 `.tone-app` 根类，与主应用共享 Radix Sand × Pure Ink、Apple G² 圆角与 8 语种文案瘦身口径。
+2. **公开阅读页与交易邮件（`apps/worker/`）**：
+   - `/share/:token`、`/article/:slug` 与 404 失效页样式统一维护在 `apps/worker/src/routes/paper-page-styles.ts`，零 JS、零外链字体，内联声明 `--tone-*` 亮/暗双态（响应 `prefers-color-scheme: dark` 与 `.dark`/`[data-theme="dark"]`），`body.tone-app` 承载无衬线阅读排版、无嵌套边框代码块与双环 `:focus-visible`。
+   - 交易邮件（`apps/worker/src/email.ts`）采用 Radix Sand 卡片与 Pure Ink 主按钮，内置高对比度十六进制兜底并叠加 `--tone-*` 变量。
+3. **DSH 客户端插件（`integrations/dsh-plugin/`）**：
+   - 样式定义在 `src/client/theme.css`（经 `src/client/theme.js` 与本地 `.woff2` 拼装进单 bundle），严格作用域于 `.dsh-flaremo-root.tone-app`，跟随 DSH 宿主 `body[data-ds-dark-theme]` 切换暗色；全量遵守 `>= 12px`、零嵌套线框、双环焦点与 CJK IME `isComposing` 守卫。
+4. **分享卡片插件（`plugins/official/`、`plugins/community/`）**：
+   - 沙箱卡（`sandbox-demo/cards/stamp/index.html`）与内置声明式卡片（`flaremo-cards/cards/*.json`、`kosx-pack/cards/editorial.json`）统一对齐 `>= 12px` 字号下限、`400/500/600` 字重、无全大写微标签与 Radix Sand 亮暗色板，同时保持插件平台 v1 契约不变（`pnpm plugin:check` 与 `pnpm plugins:build` 验证）。
+5. **原生端（Apple SwiftUI & Kotlin Compose）**：
+   - `scripts/apple/gen-theme.mjs` 以 `apps/web/src/index.css` 为唯一真源生成 `Theme.swift` 与 `Theme.kt`（`pnpm apple:theme` / `pnpm apple:theme:check`）。
 
-规则：
+## 文案规范
 
-- 只动 `transform` 和 `opacity`；交互反馈 ≤140ms，入场 ≤320ms。
-- 列表入场用 stagger（每张卡延迟 `index * 35ms`，上限 8 张，见 `MemoCard` 的 `index` prop)。
-- hover 位移不超过 2px；按钮按压用已有的 `active:translate-y-px`。
-- 全局 reduced-motion 兜底为准（`index.css` 的 `prefers-reduced-motion: reduce` 块关停全部动画/过渡）；新增大型编排动画仍需显式 `motion-safe:` 前缀，零散 transition 不必逐处加前缀。
-- 不要在组件里写内联 `animate-[...]` 魔法字符串，统一用上面的 token。
-
-## 组件约定
-
-- **Button 变体**：`default` 墨色实底（通用主操作）；`brand` 火焰色实底 + 顶部内高光（每屏唯一的主 CTA，如登录、保存记录）；`gradient` 仅 composer 发送；`outline` 卡片底 + 输入框描边；`ghost` / `secondary` / `destructive` / `link`。
-- **统一焦点环**：所有控件 `focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25`（输入类用 `/20`），禁用统一 `opacity-45` + `pointer-events-none`。
-- **输入类**（Input / Textarea / Select / InputGroup）：`bg-card` + `border-input`（比发丝线深一级）+ `shadow-xs`，hover 描边加深。
-- **FilterPill**：未激活为卡片底 + 发丝线，激活为墨色实底。
-- **标签 chip**：阅读面上用 `Badge variant="tag"`（中性 muted 底），不再用品牌浅底；编辑器内的 `#tag` 输入高亮仍用品牌色。
-- **记录卡**：实色卡片底 + `shadow-xs`，hover 只加深描边与阴影，不位移。
-- **Composer**：纸面卡片，聚焦时只加深描边并抬高阴影（不画焦点环，写字的地方不该像表单）。底栏与正文之间一条发丝线，空闲收起时隐去。工具按钮统一 `ToolButton`：28px ghost、muted 图标、450ms 延迟 tooltip，分三组（插入 / 结构 / 采集）以竖线分隔。发送按钮空闲时是灰色圆盘，有内容时才点亮渐变，纸飞机悬停时向右上抬 1px；有内容时左侧淡入 `⌘↵` / `Ctrl ↵` 提示（在按钮外，按钮的无障碍名保持「发送」）。
-- **日历热力图**：无记录的日期不铺底色；热度用 primary 的 12% / 24% / 45% / 实色四档；选中是墨色细环，今日用字重 + 下方小圆点。
-
-- 基于 shadcn(radix-nova)+ cva，新组件先进 `apps/web/src/components/ui/`。
-- `Button` 的 `brand` 变体是渐变 CTA，一屏最多一个；`Badge` 的 `flame` 变体用于标签 chip。
-- 笔记编辑是就地编辑（in-place)，不要新开 Dialog；`Esc` 取消、`Cmd/Ctrl+Enter` 保存。
-- 骨架屏用 `Skeleton`(shimmer)，不要用 `animate-pulse`；图表/热力图加载中用 `opacity-50` 降低存在感，不要闪烁。真实状态指示（录音中）用 `animate-partial-pulse` / `animate-signal-ring`。
-- 破坏性操作必须二次确认（AlertDialog，不要用 `window.confirm`)；变更用乐观更新 + toast 反馈，按钮在 pending 期间禁用，防止重复提交。
-- 查询失败统一用 `QueryErrorState`（带重试），不要手写 Empty 版错误态，也不要在失败时静默回退成空态——尤其是设置表单：加载失败时渲染默认值会让用户保存时覆盖真实配置。
-- 品牌色阶只有 `50`–`700` + `coral`，没有 `800`/`900`/`950`；写了不存在的档位的类会静默失效。
-
-## 文案
-
-- 中文用全角标点，省略号用 `…`；英文用 sentence case。
-- 产品内统一叫"记录 / note"，不要混用"笔记/便签/memo"（代码标识符除外）。官网中文文案同样遵守（"记录"而非"笔记"）。
-- 空状态文案要给出下一步动作（例："在上方写下第一条记录")，不要只写"暂无内容"。
-- 性能/容量宣称全站单一口径：官网延迟宣称基准为 sub-100ms；禁用"永不""终生""取之不竭""最优解"类绝对化词（对照 `docs/design-principle-rollout.md`）。
-
-## 官网（Paper 体系）
-
-官网 `apps/site` 运行独立于 Ember 的自建 token 体系：`signal`/`ink`/`mist`/`paper`（hex 而非 oklch，见 `apps/site/src/styles/tokens.css`）。视觉语言同源（火焰色点睛、界面安静），但不与应用共刷同一套变量。官网遵守与 Ember 等价的克制尺子（来源：`docs/design-principle-rollout.md` 第 0 节）：
-
-- 一屏一个渐变：任何视口内品牌渐变最多 1 处 CTA + 0–1 处品牌识别元素（logo、渐变标题行）；光晕（blur-3xl 环境光）一屏最多 1 处，且不与渐变标题同屏。
-- 无装饰性循环动画：无限循环只允许骨架屏 shimmer、真实状态指示（录音中、上传中）、录音波形；呼吸灯小圆点全站禁止。
-- hover 光效每屏限额：cursor 聚光灯类组件单页最多 4 张卡使用，不与渐变标题同屏。
-- 入场动效覆盖 ≤ 50%：单页被 Reveal/PopIn 包裹的区块过半即超标，必须留完全不动的区块。
-- 数字不许浮夸：性能/容量宣称全站单一口径（见文案节）。
-- 同款模板不连用：badge/heading/subtitle 三件套一页内连续复用 ≤ 2 次；一个视觉内不得有重复/相似标题。
-
-全局 reduced-motion 兜底在 `apps/site/src/styles/tokens.css`；`AnimatedNumber` 等数字组件必须显式传 locale，避免 SSR/hydration 格式漂移。
+- 中文使用全角标点与 `…`；英文使用 sentence case；动作按钮采用明确「动词 + 对象」（如「保存变更」「移除实例」），避免含糊的「确定 / Submit」。
+- 产品内统一称「记录 / note」，避免混用「便签 / memo」（代码标识符除外）。
+- 空状态只保留一句事实描述 + 一个明确主动作；报错说明「发生了什么 + 原因 + 如何处理」。
+- 性能宣称全站单一口径（sub-100ms），禁用「永不 / 终生 / 最优解」等绝对化词。
+- 上线前通过离线门禁 `node ~/.agents/skills/tone-ui/scripts/tone.mjs audit <dir> --align --receipt` 验证 `MUST: 0` 且零未迁移界面文件。

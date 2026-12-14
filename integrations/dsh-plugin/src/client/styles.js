@@ -1,127 +1,110 @@
 /**
- * 样式层：颜色/排版 token + 组件造型 class + 注入的样式表。
+ * 样式层：Tone UI (TN-BRAND-111) 语义 token + 组件造型 class + 注入样式表。
  *
- * 两条规矩（沿用插件既有约定，别混）：
- *  1. **形状与状态**（按钮、输入框、卡片、徽标、键帽、悬停/焦点/禁用）走 class，
- *     实现全在 theme.js 的 COMPONENT_CSS 里 —— 这些能在网页端一一对应，
- *     inline 写不出来 :hover / :focus-visible / 深色覆盖；
- *  2. **版面**（flex/grid/宽高/间距）仍走内联 style，就近可读。
+ * 两条规矩：
+ *  1. 形状与状态（按钮、输入框、卡片、徽标、键帽、悬停/焦点/禁用）走 class（定义于 theme.js）；
+ *  2. 版面（flex/grid/宽高/间距）走内联 style，颜色与圆角一律消费 `--tone-*` / `--fm-*` 变量，
+ *     不写硬编码 `#hex` / `rgb()`。
  *
- * class 一览（值都抄自 FlareMo 网页端 components/ui/*，改之前先看那边）：
- *
- *   按钮   <button className="fm-btn" data-variant="brand|default|outline|ghost|secondary|destructive"
- *                    data-size="default|sm|xs|icon|icon-sm">
- *   输入框 <input className="fm-input" data-size="search" data-tone="code">
- *   卡片   <div className="fm-card" data-size="sm">
- *   记录行 <button className="fm-note" data-active="true|false">
- *   徽标   <span className="fm-badge" data-tone="neutral|brand|success|warning|danger|info">
- *   chip   <span className="fm-chip">#tag</span>
- *   pill   <button className="fm-pill" data-active="…">
- *   键帽   <kbd className="fm-kbd">⌘K</kbd>
- *   空状态 <div className="fm-empty"> + .fm-empty-icon / .fm-empty-title / .fm-empty-desc
- *   提示条 <div className="fm-alert" data-tone="danger|warning|success">
- *   骨架   <div className="fm-skeleton">
- *   滚动   className="fm-scroll"
- *   正文   className="fm-prose"（由 BlockView 输出语义标签，样式在 CSS 里）
- *
- * 主题（亮/暗）由 theme.js 的 --fm-* token 负责，深色跟 DSH 的
- * `body[data-ds-dark-theme]` 走，插件自己**不判断**明暗。
+ * 主题（亮/暗）由 theme.js 里的 `--tone-*` 负责，深色跟随 DSH 的 `body[data-ds-dark-theme]`。
  */
 
 import { THEME_CSS } from './theme.js'
 
-/** 颜色 / 字体 / 圆角 / 阴影 token。全部指向 --fm-*，带浅色兜底。 */
+/** 语义颜色 / 字体 / 圆角 / 阴影 token（全部指向 --tone-* / --fm-* 变量）。 */
 export const C = {
-  /* 墨色与纸面 */
-  text: 'var(--fm-foreground, #1f2328)',
-  textSecondary: 'var(--fm-muted-foreground, #57606a)',
-  textTertiary: 'var(--fm-muted-foreground, #6e7781)',
-  caption: 'var(--fm-muted-foreground, #8c959f)',
-  page: 'var(--fm-background, #ffffff)',
-  bgBase: 'var(--fm-card, #ffffff)',
-  bgLayer1: 'var(--fm-muted, #f6f8fa)',
-  bgLayer2: 'var(--fm-secondary, #f6f8fa)',
-  bgLayer3: 'var(--fm-accent, #eef1f4)',
-  bgHover: 'var(--fm-muted, rgba(0, 0, 0, 0.05))',
-  bgActive: 'var(--fm-accent, rgba(0, 0, 0, 0.08))',
+  /* 墨色与画布表面 */
+  text: 'var(--tone-ink)',
+  textSecondary: 'var(--tone-ink-secondary)',
+  textMuted: 'var(--tone-ink-muted)',
+  textTertiary: 'var(--tone-ink-muted)',
+  caption: 'var(--tone-ink-muted)',
+  faint: 'var(--tone-ink-faint)',
+  page: 'var(--tone-bg)',
+  bgBase: 'var(--tone-bg-surface)',
+  bgLayer1: 'var(--tone-bg-subtle)',
+  bgLayer2: 'var(--tone-bg-subtle)',
+  bgLayer3: 'var(--tone-bg-elevated)',
+  bgHover: 'var(--tone-bg-subtle)',
+  bgActive: 'var(--tone-bg-subtle)',
 
-  /* 线条（发丝环） */
-  border: 'var(--fm-border, rgba(0, 0, 0, 0.12))',
-  borderSoft: 'color-mix(in oklab, var(--fm-border, rgba(0, 0, 0, 0.12)) 70%, transparent)',
-  borderStrong: 'var(--fm-input, rgba(0, 0, 0, 0.16))',
+  /* 线条（发丝分隔 vs >=3:1 控件描边） */
+  border: 'var(--tone-border)',
+  borderSoft: 'var(--tone-border)',
+  borderStrong: 'var(--tone-border-control)',
 
-  /* 品牌与状态：墨色是默认，火焰色是强调 */
-  ink: 'var(--fm-foreground, #1f2328)',
-  inkSoft: 'color-mix(in oklab, var(--fm-foreground, #1f2328) 8%, transparent)',
-  accent: 'var(--fm-primary, #d4551f)',
-  accentSoft: 'color-mix(in oklab, var(--fm-primary, #d4551f) 10%, transparent)',
-  onAccent: 'var(--fm-primary-foreground, #ffffff)',
-  primary: 'var(--fm-primary, #d4551f)',
-  primarySoft: 'color-mix(in oklab, var(--fm-primary, #d4551f) 10%, transparent)',
-  brandGradient: 'var(--fm-brand-gradient)',
-  ring: 'var(--fm-ring, #e8874a)',
+  /* Pure Ink 主层级 + 1% 功能点缀 */
+  ink: 'var(--tone-ink)',
+  inkSoft: 'var(--tone-bg-subtle)',
+  accent: 'var(--tone-accent)',
+  accentInk: 'var(--tone-accent-ink)',
+  accentSoft: 'var(--tone-accent-soft)',
+  onAccent: 'var(--tone-ink-on-accent)',
+  primary: 'var(--tone-primary)',
+  primarySoft: 'var(--tone-bg-subtle)',
+  ring: 'var(--tone-ring)',
 
-  success: 'var(--fm-success-emphasis, #1a7f37)',
-  warn: 'var(--fm-warning-emphasis, #9a6700)',
-  danger: 'var(--fm-destructive, #cf222e)',
-  info: 'var(--fm-info-emphasis, #0969da)',
-  link: 'var(--fm-primary, #0969da)',
+  success: 'var(--fm-success-emphasis)',
+  warn: 'var(--fm-warning-emphasis)',
+  danger: 'var(--fm-danger-emphasis)',
+  info: 'var(--fm-info-emphasis)',
+  link: 'var(--tone-accent-ink)',
 
   /* 字体与字号 */
-  font: 'var(--fm-font-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif)',
-  fontHeading: 'var(--fm-font-heading, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif)',
-  mono: 'var(--fm-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)',
+  font: 'var(--tone-font-sans)',
+  fontHeading: 'var(--tone-font-sans)',
+  mono: 'var(--tone-font-mono)',
   contentSize: '14px',
 
-  /* 形状 */
-  radiusSm: 'var(--fm-radius-sm, 6px)',
-  radiusMd: 'var(--fm-radius-md, 8px)',
-  radiusLg: 'var(--fm-radius-lg, 10px)',
-  radiusXl: 'var(--fm-radius-xl, 14px)',
-  radius2xl: 'var(--fm-radius-2xl, 18px)',
+  /* Apple G² 圆角阶梯 */
+  radiusSm: 'var(--tone-radius-sm)',
+  radiusMd: 'var(--tone-radius-md)',
+  radiusLg: 'var(--tone-radius-md)',
+  radiusXl: 'var(--tone-radius-lg)',
+  radius2xl: 'var(--tone-radius-xl)',
 
-  /* 投影（深色下 token 自动归零） */
-  shadowSoft: 'var(--fm-shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.045))',
-  shadowProminent: 'var(--fm-shadow-lg, 0 16px 40px -12px rgba(0, 0, 0, 0.18))',
+  /* 投影 */
+  shadowBorder: 'var(--tone-shadow-border)',
+  shadowSoft: 'var(--tone-shadow-xs)',
+  shadowCard: 'var(--tone-shadow-card)',
+  shadowProminent: 'var(--tone-shadow-popover)',
 
   /* 动效 */
-  durationFast: 'var(--fm-duration-fast, 120ms)',
-  easeSignal: 'var(--fm-ease-signal, cubic-bezier(0.22, 1, 0.36, 1))',
+  durationFast: 'var(--tone-dur-micro)',
+  easeSignal: 'var(--tone-ease-out)',
 }
 
 /**
- * 字号阶梯（docs/design-system.md「字体与排版」，Tailwind 值换算成 px）。
- * 只能从这几档里选，不要临时写 13.5 / 12.5 这种中间值。
+ * Tone UI 字号阶梯：硬 >= 12px 下限，字重严格限定 400 / 500 / 600。
  */
 export const T = {
-  /* 页面大标题 H1：text-lg sm:text-xl font-semibold tracking-tight */
-  h1: { fontSize: 20, lineHeight: '28px', fontWeight: 600, letterSpacing: '-0.01em' },
-  /* 弹窗/区域大标题 H2：text-base font-semibold */
-  h2: { fontSize: 16, lineHeight: '24px', fontWeight: 600, letterSpacing: '-0.005em' },
-  /* 卡片标题：text-sm font-medium */
+  /* 页面大标题 H1 */
+  h1: { fontSize: 20, lineHeight: '28px', fontWeight: 600 },
+  /* 区域大标题 H2 */
+  h2: { fontSize: 16, lineHeight: '24px', fontWeight: 600 },
+  /* 卡片标题 */
   h3: { fontSize: 14, lineHeight: '20px', fontWeight: 500 },
-  /* 栏目标签：text-xs font-medium/600 */
-  section: { fontSize: 12, lineHeight: '16px', fontWeight: 600 },
-  /* 正文：text-sm */
+  /* 栏目标签（500 字重，非全大写） */
+  section: { fontSize: 12, lineHeight: '16px', fontWeight: 500 },
+  /* 正文 */
   body: { fontSize: 14, lineHeight: '22px', fontWeight: 400 },
-  /* 长文正文：text-[15px] leading-7 */
+  /* 长文正文 */
   prose: { fontSize: 15, lineHeight: '26px', fontWeight: 400 },
-  /* 辅助：text-xs */
+  /* 辅助元数据（硬 12px 下限） */
   caption: { fontSize: 12, lineHeight: '18px', fontWeight: 400 },
-  /* 元信息下限：text-[11px]，只给键帽、徽标、时间戳用 */
-  micro: { fontSize: 11, lineHeight: '16px', fontWeight: 400 },
+  /* 紧凑元数据（与 Tone UI 12px 下限对齐） */
+  micro: { fontSize: 12, lineHeight: '18px', fontWeight: 400 },
 }
 
 /** 常用组合。 */
 export const S = {
-  /** 顶部工具栏 / 底栏这类发丝分割。 */
+  /** 顶部工具栏 / 底栏发丝分割。 */
   hairline: `1px solid ${C.border}`,
-  /** 纸张卡片（场内联基础，复杂卡片直接用 className="fm-card"）。 */
+  /** 卡片内联基础（复杂卡片直接使用 className="fm-card"）。 */
   card: {
     background: C.bgBase,
-    border: `1px solid ${C.border}`,
     borderRadius: C.radiusXl,
-    boxShadow: C.shadowSoft,
+    boxShadow: 'var(--tone-shadow-border), var(--tone-specular-top), var(--tone-shadow-xs)',
     padding: 16,
   },
   /** 表单项块。 */
@@ -133,12 +116,12 @@ export const S = {
   label: {
     ...T.caption,
     fontWeight: 500,
-    color: C.text,
+    color: C.textSecondary,
   },
   hint: {
-    ...T.micro,
+    ...T.caption,
     color: C.caption,
-    lineHeight: '17px',
+    lineHeight: '18px',
   },
   /** 两行截断。 */
   clamp2: {
@@ -153,11 +136,11 @@ export const S = {
     WebkitBoxOrient: 'vertical',
     overflow: 'hidden',
   },
-  /** 右栏小标题（Ember：栏目标签 12px 600，不要大写字距全大写）。 */
+  /** 右栏小标题。 */
   sectionTitle: {
     ...T.section,
     margin: '0 0 8px',
-    color: C.text,
+    color: C.textSecondary,
   },
   /** 只读信息行。 */
   infoRow: {
@@ -180,18 +163,18 @@ export const S = {
     alignItems: 'center',
     gap: 8,
   },
-  /** 圆角胶囊按钮（旧的 S.button 语义，已换成 fm-btn class）。 */
+  /** 标签胶囊（>= 12px 下限）。 */
   chip: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 4,
-    height: 20,
-    padding: '0 7px',
+    minHeight: 22,
+    padding: '0 8px',
     borderRadius: 999,
     background: C.bgLayer1,
     color: C.textSecondary,
-    fontSize: 11,
-    lineHeight: '20px',
+    fontSize: 12,
+    lineHeight: '22px',
     whiteSpace: 'nowrap',
   },
 }

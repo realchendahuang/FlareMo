@@ -240,7 +240,7 @@ export function LoginPage() {
         }}
       >
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="login-account"
         >
           {t("auth.emailOrUsername")}
@@ -259,7 +259,7 @@ export function LoginPage() {
           />
         </label>
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="login-password"
         >
           {t("auth.password")}
@@ -283,8 +283,8 @@ export function LoginPage() {
           {submitLabel}
         </Button>
         {socialProviders.length > 0 && (
-          <div className="flex flex-col gap-2 border-t pt-3">
-            <p className="text-center text-muted-foreground text-xs">
+          <div className="flex flex-col gap-2 border-t border-tone-border-subtle pt-3">
+            <p className="text-center text-[13px] text-tone-ink-muted">
               {t("auth.socialSignInHint")}
             </p>
             {socialProviders.map((provider) => (
@@ -309,7 +309,7 @@ export function LoginPage() {
         )}
         <p className="text-center text-sm">
           <Link
-            className="text-muted-foreground underline-offset-4 hover:underline"
+            className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-ink-muted underline-offset-4 hover:text-tone-ink hover:underline"
             to="/forgot-password"
           >
             {t("auth.forgotPasswordHint")}
@@ -318,7 +318,7 @@ export function LoginPage() {
         {registrationQuery.data?.registration_open && (
           <p className="text-center text-sm">
             <Link
-              className="text-primary underline-offset-4 hover:underline"
+              className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-accent-ink underline-offset-4 hover:underline"
               to="/register"
             >
               {t("auth.registerLink")}

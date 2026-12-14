@@ -43,9 +43,9 @@ const BUILD_OPTIONS = {
   target: ['es2020'],
   jsx: 'transform', // 经典运行时：JSX → React.createElement
   external: ['react'],
-  // Geist Variable 的 latin 子集（29KB woff2）以 data URI 打进 bundle：
-  // 客户端插件没有独立的资源路由，字体必须自包含（见 theme.js 的 @font-face）。
-  loader: { '.woff2': 'dataurl' },
+  // Geist Variable 的 latin 子集（29KB woff2）以 data URI 打进 bundle，
+  // theme.css 以纯文本内联进 THEME_CSS（客户端插件无独立静态资源路由）。
+  loader: { '.woff2': 'dataurl', '.css': 'text' },
   minify: true,
   charset: 'utf8', // 中文保持原字符，不转 \uXXXX
   logLevel: 'silent',

@@ -28,9 +28,9 @@ export function RootLayout() {
   return (
     <DirectionProvider direction={dir}>
       <ThemeProvider>
-        <div className="flex min-h-screen flex-col bg-paper text-ink antialiased selection:bg-signal/20 selection:text-signal-ink transition-colors duration-200">
+        <div className="tone-app flex min-h-screen flex-col bg-tone-bg text-tone-ink antialiased selection:bg-tone-selected selection:text-tone-ink transition-colors duration-[var(--tone-dur-control)]">
           <SiteNav currentPath={pathname} locale={locale} />
-          <main className="flex-1">
+          <main className="tone-vt-main flex-1">
             <Outlet />
           </main>
           <SiteFooter locale={locale} />

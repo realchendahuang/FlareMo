@@ -170,7 +170,7 @@ export function AccountPanel({
   t,
 }: AccountPanelProps) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       {/* 1. Account & Credentials */}
       <SettingsSectionGroup>
         <AccountProfileSection

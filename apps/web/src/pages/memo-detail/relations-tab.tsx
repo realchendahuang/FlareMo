@@ -50,30 +50,31 @@ export function RelationsTab({
             onChange={(event) => setRelatedMemo(event.target.value)}
           />
           {relatedMemo.trim().length >= 2 && (
-            <div className="flex flex-col gap-1 rounded-lg border bg-muted/30 p-1">
+            <div className="flex flex-col gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle p-1">
               {isSearching && (
-                <p className="px-2 py-1 text-xs text-muted-foreground">
+                <p className="px-2 py-1 text-sm text-tone-ink-muted">
                   {t("detail.searchingRelations")}
                 </p>
               )}
               {!isSearching && candidates.length === 0 && (
-                <p className="px-2 py-1 text-xs text-muted-foreground">
+                <p className="px-2 py-1 text-sm text-tone-ink-muted">
                   {t("detail.noRelationCandidates")}
                 </p>
               )}
               {candidates.map((candidate) => (
-                <button
-                  className="rounded-md px-2 py-2 text-start text-sm transition-colors hover:bg-background"
+                <Button
+                  className="h-auto w-full flex-col items-start gap-1 rounded-[var(--tone-radius-sm)] px-2 py-2 text-start text-sm font-normal whitespace-normal text-tone-ink hover:bg-tone-surface"
                   disabled={relationPending}
                   key={candidate.name}
                   type="button"
+                  variant="ghost"
                   onClick={() => onAddRelation(candidate.name)}
                 >
                   <span className="line-clamp-2">{candidate.content}</span>
-                  <span className="mt-1 block font-mono text-[11px] text-muted-foreground">
+                  <span className="block font-mono text-xs text-tone-ink-muted">
                     {candidate.name}
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -110,38 +111,40 @@ function MemoRelationGraph({
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">{t("detail.relationGraph")}</h2>
-      <div className="grid grid-cols-1 items-center gap-3 rounded-xl border border-border/60 bg-muted/20 px-4 py-4 sm:grid-cols-[1fr_auto_1fr] sm:py-5">
+      <h2 className="text-sm font-medium text-tone-ink">
+        {t("detail.relationGraph")}
+      </h2>
+      <div className="grid grid-cols-1 items-center gap-3 rounded-[var(--tone-radius-lg)] bg-tone-subtle px-4 py-4 sm:grid-cols-[1fr_auto_1fr] sm:py-5">
         <div className="flex flex-col items-start gap-2.5 sm:items-end sm:gap-5">
           {backlinks.map(({ relation, memo }) => (
             <Link
-              className="flex min-w-0 max-w-full items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              className="tone-focus flex min-w-0 max-w-full items-center gap-2 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
               key={`${relation.memo}:${relation.related_memo}`}
               params={{ memoId: memo.id }}
               to="/memo/$memoId"
             >
-              <span className="size-1.5 shrink-0 rounded-full bg-brand-400 sm:hidden" />
+              <span className="size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent sm:hidden" />
               <span className="min-w-0 max-w-52 truncate">
                 {memo.content.split("\n")[0]}
               </span>
-              <span className="hidden size-1.5 shrink-0 rounded-full bg-brand-400 sm:inline-block" />
-              <span className="hidden h-0 w-4 shrink-0 border-t border-dashed border-border sm:inline-block" />
+              <span className="hidden size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent sm:inline-block" />
+              <span className="hidden h-0 w-4 shrink-0 border-t border-dashed border-tone-border-strong sm:inline-block" />
             </Link>
           ))}
         </div>
-        <span className="paper w-fit rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground shadow-xs dark:bg-muted">
+        <span className="paper w-fit rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface px-2.5 py-1.5 text-xs font-medium text-tone-ink shadow-[var(--tone-shadow-xs)]">
           {t("detail.graphCenter")}
         </span>
         <div className="flex flex-col items-start gap-2.5 sm:gap-5">
           {relations.map(({ relation, memo }) => (
             <Link
-              className="flex min-w-0 max-w-full items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              className="tone-focus flex min-w-0 max-w-full items-center gap-2 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
               key={`${relation.memo}:${relation.related_memo}`}
               params={{ memoId: memo.id }}
               to="/memo/$memoId"
             >
-              <span className="hidden h-0 w-4 shrink-0 border-t border-border sm:inline-block" />
-              <span className="size-1.5 shrink-0 rounded-full bg-brand-400" />
+              <span className="hidden h-0 w-4 shrink-0 border-t border-tone-border-strong sm:inline-block" />
+              <span className="size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent" />
               <span className="min-w-0 max-w-52 truncate">
                 {memo.content.split("\n")[0]}
               </span>
@@ -167,24 +170,24 @@ function RelationGroup({
   const { locale, t } = useI18n();
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">{label}</h2>
+      <h2 className="text-sm font-medium text-tone-ink">{label}</h2>
       {relations.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-tone-ink-muted">
           {emptyText ?? t("detail.noRelations")}
         </p>
       )}
       {relations.map(({ relation, memo }) => (
         <div
-          className="flex items-center gap-1 rounded-lg border p-1"
+          className="flex items-center gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle p-1"
           key={`${relation.memo}:${relation.related_memo}:${relation.type}`}
         >
           <Link
-            className="min-w-0 flex-1 rounded-md p-2 text-sm transition-colors hover:bg-muted"
+            className="tone-focus min-w-0 flex-1 rounded-[var(--tone-radius-sm)] p-2 text-sm text-tone-ink transition-colors hover:bg-tone-hover"
             params={{ memoId: memo.id }}
             to="/memo/$memoId"
           >
             <div className="line-clamp-2">{memo.content}</div>
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-tone-ink-muted">
               <Badge className="text-xs" variant="outline">
                 {t(`detail.relationType.${relation.type}`)}
               </Badge>

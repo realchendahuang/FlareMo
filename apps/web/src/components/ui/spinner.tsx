@@ -18,7 +18,7 @@ export function Spinner({
       {...(ariaLabel
         ? { role: "status", "aria-label": ariaLabel }
         : { "aria-hidden": true })}
-      className={cn("size-4 motion-safe:animate-spin", className)}
+      className={cn("size-4 text-tone-ink-muted motion-safe:animate-spin", className)}
       data-slot="spinner"
       {...props}
     />

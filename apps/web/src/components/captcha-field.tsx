@@ -87,12 +87,14 @@ export function CaptchaField({
           {verifying ? t("auth.captchaVerifying") : t("auth.captchaRequired")}
         </Button>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-tone-ink-muted">
           {t("auth.captchaRequired")}
         </p>
       )}
       {failed && (
-        <p className="text-sm text-destructive">{t("auth.captchaFailed")}</p>
+        <p className="text-sm text-[var(--tone-danger-ink)]">
+          {t("auth.captchaFailed")}
+        </p>
       )}
     </div>
   );

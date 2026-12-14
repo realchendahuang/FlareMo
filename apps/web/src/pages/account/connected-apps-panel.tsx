@@ -91,12 +91,7 @@ export function ConnectedAppsPanel() {
         title={
           <div className="flex items-center justify-between">
             <span>{t("connect.appsTitle")}</span>
-            <Button
-              className="h-7 text-xs"
-              render={<Link to="/connect" />}
-              size="sm"
-              variant="outline"
-            >
+            <Button render={<Link to="/connect" />} size="sm" variant="outline">
               <LinkIcon className="size-3.5" data-icon="inline-start" />
               {t("connect.title")}
             </Button>
@@ -106,7 +101,7 @@ export function ConnectedAppsPanel() {
         {appsQuery.isLoading && <AppsSkeleton />}
         {appsQuery.isError && (
           <QueryErrorState
-            className="min-h-44 text-muted-foreground"
+            className="min-h-44 text-tone-ink-muted"
             isRetrying={appsQuery.isFetching}
             onRetry={() => void appsQuery.refetch()}
           />
@@ -195,27 +190,26 @@ function ConnectedAppRow({
   const scopes = app.scopes.map((scope) => scopeLabel(scope, t)).join(" + ");
 
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-accent/20">
+    <div className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-tone-hover/60">
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium">{app.name}</p>
-          <Badge
-            className="h-5 px-1.5 text-xs"
-            variant={active ? "secondary" : "outline"}
-          >
+          <p className="truncate text-sm font-medium text-tone-ink">
+            {app.name}
+          </p>
+          <Badge variant={active ? "secondary" : "outline"}>
             {active ? t("auth.active") : t("connect.status.expired")}
           </Badge>
         </div>
-        <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+        <div className="tone-tabular flex flex-wrap items-center gap-x-1.5 text-[13px] text-tone-ink-muted">
           <span>{clientTypeLabel(app.clientType, t)}</span>
           <span aria-hidden="true">·</span>
           <span>{scopes}</span>
           <span aria-hidden="true">·</span>
           <span>{lastUsed}</span>
-        </p>
+        </div>
       </div>
       <Button
-        className="h-8 shrink-0 px-2 text-xs text-muted-foreground hover:text-destructive"
+        className="shrink-0 text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
         disabled={pending}
         onClick={onRevoke}
         size="sm"
@@ -230,7 +224,7 @@ function ConnectedAppRow({
 
 function AppsSkeleton() {
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-tone-border-subtle">
       <Skeleton className="h-14 w-full" />
       <Skeleton className="h-14 w-full" />
     </div>

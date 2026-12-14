@@ -33,12 +33,12 @@ function DropdownMenuContent({
       <Menu.Positioner
         sideOffset={sideOffset}
         align={align}
-        className="outline-none z-50"
+        className="z-[var(--tone-z-popover)]"
       >
         <Menu.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "min-w-36 overflow-hidden rounded-xl border border-line/80 bg-surface/95 p-1 text-ink shadow-pop-xl backdrop-blur-md outline-none origin-[var(--transform-origin)]",
+            "tone-glass-floating tone-focus min-w-40 overflow-hidden rounded-[var(--tone-radius-lg)] p-1 text-tone-ink shadow-[var(--tone-shadow-popover)] origin-[var(--transform-origin)]",
             "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
             className,
           )}
@@ -66,8 +66,8 @@ function DropdownMenuItem({
     <Menu.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink outline-none transition-colors hover:bg-wash focus:bg-wash focus:text-ink data-disabled:pointer-events-none data-disabled:opacity-50",
-        inset && "pl-8",
+        "tone-menu-item tone-focus relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--tone-radius-sm)] px-2.5 py-1.5 text-[length:var(--tone-text-sm)] font-normal text-tone-ink transition-colors duration-[var(--tone-dur-instant)] hover:bg-tone-hover focus:bg-tone-hover focus:text-tone-ink data-disabled:pointer-events-none data-disabled:opacity-50",
+        inset && "ps-8",
         className,
       )}
       {...props}
@@ -85,15 +85,15 @@ function DropdownMenuCheckboxItem({
     <Menu.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       className={cn(
-        "relative flex cursor-pointer select-none items-center rounded-lg py-1.5 pl-8 pr-2.5 text-xs font-medium text-ink outline-none transition-colors hover:bg-wash focus:bg-wash data-disabled:pointer-events-none data-disabled:opacity-50",
+        "tone-menu-item tone-focus relative flex cursor-pointer select-none items-center rounded-[var(--tone-radius-sm)] py-1.5 ps-8 pe-2.5 text-[length:var(--tone-text-sm)] font-normal text-tone-ink transition-colors duration-[var(--tone-dur-instant)] hover:bg-tone-hover focus:bg-tone-hover data-disabled:pointer-events-none data-disabled:opacity-50",
         className,
       )}
       checked={checked}
       {...props}
     >
-      <span className="absolute left-2.5 flex size-3.5 items-center justify-center">
+      <span className="absolute start-2.5 flex size-3.5 items-center justify-center">
         <Menu.CheckboxItemIndicator keepMounted>
-          <Check className="size-3.5 text-signal" />
+          <Check className="size-3.5 text-tone-ink" />
         </Menu.CheckboxItemIndicator>
       </span>
       {children}
@@ -110,14 +110,14 @@ function DropdownMenuRadioItem({
     <Menu.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        "relative flex cursor-pointer select-none items-center rounded-lg py-1.5 pl-8 pr-2.5 text-xs font-medium text-ink outline-none transition-colors hover:bg-wash focus:bg-wash data-disabled:pointer-events-none data-disabled:opacity-50",
+        "tone-menu-item tone-focus relative flex cursor-pointer select-none items-center rounded-[var(--tone-radius-sm)] py-1.5 ps-8 pe-2.5 text-[length:var(--tone-text-sm)] font-normal text-tone-ink transition-colors duration-[var(--tone-dur-instant)] hover:bg-tone-hover focus:bg-tone-hover data-disabled:pointer-events-none data-disabled:opacity-50",
         className,
       )}
       {...props}
     >
-      <span className="absolute left-2.5 flex size-3.5 items-center justify-center">
+      <span className="absolute start-2.5 flex size-3.5 items-center justify-center">
         <Menu.RadioItemIndicator keepMounted>
-          <Circle className="size-2 fill-current text-signal" />
+          <Circle className="size-2 fill-current text-tone-ink" />
         </Menu.RadioItemIndicator>
       </span>
       {children}
@@ -138,8 +138,8 @@ function DropdownMenuLabel({
       <Menu.GroupLabel
         data-slot="dropdown-menu-label"
         className={cn(
-          "px-2.5 py-1 text-xs font-semibold text-fog",
-          inset && "pl-8",
+          "px-2.5 py-1 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-muted",
+          inset && "ps-8",
           className,
         )}
         {...props}
@@ -155,7 +155,7 @@ function DropdownMenuSeparator({
   return (
     <Menu.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-line/60", className)}
+      className={cn("-mx-1 my-1 h-px bg-tone-border", className)}
       {...props}
     />
   );

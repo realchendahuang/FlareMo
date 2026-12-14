@@ -1,6 +1,8 @@
+@import "./styles/tone.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
+@import "./styles/tailwind-v4.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -99,8 +101,11 @@
   /* Fourth tier, exposed to share-card plugins as `family: "serif"`. Latin
        keeps Georgia — present on every desktop, so an exported card rasterizes
        the same everywhere — and the Han side is script-scoped below for the
-       same reason as --font-cjk. */
+       same reason as --font-cjk. Reserved strictly for exported share cards,
+       never product UI (asserted by typography.test.ts). */
+  /* tone-compliance-ignore:start */
   --font-serif: Georgia, "Times New Roman", var(--font-cjk-serif), serif;
+  /* tone-compliance-ignore:end */
 
   /* Brand ramp (default = flame; presets override --brand-* under
        [data-accent] set by BrandingProvider). .dark remaps the tokens below. */
@@ -215,38 +220,53 @@
     var(--brand-coral)
   );
 
-  /* Near-neutral surfaces (KOSX paper/ink family) with a hint of warmth
-       so the signal-orange accent never sits on cold gray. */
-  --background: oklch(0.976 0.0075 82);
-  --foreground: oklch(0.235 0.012 65);
-  --card: oklch(0.996 0.003 85);
-  --card-foreground: oklch(0.24 0.006 75);
-  --popover: oklch(0.997 0.003 85);
-  --popover-foreground: oklch(0.24 0.006 75);
+  /* Tone UI (TN-BRAND-111) Radix Sand × Pure Ink light palette (90/9/1).
+       OKLCH equivalents of #f7f7f5 ground, #ffffff surface, #f2f2ef subtle,
+       #1a1a17 pure ink, #504f4a muted ink, #e6e6e1 hairline, #d2d1cb input. */
+  --background: oklch(0.9756 0.0026 106.4);
+  --foreground: oklch(0.2166 0.0057 106.9);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2166 0.0057 106.9);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2166 0.0057 106.9);
   --primary: var(--brand-500);
   --primary-foreground: oklch(0.99 0.003 75);
-  --secondary: oklch(0.952 0.007 80);
-  --secondary-foreground: oklch(0.28 0.006 75);
-  --muted: oklch(0.948 0.007 80);
-  --muted-foreground: oklch(0.5 0.009 75);
-  /* Ember 3: accent is the neutral "pointer is here" fill (menu focus,
-       palette selection, row hover, empty-state tiles). Brand tint washing
-       every hovered row read loud; selection is ink, emphasis is flame. */
-  --accent: oklch(0.948 0.008 78);
+  --secondary: oklch(0.9639 0.0013 106.4);
+  --secondary-foreground: oklch(0.2166 0.0057 106.9);
+  --muted: oklch(0.9603 0.004 106.5);
+  --muted-foreground: oklch(0.4269 0.0082 97.5);
+  /* Neutral pointer/hover fill; emphasis stays on brand accent (<= 1%). */
+  --accent: oklch(0.9603 0.004 106.5);
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.62 0.13 155);
+  --destructive: oklch(0.5579 0.1966 25.1);
+  --success: oklch(0.5314 0.0971 170.5);
   --success-foreground: oklch(0.98 0.01 150);
-  --warning: oklch(0.7 0.13 75);
-  --warning-foreground: oklch(0.3 0.04 70);
+  --warning: oklch(0.7308 0.1469 78.8);
+  --warning-foreground: oklch(0.2166 0.0057 106.9);
   --info: oklch(0.58 0.1 240);
   --info-foreground: oklch(0.98 0.005 240);
   --success-emphasis: oklch(0.45 0.11 155);
   --warning-emphasis: oklch(0.47 0.1 65);
   --info-emphasis: oklch(0.45 0.1 245);
-  --border: oklch(0.918 0.008 80);
-  --input: oklch(0.885 0.009 78);
+  --border: oklch(0.9235 0.0067 106.5);
+  --input: oklch(0.8598 0.0083 98.9);
   --ring: var(--brand-400);
+
+  /* Bridge Tone UI runtime tokens onto FlareMo's 8-locale font stack and
+       dynamic [data-accent] brand ramp (while --tone-primary stays Pure Ink). */
+  --tone-font-sans: var(--font-sans);
+  --tone-font-display: var(--font-heading);
+  --tone-font-mono: var(--font-mono);
+  --tone-accent: var(--brand-500);
+  --tone-accent-hover: var(--brand-600);
+  --tone-accent-active: var(--brand-700);
+  --tone-accent-solid: var(--brand-500);
+  --tone-accent-solid-hover: var(--brand-600);
+  --tone-accent-ink: var(--brand-600);
+  --tone-accent-soft: color-mix(in oklch, var(--brand-500) 11%, transparent);
+  --tone-accent-border: color-mix(in oklch, var(--brand-500) 28%, transparent);
+  --tone-ink-on-accent: var(--primary-foreground);
+  --tone-control-accent: var(--brand-500);
   /* Ember 2: a tighter, more exact corner. Controls 10px, cards 14px,
        dialogs 18px. The 0.875rem base read as soft and bubbly at h-8. */
   --radius: 0.625rem;
@@ -270,10 +290,8 @@
     0 1px 3px oklch(0.3 0.02 60 / 0.06),
     0 16px 40px -12px oklch(0.3 0.02 60 / 0.18);
 
-  /* Paper grain: a fractal-noise tile laid over the page and every paper
-       surface. ~6% warm ink in light mode, a faint light fleck in dark.
-       Static, ~400 bytes, no request. */
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .25 0 0 0 0 .16 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Crisp Tone UI Radix Sand canvas: no SVG noise overlay. */
+  --paper-grain: none;
   /* The lit top edge of a sheet catching light. */
   --paper-edge: inset 0 1px 0 oklch(1 0 0 / 0.7);
 
@@ -291,47 +309,57 @@
 
 .dark {
   color-scheme: dark;
-  /* KOSX paper/surface anchors: paper #0a0a0a ≈ oklch(0.155),
-       surface #1c1c1e ≈ oklch(0.21). */
-  --background: oklch(0.158 0.006 70);
-  --foreground: oklch(0.95 0.008 80);
-  --card: oklch(0.207 0.007 70);
-  --card-foreground: oklch(0.955 0.003 75);
-  --popover: oklch(0.232 0.007 70);
-  --popover-foreground: oklch(0.955 0.003 75);
+  /* Tone UI (TN-BRAND-111) Radix Sand × Pure Ink dark palette:
+       #111110 ground, #191918 surface, #1e1e1c popover, #222220 secondary,
+       #f0f0ec pure ink, #b3b1a9 muted ink, #252522 hairline, #43423d input. */
+  --background: oklch(0.1772 0.002 106.6);
+  --foreground: oklch(0.954 0.0053 106.5);
+  --card: oklch(0.213 0.0019 106.6);
+  --card-foreground: oklch(0.954 0.0053 106.5);
+  --popover: oklch(0.2343 0.0038 106.7);
+  --popover-foreground: oklch(0.954 0.0053 106.5);
   --primary: var(--brand-400);
-  --primary-foreground: oklch(0.2 0.03 30);
-  --secondary: oklch(0.265 0.004 75);
-  --secondary-foreground: oklch(0.955 0.003 75);
-  --muted: oklch(0.26 0.004 75);
-  --muted-foreground: oklch(0.68 0.008 75);
-  --accent: oklch(0.285 0.006 72);
+  --primary-foreground: oklch(0.1772 0.002 106.6);
+  --secondary: oklch(0.2512 0.0037 106.7);
+  --secondary-foreground: oklch(0.954 0.0053 106.5);
+  --muted: oklch(0.2512 0.0037 106.7);
+  --muted-foreground: oklch(0.7597 0.0115 95.2);
+  --accent: oklch(0.2512 0.0037 106.7);
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.704 0.191 22.216);
-  --success: oklch(0.7 0.13 155);
+  --destructive: oklch(0.54 0.1924 25.2);
+  --success: oklch(0.5125 0.095 169.7);
   --success-foreground: oklch(0.16 0.03 155);
-  --warning: oklch(0.76 0.12 75);
+  --warning: oklch(0.8537 0.1572 84.1);
   --warning-foreground: oklch(0.2 0.04 70);
   --info: oklch(0.7 0.1 240);
   --info-foreground: oklch(0.16 0.03 240);
   --success-emphasis: oklch(0.82 0.11 155);
   --warning-emphasis: oklch(0.85 0.1 80);
   --info-emphasis: oklch(0.82 0.09 240);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 13%);
+  --border: oklch(0.2634 0.0055 106.8);
+  --input: oklch(0.3784 0.0084 97.5);
   --ring: var(--brand-400);
+  --tone-accent: var(--brand-400);
+  --tone-accent-hover: var(--brand-300);
+  --tone-accent-active: var(--brand-500);
+  --tone-accent-solid: var(--brand-400);
+  --tone-accent-solid-hover: var(--brand-300);
+  --tone-accent-ink: var(--brand-300);
+  --tone-accent-soft: color-mix(in oklch, var(--brand-400) 15%, transparent);
+  --tone-accent-border: color-mix(in oklch, var(--brand-400) 32%, transparent);
+  --tone-ink-on-accent: var(--primary-foreground);
+  --tone-control-accent: var(--brand-400);
   /* 暗色不用阴影表达层级（表面明度阶梯 + 发丝线）；token 置近零以免散落各处
        的 shadow-* 类在暗色下投影（docs/design-system.md 形状与层级） */
   --shadow-xs: 0 0 0 transparent;
   --shadow-sm: 0 0 0 transparent;
   --shadow-md: 0 0 0 transparent;
   --shadow-lg: 0 0 0 transparent;
-  /* Dark hierarchy comes from tint depth, not shadows — same rule as the
-       shadow tokens above. */
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --paper-edge: inset 0 1px 0 oklch(1 0 0 / 0.05);
-  --glass-tint: oklch(0.22 0.012 60 / 0.7);
-  --glass-rim: oklch(1 0 0 / 0.24);
+  /* Dark hierarchy comes from monotonic surface steps + specular top rim. */
+  --paper-grain: none;
+  --paper-edge: inset 0 1px 0 oklch(1 0 0 / 0.055);
+  --glass-tint: oklch(0.22 0.004 106 / 0.72);
+  --glass-rim: oklch(1 0 0 / 0.22);
   --glass-edge: oklch(1 0 0 / 0.08);
   --glass-shadow: transparent;
 }
@@ -447,9 +475,15 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground antialiased;
-    background-image: var(--paper-grain);
+    @apply bg-tone-bg text-tone-ink antialiased;
     text-rendering: optimizeLegibility;
+  }
+  /* Preserve Chromium's 6px filament scrollbar when .tone-app sits on <body>. */
+  @supports selector(::-webkit-scrollbar) {
+    .tone-app {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
   }
   /* Scoped to engines without ::-webkit-scrollbar (Firefox): in Chromium 121+,
      setting `scrollbar-color` or `scrollbar-width` (even inherited from body)
@@ -502,7 +536,9 @@
   /* Same scoping for the serif tier the share-card plugins select. Exported
      card images are rasterized in this document, so a Japanese user must get
      Mincho forms here — the pre-existing Chinese-only list is exactly what
-     painted their cards with Chinese glyphs. */
+     painted their cards with Chinese glyphs. Reserved strictly for exported
+     share cards, never product UI (asserted by typography.test.ts). */
+  /* tone-compliance-ignore:start */
   :root {
     --font-cjk-serif:
       "Songti SC", "STSong", "Noto Serif CJK SC", "Noto Serif SC", SimSun;
@@ -516,6 +552,7 @@
     --font-cjk-serif:
       "AppleMyungjo", Batang, "Noto Serif KR", "Noto Serif CJK KR", "Songti SC";
   }
+  /* tone-compliance-ignore:end */
   /* 字距重置在 @layer base 之外（见下方说明）——写在层内会被 utilities 盖掉 */
   ::selection {
     background: color-mix(in oklab, var(--brand-400) 28%, transparent);
@@ -661,13 +698,15 @@
 }
 
 :root[data-glass="off"] .glass,
-:root[data-glass="off"] [data-sonner-toast][data-styled="true"].glass {
+:root[data-glass="off"] [data-sonner-toast][data-styled="true"].glass,
+:root[data-tone-surface="solid"] .glass {
   background: var(--card);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-:root[data-glass="off"] .glass::after {
+:root[data-glass="off"] .glass::after,
+:root[data-tone-surface="solid"] .glass::after {
   display: none;
 }
 
@@ -790,7 +829,7 @@ svg.lucide[stroke-width="2"] {
   }
 
   .memo-markdown pre {
-    @apply overflow-x-auto rounded-xl border border-border/60 bg-muted p-4;
+    @apply overflow-x-auto rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-subtle p-4;
   }
 
   /* Fenced code sits in its own block: none of the inline chip (border,
@@ -870,7 +909,7 @@ svg.lucide[stroke-width="2"] {
   /* Transcript reading: an attachment image is constrained so a large scan
      cannot break the column, and heading anchors clear the sticky player. */
   .memo-markdown img {
-    @apply my-1 h-auto max-w-full rounded-xl border border-border/60;
+    @apply my-1 h-auto max-w-full rounded-[var(--tone-radius-lg)] border border-tone-border;
   }
 
   /* Composer rich-text body. Typography mirrors .memo-markdown so editing and
@@ -937,10 +976,7 @@ svg.lucide[stroke-width="2"] {
      step when either changes. */
   .article-paper {
     @apply mx-auto w-full max-w-[31.5rem];
-    font-family:
-      "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC",
-      "STSong", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC",
-      SimSun, serif;
+    font-family: var(--tone-font-sans);
     font-kerning: normal;
   }
 
@@ -989,7 +1025,7 @@ svg.lucide[stroke-width="2"] {
   }
 
   .article-paper .memo-markdown strong {
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .article-paper .memo-markdown a {
@@ -1060,7 +1096,7 @@ svg.lucide[stroke-width="2"] {
   }
 
   .article-paper .memo-markdown img {
-    @apply mx-auto my-[1.6em] block rounded-[2px] border-0 shadow-[0_1px_2px_rgb(60_40_10/0.12),0_10px_24px_-14px_rgb(60_40_10/0.35)];
+    @apply mx-auto my-[1.6em] block rounded-[var(--tone-radius-sm)] border-0 shadow-[var(--tone-shadow-card)];
   }
 
   /* Public pages render #tags as plain text. */
@@ -1126,7 +1162,7 @@ svg.lucide[stroke-width="2"] {
 
   .composer-editor-content pre,
   .article-editor-content pre {
-    @apply my-3 overflow-x-auto rounded-xl border border-border/60 bg-muted p-4;
+    @apply my-3 overflow-x-auto rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-subtle p-4;
   }
 
   .composer-editor-content pre code,
@@ -1136,7 +1172,7 @@ svg.lucide[stroke-width="2"] {
 
   .composer-editor-content img,
   .article-editor-content img {
-    @apply my-1 h-auto max-w-full rounded-xl border border-border/60;
+    @apply my-1 h-auto max-w-full rounded-[var(--tone-radius-lg)] border border-tone-border;
   }
 
   /* GFM task lists: real interactive checkboxes in the editor. */
@@ -1224,7 +1260,7 @@ svg.lucide[stroke-width="2"] {
   /* Inline "uploading…" feedback for a pasted/dropped image. Pure decoration:
      the chip never enters the document model, so markdown stays clean. */
   .composer-upload-chip {
-    @apply me-1 inline-flex max-w-40 items-center gap-1.5 truncate rounded-md bg-muted px-2 py-0.5 align-middle text-xs text-muted-foreground;
+    @apply me-1 inline-flex max-w-40 items-center gap-1.5 truncate rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2 py-0.5 align-middle text-xs text-tone-ink-muted;
   }
 
   .composer-upload-chip::before {
@@ -1248,7 +1284,7 @@ svg.lucide[stroke-width="2"] {
 
   /* A body image whose attachment is gone renders as a caption, not a broken glyph. */
   .memo-image-broken {
-    @apply inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border/60 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground;
+    @apply inline-flex items-center gap-1.5 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-2.5 py-1 text-xs text-tone-ink-muted;
   }
 
   .memo-markdown hr {
@@ -1263,13 +1299,13 @@ svg.lucide[stroke-width="2"] {
 
   /* Timestamp chips: tappable cues in a transcript. */
   .memo-timestamp {
-    @apply mr-1.5 inline-flex items-center rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-[0.8em] text-brand-700 tabular-nums transition-colors hover:bg-brand-100 dark:bg-brand-400/12 dark:text-brand-200 dark:hover:bg-brand-400/20;
+    @apply mr-1.5 inline-flex items-center rounded-[var(--tone-radius-sm)] bg-brand-50 px-1.5 py-0.5 font-mono text-[0.8em] text-brand-700 tabular-nums transition-colors hover:bg-brand-100 dark:bg-brand-400/12 dark:text-brand-200 dark:hover:bg-brand-400/20;
   }
 
   /* An in-text #tag: a quiet chip at the point it was written. It never
      breaks between the hash and the name. */
   .memo-markdown .memo-tag {
-    @apply inline-block rounded-md bg-muted px-1 align-baseline text-[0.92em] leading-[1.6] whitespace-nowrap text-foreground/75 no-underline decoration-transparent dark:bg-muted/80;
+    @apply inline-block rounded-[var(--tone-radius-sm)] bg-tone-subtle px-1 align-baseline text-[0.92em] leading-[1.6] whitespace-nowrap text-tone-ink-secondary no-underline decoration-transparent;
   }
 
   /* An @mention: a name, not a filter. Brand-tinted ink, no chip. */
@@ -1278,16 +1314,16 @@ svg.lucide[stroke-width="2"] {
   }
 
   .memo-markdown button.memo-tag {
-    @apply cursor-pointer motion-safe:transition-colors hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_8%)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40;
+    @apply cursor-pointer motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink focus-visible:outline-none focus-visible:shadow-[var(--tone-shadow-focus)];
   }
 
   .memo-timestamp-static {
-    @apply mr-1.5 inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.8em] text-muted-foreground tabular-nums;
+    @apply mr-1.5 inline-flex items-center rounded-[var(--tone-radius-sm)] bg-tone-subtle px-1.5 py-0.5 font-mono text-[0.8em] text-tone-ink-muted tabular-nums;
   }
 
   /* The paragraph currently being played. */
   .memo-transcript-active {
-    @apply rounded-md bg-brand-50/60 shadow-[inset_2px_0_0_0_var(--color-brand-400)] dark:bg-brand-400/8;
+    @apply rounded-[var(--tone-radius-sm)] bg-brand-50/60 shadow-[inset_2px_0_0_0_var(--color-brand-400)] dark:bg-brand-400/8;
   }
 }
 

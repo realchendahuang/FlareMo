@@ -43,14 +43,14 @@ export function SecretRevealDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-1.5 pr-7">
+          <DialogTitle className="flex items-center gap-1.5 pe-7">
             {t(titleKey)}
             <InfoTip text={description} />
           </DialogTitle>
         </DialogHeader>
-        <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 p-3">
-          <KeyRoundIcon className="mt-2 size-4 shrink-0 text-warning-emphasis" />
-          <code className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-background/80 px-3 py-2 text-xs break-all text-foreground">
+        <div className="flex items-start gap-2 rounded-[var(--tone-radius-lg)] border border-[var(--tone-warning-border)] bg-tone-warning-soft p-3">
+          <KeyRoundIcon className="mt-2 size-4 shrink-0 text-[var(--tone-warning-ink)]" />
+          <code className="min-w-0 flex-1 overflow-x-auto rounded-[var(--tone-radius-md)] bg-tone-surface px-3 py-2 font-mono text-xs break-all text-tone-ink">
             {value}
           </code>
         </div>

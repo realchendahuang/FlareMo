@@ -274,7 +274,7 @@ export const WorkspaceComposer = memo(function WorkspaceComposer({
     <>
       {showOfflineNotice && (
         <div
-          className="flex items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground motion-safe:animate-rise"
+          className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise"
           role="status"
         >
           <CloudOffIcon aria-hidden="true" className="size-3.5 shrink-0" />

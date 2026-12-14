@@ -65,8 +65,8 @@ function ScopedActivityFallback({
 }) {
   const { t } = useI18n();
   return (
-    <div className="flex min-h-[190px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-5 text-center">
-      <p className="max-w-[15rem] text-xs leading-relaxed text-muted-foreground">
+    <div className="flex min-h-[190px] flex-col items-center justify-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-4 py-5 text-center">
+      <p className="max-w-[15rem] text-sm leading-relaxed text-tone-ink-muted">
         {t("explorer.hourlyScopeFallback", { count, period })}
       </p>
     </div>
@@ -318,7 +318,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
             they swap which calendar body renders — so `role="tab"` promised a
             panel association that did not exist. `aria-pressed` says the same
             thing on a real button without inventing the relationship. */}
-        <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5 dark:bg-muted/60">
+        <div className="tone-segmented flex items-center gap-0.5 rounded-[var(--tone-radius-md)] bg-tone-subtle p-0.5">
           {(
             [
               ["year", t("explorer.tab.year")],
@@ -327,21 +327,23 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
               ["day", t("explorer.tab.day")],
             ] as const
           ).map(([id, label]) => (
-            <button
+            <Button
               aria-label={`${t("explorer.timeViewLabel")}: ${label}`}
               aria-pressed={tab === id}
               className={cn(
-                "h-6 min-w-[34px] cursor-pointer rounded-md px-2 text-xs font-medium outline-none transition-[color,background-color,box-shadow] focus-visible:ring-3 focus-visible:ring-ring/25",
+                "min-w-[34px] rounded-[var(--tone-radius-sm)] border-0",
                 tab === id
-                  ? "bg-card text-foreground shadow-xs dark:bg-input/40"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-xs)] hover:bg-tone-surface"
+                  : "text-tone-ink-muted hover:bg-transparent hover:text-tone-ink",
               )}
               key={id}
+              size="xs"
               type="button"
+              variant="ghost"
               onClick={() => setTab(id)}
             >
               {label}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -363,7 +365,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
       <div className="flex items-center justify-between px-1">
         <Button
           aria-label={t("explorer.previousPeriod")}
-          className="text-muted-foreground rtl:rotate-180"
+          className="text-tone-ink-muted rtl:rotate-180"
           onClick={handlePrev}
           size="icon-xs"
           type="button"
@@ -377,15 +379,15 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
           className={cn(
             "min-w-0 truncate px-1 text-center text-xs",
             hoveredTip
-              ? "font-normal text-muted-foreground"
-              : "font-semibold text-foreground",
+              ? "font-normal text-tone-ink-muted"
+              : "font-semibold text-tone-ink",
           )}
         >
           {hoveredTip ?? rangeTitle}
         </span>
         <Button
           aria-label={t("explorer.nextPeriod")}
-          className="text-muted-foreground rtl:rotate-180"
+          className="text-tone-ink-muted rtl:rotate-180"
           onClick={handleNext}
           size="icon-xs"
           type="button"
@@ -397,13 +399,13 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
 
       {/* ── Unified High-Impact Canvas Container (~240px Tall) ─────────────── */}
       <div
-        className="paper relative flex flex-col justify-center overflow-hidden rounded-xl border border-border/60 bg-card p-2 shadow-xs"
+        className="tone-surface relative flex flex-col justify-center overflow-hidden rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card p-2 shadow-[var(--tone-shadow-xs)]"
         data-testid="activity-heatmap"
       >
         <div
           key={tab}
           className={cn(
-            "w-full transition-all",
+            "w-full transition-colors",
             tab === "day"
               ? "animate-horizon-flip"
               : tab === "week"

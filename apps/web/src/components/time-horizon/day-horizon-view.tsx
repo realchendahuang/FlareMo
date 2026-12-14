@@ -180,14 +180,14 @@ export function DayHorizonPureView({
     <div className="flex h-full min-h-[180px] items-center justify-center px-1 py-1 select-none">
       <button
         type="button"
-        className="relative flex items-center justify-center p-1 cursor-pointer transition-transform duration-200 hover:scale-[1.02]"
+        className="tone-focus relative flex cursor-pointer items-center justify-center rounded-[var(--tone-radius-lg)] p-1 transition-transform duration-200 hover:scale-[1.02]"
         onClick={() => onJumpToTimeline(selectedDay)}
         aria-label={t("explorer.viewDayInTimeline")}
       >
         <svg
           viewBox="0 0 210 210"
           className={cn(
-            "w-[190px] h-[190px] sm:w-[204px] sm:h-[204px] select-none transition-opacity duration-200",
+            "h-[190px] w-[190px] select-none transition-opacity duration-200 sm:h-[204px] sm:w-[204px]",
             isLoading && "opacity-50",
           )}
           aria-hidden="true"
@@ -203,7 +203,7 @@ export function DayHorizonPureView({
             stroke="currentColor"
             strokeWidth="1"
             strokeDasharray="2.5 4"
-            className="text-foreground/25 dark:text-foreground/35"
+            className="text-tone-ink/25 dark:text-tone-ink/35"
           />
 
           {/* ── 2. Outer Celestial Orbit Track (加粗天体虚线轨道) ───────── */}
@@ -215,7 +215,7 @@ export function DayHorizonPureView({
             stroke="currentColor"
             strokeWidth="1.4"
             strokeDasharray="3 4.5"
-            className="text-foreground/35 dark:text-foreground/45"
+            className="text-tone-ink/35 dark:text-tone-ink/45"
           />
 
           {/* ── 3. 12-Hour Precision Ticks (粗壮、清晰的名表级发丝刻度) ──── */}
@@ -255,13 +255,13 @@ export function DayHorizonPureView({
                   y2={y2}
                   strokeLinecap="round"
                   className={cn(
-                    "transition-all duration-150",
+                    "transition-colors duration-150",
                     totalCount > 0
-                      ? "stroke-brand-500 dark:stroke-brand-400 stroke-[3.5px] drop-shadow-[0_0_3px_var(--brand-500)]"
+                      ? "stroke-tone-accent stroke-[3.5px]"
                       : isCardinal
-                        ? "stroke-foreground/75 dark:stroke-foreground/80 stroke-[2.8px]"
-                        : "stroke-foreground/35 dark:stroke-foreground/45 stroke-[1.8px]",
-                    isHovered && "stroke-brand-500 stroke-[4px] brightness-125",
+                        ? "stroke-tone-ink/75 stroke-[2.8px] dark:stroke-tone-ink/80"
+                        : "stroke-tone-ink/35 stroke-[1.8px] dark:stroke-tone-ink/45",
+                    isHovered && "stroke-tone-accent stroke-[4px]",
                   )}
                 />
 
@@ -275,23 +275,23 @@ export function DayHorizonPureView({
                         cy={yGem}
                         r="7"
                         fill="none"
-                        stroke="var(--brand-500)"
+                        stroke="var(--tone-accent)"
                         strokeWidth="1.5"
                         className="opacity-60"
                       />
                     )}
-                    {/* Luminous Core Gem */}
+                    {/* Core Accent Marker */}
                     <circle
                       cx={xGem}
                       cy={yGem}
                       r={isHovered ? 4 : 3}
-                      className="fill-brand-500 dark:fill-brand-400 filter drop-shadow-[0_0_5px_var(--brand-500)]"
+                      className="fill-tone-accent"
                     />
                     <circle
                       cx={xGem}
                       cy={yGem}
                       r="1.2"
-                      className="fill-white"
+                      className="fill-[var(--tone-ink-on-accent)]"
                     />
                   </g>
                 )}
@@ -320,31 +320,31 @@ export function DayHorizonPureView({
                 x={cx}
                 y="14"
                 textAnchor="middle"
-                className="text-[10px] font-mono font-bold fill-foreground/80 dark:fill-foreground/90 select-none"
+                className="tone-tabular fill-tone-ink/80 font-sans text-xs font-semibold select-none dark:fill-tone-ink/90"
               >
                 12
               </text>
               <text
-                x="197"
-                y={cy + 3.5}
+                x="198"
+                y={cy + 4}
                 textAnchor="middle"
-                className="text-[10px] font-mono font-bold fill-foreground/80 dark:fill-foreground/90 select-none"
+                className="tone-tabular fill-tone-ink/80 font-sans text-xs font-semibold select-none dark:fill-tone-ink/90"
               >
                 3
               </text>
               <text
                 x={cx}
-                y="204"
+                y="205"
                 textAnchor="middle"
-                className="text-[10px] font-mono font-bold fill-foreground/80 dark:fill-foreground/90 select-none"
+                className="tone-tabular fill-tone-ink/80 font-sans text-xs font-semibold select-none dark:fill-tone-ink/90"
               >
                 6
               </text>
               <text
-                x="13"
-                y={cy + 3.5}
+                x="12"
+                y={cy + 4}
                 textAnchor="middle"
-                className="text-[10px] font-mono font-bold fill-foreground/80 dark:fill-foreground/90 select-none"
+                className="tone-tabular fill-tone-ink/80 font-sans text-xs font-semibold select-none dark:fill-tone-ink/90"
               >
                 9
               </text>
@@ -361,7 +361,7 @@ export function DayHorizonPureView({
               y2={cy + 32 * Math.sin(hourRad)}
               strokeLinecap="round"
               className={cn(
-                "stroke-foreground dark:stroke-foreground stroke-[3.2px] drop-shadow-2xs transition-transform duration-300",
+                "stroke-tone-ink stroke-[3.2px] transition-transform duration-300",
                 !isViewingToday && "opacity-40",
               )}
             />
@@ -374,27 +374,17 @@ export function DayHorizonPureView({
               y2={cy + 48 * Math.sin(minuteRad)}
               strokeLinecap="round"
               className={cn(
-                "stroke-foreground/85 dark:stroke-foreground/90 stroke-[2px] transition-transform duration-300",
+                "stroke-tone-ink/85 stroke-[2px] transition-transform duration-300 dark:stroke-tone-ink/90",
                 !isViewingToday && "opacity-40",
               )}
             />
 
             {/* Precision Center Pinion Cap */}
-            <circle
-              cx={cx}
-              cy={cy}
-              r="3.5"
-              className="fill-foreground dark:fill-foreground"
-            />
-            <circle
-              cx={cx}
-              cy={cy}
-              r="1.2"
-              className="fill-background dark:fill-background"
-            />
+            <circle cx={cx} cy={cy} r="3.5" className="fill-tone-ink" />
+            <circle cx={cx} cy={cy} r="1.2" className="fill-tone-bg" />
           </g>
 
-          {/* ── 6. Orbital Satellite Photon (加亮高能流光微粒) ──────────── */}
+          {/* ── 6. Orbital Satellite Photon (轨道时间微粒) ──────────────── */}
           {isViewingToday ? (
             <g
               className="animate-satellite-orbit"
@@ -408,41 +398,41 @@ export function DayHorizonPureView({
                 cx={cx + rOrbit * Math.sin((-12 * Math.PI) / 180)}
                 cy={cy - rOrbit * Math.cos((-12 * Math.PI) / 180)}
                 r="1.2"
-                className="fill-brand-500/35 dark:fill-brand-400/40"
+                className="fill-tone-accent/35"
               />
               <circle
                 cx={cx + rOrbit * Math.sin((-7.5 * Math.PI) / 180)}
                 cy={cy - rOrbit * Math.cos((-7.5 * Math.PI) / 180)}
                 r="1.8"
-                className="fill-brand-500/60 dark:fill-brand-400/70"
+                className="fill-tone-accent/65"
               />
               <circle
                 cx={cx + rOrbit * Math.sin((-3.5 * Math.PI) / 180)}
                 cy={cy - rOrbit * Math.cos((-3.5 * Math.PI) / 180)}
                 r="2.4"
-                className="fill-brand-500 dark:fill-brand-400"
+                className="fill-tone-accent"
               />
 
-              {/* Luminous Halo Aura */}
+              {/* Subtle Halo Ring */}
               <circle
                 cx={cx}
                 cy={cy - rOrbit}
                 r="6"
-                className="fill-brand-500/20 dark:fill-brand-400/25"
+                className="fill-tone-accent/20"
               />
 
-              {/* Core Photon: High-Energy Brilliant Star */}
+              {/* Core Photon */}
               <circle
                 cx={cx}
                 cy={cy - rOrbit}
                 r="3"
-                className="fill-brand-500 dark:fill-brand-300 filter drop-shadow-[0_0_5px_var(--brand-500)]"
+                className="fill-tone-accent"
               />
               <circle
                 cx={cx}
                 cy={cy - rOrbit}
                 r="1.2"
-                className="fill-white dark:fill-white"
+                className="fill-[var(--tone-ink-on-accent)]"
               />
             </g>
           ) : lastActiveHour !== null ? (
@@ -458,16 +448,21 @@ export function DayHorizonPureView({
                 cx={cx}
                 cy={cy - rOrbit}
                 r="5"
-                className="fill-brand-500/25 dark:fill-brand-400/30"
+                className="fill-tone-accent/25"
               />
               {/* Stationed Photon */}
               <circle
                 cx={cx}
                 cy={cy - rOrbit}
                 r="2.6"
-                className="fill-brand-500 dark:fill-brand-300 filter drop-shadow-[0_0_4px_var(--brand-500)]"
+                className="fill-tone-accent"
               />
-              <circle cx={cx} cy={cy - rOrbit} r="1" className="fill-white" />
+              <circle
+                cx={cx}
+                cy={cy - rOrbit}
+                r="1"
+                className="fill-[var(--tone-ink-on-accent)]"
+              />
             </g>
           ) : null}
         </svg>

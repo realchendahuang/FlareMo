@@ -283,6 +283,7 @@ export function SpotlightSearch({
         );
       }
     } else if (event.key === "Enter") {
+      if (event.nativeEvent.isComposing || composing) return;
       event.preventDefault();
       const current = activeIndex >= 0 ? actionItems[activeIndex] : undefined;
       if (current) {
@@ -303,19 +304,18 @@ export function SpotlightSearch({
         showCloseButton={false}
         // gap-0: the dialog's own gap-4 stacked 16px of dead air above and
         // below the result list.
-        className="top-[12%] w-full max-w-[min(32rem,calc(100%-1.5rem))] translate-y-0 gap-0 overflow-hidden rounded-2xl p-0 sm:top-[18%] sm:max-w-xl"
+        className="top-[12%] w-full max-w-[min(32rem,calc(100%-1.5rem))] translate-y-0 gap-0 overflow-hidden rounded-[var(--tone-radius-xl)] p-0 sm:top-[18%] sm:max-w-xl"
       >
         <DialogTitle className="sr-only">{t("common.search")}</DialogTitle>
 
         {/* Search Input Bar */}
-        <div className="border-b border-border/60 p-2.5">
-          {/* The palette itself is the field: InputGroup's focus ring is
-              keyed on `has-[control:focus-visible]`, so it has to be zeroed
-              under that same variant or a pink box draws inside the dialog. */}
-          <InputGroup className="h-11 border-none bg-transparent shadow-none ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-transparent">
-            <InputGroupAddon className="pl-1 text-muted-foreground">
+        <div className="border-b border-tone-border-subtle p-2.5">
+          {/* The palette itself is the field: zero out InputGroup's inner focus
+              shadow so the dialog border owns focus cleanly. */}
+          <InputGroup className="h-11 border-none bg-transparent shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:shadow-none">
+            <InputGroupAddon className="ps-1 text-tone-ink-muted">
               {isSearching || remoteMemosQuery.isFetching ? (
-                <Spinner className="size-4.5 text-primary" />
+                <Spinner className="size-4.5 text-tone-accent-ink" />
               ) : (
                 <SearchIcon className="size-4.5" />
               )}
@@ -342,9 +342,9 @@ export function SpotlightSearch({
                   ? t("search.semanticPlaceholder")
                   : t("search.spotlightPlaceholder")
               }
-              className="h-full border-none bg-transparent px-2 text-sm shadow-none focus-visible:ring-0"
+              className="h-full border-none bg-transparent px-2 text-sm shadow-none focus-visible:shadow-none"
             />
-            <InputGroupAddon align="inline-end" className="gap-1 pr-1">
+            <InputGroupAddon align="inline-end" className="gap-1 pe-1">
               {draft && (
                 <InputGroupButton
                   aria-label={t("search.clear")}
@@ -367,8 +367,9 @@ export function SpotlightSearch({
                   onClick={onToggleSemantic}
                   disabled={semanticPending}
                   className={cn(
-                    "h-7 gap-1 rounded-md px-2 text-xs",
-                    semanticMode && "bg-primary/10 text-primary font-medium",
+                    "h-7 gap-1 rounded-[var(--tone-radius-sm)] px-2 text-xs",
+                    semanticMode &&
+                      "bg-tone-accent-soft font-medium text-tone-accent-ink",
                   )}
                   title={t("search.semanticToggle")}
                 >
@@ -388,7 +389,7 @@ export function SpotlightSearch({
 
         {remoteMemosQuery.isError && (
           <div
-            className="mx-2.5 mt-2 flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/6 px-2.5 py-2 text-xs text-destructive"
+            className="mx-2.5 mt-2 flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-[var(--tone-danger-border)] bg-tone-danger-soft px-2.5 py-2 text-xs text-[var(--tone-danger-ink)]"
             role="alert"
           >
             <CircleAlertIcon className="size-3.5 shrink-0" />
@@ -396,7 +397,7 @@ export function SpotlightSearch({
               {t("search.remoteUnavailable")}
             </span>
             <Button
-              className="h-6 px-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="h-6 px-1.5 text-xs text-[var(--tone-danger-ink)] hover:bg-tone-danger/12 hover:text-[var(--tone-danger-ink)]"
               disabled={remoteMemosQuery.isFetching}
               onClick={() => void remoteMemosQuery.refetch()}
               size="xs"
@@ -415,7 +416,7 @@ export function SpotlightSearch({
         {/* Results / Suggestions List */}
         <div
           aria-label={t("search.spotlightPlaceholder")}
-          className="max-h-[min(380px,50vh)] overflow-y-auto p-1.5"
+          className="tone-scrollbar max-h-[min(380px,50vh)] overflow-y-auto p-1.5"
           id="spotlight-results"
           role="listbox"
         >
@@ -434,29 +435,29 @@ export function SpotlightSearch({
                     onClick={item.onExecute}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={cn(
-                      "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-start outline-none transition-colors duration-100 focus-visible:ring-3 focus-visible:ring-ring/25",
+                      "tone-menu-item tone-focus flex w-full cursor-pointer items-center gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-start transition-colors duration-100",
                       isSelected
-                        ? "bg-accent text-accent-foreground"
-                        : "text-foreground",
+                        ? "bg-tone-hover text-tone-ink"
+                        : "text-tone-ink-secondary",
                     )}
                   >
                     <div
                       className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors duration-100",
+                        "flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)] transition-colors duration-100",
                         isSelected
-                          ? "bg-card text-foreground shadow-xs ring-1 ring-border/70 dark:bg-muted"
-                          : "bg-muted/70 text-muted-foreground",
+                          ? "border border-tone-border bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-xs)]"
+                          : "bg-tone-subtle text-tone-ink-muted",
                       )}
                     >
                       <Icon className="size-3.5" />
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm leading-snug">
+                      <p className="truncate text-sm leading-snug text-tone-ink">
                         {item.title}
                       </p>
                       {item.subtitle && (
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        <p className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
                           {item.subtitle}
                         </p>
                       )}
@@ -465,7 +466,7 @@ export function SpotlightSearch({
                     {item.type === "action" && (
                       <ArrowRightIcon
                         className={cn(
-                          "size-3.5 shrink-0 text-muted-foreground/60 transition-opacity duration-100 rtl:rotate-180",
+                          "size-3.5 shrink-0 text-tone-ink-faint transition-opacity duration-100 rtl:rotate-180",
                           isSelected ? "opacity-100" : "opacity-0",
                         )}
                       />
@@ -475,7 +476,7 @@ export function SpotlightSearch({
               })}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-center text-xs text-muted-foreground">
+            <div className="flex flex-col items-center justify-center py-8 text-center text-sm text-tone-ink-muted">
               <EmptyMedia variant="icon">
                 <SearchIcon />
               </EmptyMedia>
@@ -485,7 +486,7 @@ export function SpotlightSearch({
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="flex items-center justify-between border-t border-border/50 px-3.5 py-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-tone-border-subtle px-3.5 py-2 text-xs text-tone-ink-muted">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
               <Kbd>↑↓</Kbd>
@@ -532,7 +533,7 @@ export function SpotlightSearchTrigger({
     return (
       <Button
         aria-label={t("search.triggerPlaceholder")}
-        className={cn("relative text-muted-foreground", className)}
+        className={cn("relative text-tone-ink-muted", className)}
         size="icon"
         title={t("search.triggerPlaceholder")}
         type="button"
@@ -543,7 +544,7 @@ export function SpotlightSearchTrigger({
         {activeQuery ? (
           <span
             aria-hidden="true"
-            className="absolute top-1.5 end-1.5 size-1.5 rounded-full bg-primary ring-2 ring-background"
+            className="absolute top-1.5 end-1.5 size-1.5 rounded-[var(--tone-radius-pill)] bg-tone-accent ring-2 ring-tone-bg"
           />
         ) : null}
       </Button>
@@ -560,17 +561,17 @@ export function SpotlightSearchTrigger({
     >
       <button
         aria-label={t("search.triggerPlaceholder")}
-        className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 ps-2.5 pe-2 text-start outline-none"
+        className="tone-trigger tone-focus flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[var(--tone-radius-md)] ps-2.5 pe-2 text-start"
         type="button"
         onClick={onClick}
       >
-        <SearchIcon className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
+        <SearchIcon className="size-3.5 shrink-0 text-tone-ink-muted transition-colors group-hover:text-tone-ink" />
         {activeQuery ? (
-          <span className="min-w-0 truncate font-medium text-foreground">
+          <span className="min-w-0 truncate font-medium text-tone-ink">
             {activeQuery}
           </span>
         ) : (
-          <span className="min-w-0 truncate text-muted-foreground">
+          <span className="min-w-0 truncate text-tone-ink-muted">
             {t("search.triggerPlaceholder")}
           </span>
         )}
@@ -578,7 +579,7 @@ export function SpotlightSearchTrigger({
       {activeQuery && onClear ? (
         <button
           aria-label={t("search.clear")}
-          className="me-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25"
+          className="tone-icon-btn tone-focus me-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:bg-tone-hover hover:text-tone-ink"
           title={t("search.clear")}
           type="button"
           onClick={onClear}

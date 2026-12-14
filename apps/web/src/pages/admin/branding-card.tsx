@@ -104,11 +104,11 @@ function CustomAccentDialog({
         <DialogHeader>
           <DialogTitle>{t("admin.branding.accentCustom")}</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <div className="tone-stack flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <input
+            <Input
               aria-label={t("admin.branding.accentPick")}
-              className="size-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
+              className="size-12 shrink-0 cursor-pointer bg-transparent p-1"
               type="color"
               value={valid ?? "#ff6a00"}
               onChange={(event) => onDraftChange(event.target.value)}
@@ -124,11 +124,11 @@ function CustomAccentDialog({
               onChange={(event) => onDraftChange(event.target.value)}
             />
           </div>
-          <p className="text-muted-foreground text-xs">
+          <div className="text-[13px] text-tone-ink-muted">
             {valid
               ? t("admin.branding.accentHint")
               : t("admin.branding.accentHexHint")}
-          </p>
+          </div>
         </div>
         <DialogFooter>
           <Button type="button" onClick={() => onOpenChange(false)}>
@@ -268,15 +268,15 @@ export function BrandingCard() {
     inputRef: React.RefObject<HTMLInputElement | null>,
   ) => (
     <div className="flex items-center gap-3">
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border bg-muted/40 dark:bg-muted/20">
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-tone-subtle ring-1 ring-inset ring-tone-border-subtle">
         {url ? (
           <img alt="" className="size-8 object-contain" src={url} />
         ) : (
-          <ImageUpIcon className="size-4 text-muted-foreground" />
+          <ImageUpIcon className="size-4 text-tone-ink-muted" />
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{label}</p>
+        <p className="text-sm font-medium text-tone-ink">{label}</p>
         <div className="mt-1 flex gap-2">
           <input
             accept={
@@ -327,9 +327,9 @@ export function BrandingCard() {
 
   if (brandingQuery.isPending) {
     return (
-      <div className="flex flex-col gap-5">
-        <Skeleton className="h-20 w-full rounded-xl" />
-        <Skeleton className="h-20 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-5">
+        <Skeleton className="h-20 w-full rounded-[var(--tone-radius-lg)]" />
+        <Skeleton className="h-20 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -337,7 +337,7 @@ export function BrandingCard() {
   if (brandingQuery.isError) {
     return (
       <QueryErrorState
-        className="min-h-44 text-muted-foreground"
+        className="min-h-44 text-tone-ink-muted"
         isRetrying={brandingQuery.isFetching}
         onRetry={() => void brandingQuery.refetch()}
       />
@@ -348,7 +348,7 @@ export function BrandingCard() {
   // title repeating the pane header. Swatches apply instantly; the identity
   // row opens the logo/name editor (the old separate "Edit" button).
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup title={t("admin.branding.accent")}>
         <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
           <AccentPicker
@@ -372,7 +372,7 @@ export function BrandingCard() {
               void saveAccentMutation.mutateAsync({ accent });
             }}
           />
-          <span className="text-muted-foreground text-sm">
+          <span className="text-sm text-tone-ink-muted">
             {accentSummaryLabel(
               brandingQuery.data?.accent,
               brandingQuery.data?.accent_hex,
@@ -382,16 +382,17 @@ export function BrandingCard() {
         </div>
       </SettingsSectionGroup>
       <SettingsSectionGroup title={t("admin.branding.identity")}>
-        <button
+        <Button
           aria-label={`${t("common.edit")}: ${
             brandingQuery.data?.product_name ||
             t("admin.branding.statusDefault")
           }`}
           type="button"
+          variant="ghost"
           onClick={() => setEditOpen(true)}
-          className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-start transition-colors hover:bg-accent/40 active:bg-accent/60"
+          className="h-auto w-full justify-start gap-3 rounded-none px-3.5 py-3 text-start font-normal whitespace-normal hover:bg-tone-hover active:bg-tone-selected"
         >
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/40 dark:bg-muted/20">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-tone-subtle ring-1 ring-inset ring-tone-border-subtle">
             {brandingQuery.data?.mark_dark_url ? (
               <img
                 alt=""
@@ -399,15 +400,15 @@ export function BrandingCard() {
                 src={brandingQuery.data.mark_dark_url}
               />
             ) : (
-              <ImageUpIcon className="size-4 text-muted-foreground" />
+              <ImageUpIcon className="size-4 text-tone-ink-muted" />
             )}
           </div>
-          <p className="min-w-0 flex-1 truncate text-sm">
+          <p className="min-w-0 flex-1 truncate text-sm text-tone-ink">
             {brandingQuery.data?.product_name ||
               t("admin.branding.statusDefault")}
           </p>
-          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/50 rtl:rotate-180" />
-        </button>
+          <ChevronRightIcon className="size-4 shrink-0 text-tone-ink-faint rtl:rotate-180" />
+        </Button>
       </SettingsSectionGroup>
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-md">
@@ -415,14 +416,14 @@ export function BrandingCard() {
             <DialogTitle>{t("admin.branding.title")}</DialogTitle>
           </DialogHeader>
           <form
-            className="flex flex-col gap-3"
+            className="tone-stack flex flex-col gap-3"
             onSubmit={(event) => {
               event.preventDefault();
               saveNameMutation.mutate();
             }}
           >
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="branding-product-name"
             >
               {t("admin.branding.productName")}
@@ -451,7 +452,7 @@ export function BrandingCard() {
               </Button>
             </DialogFooter>
           </form>
-          <div className="flex flex-col gap-3 border-t pt-3">
+          <div className="flex flex-col gap-3 border-t border-tone-border-subtle pt-3">
             {renderMarkRow(
               "light",
               t("admin.branding.markLight"),

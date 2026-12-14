@@ -51,10 +51,10 @@ function RouteErrorPage({ error }: { error: unknown }) {
   // versions had already drifted apart (18px/600 here vs 14px/500 inline), so
   // the shared parts are the fix — the surfaces cannot disagree again.
   return (
-    <Empty className="min-h-svh text-muted-foreground">
+    <Empty className="min-h-svh bg-tone-bg text-tone-ink-muted">
       <EmptyHeader>
         <EmptyMedia
-          className="bg-destructive/10 text-destructive"
+          className="border-[var(--tone-danger-border)] bg-tone-danger-soft text-[var(--tone-danger-ink)]"
           variant="icon"
         >
           <CircleAlertIcon />
@@ -84,9 +84,12 @@ function RouteErrorPage({ error }: { error: unknown }) {
 function RouteNotFoundPage() {
   const { t } = useI18n();
   return (
-    <Empty className="min-h-svh text-muted-foreground">
+    <Empty className="min-h-svh bg-tone-bg text-tone-ink-muted">
       <EmptyHeader>
-        <EmptyMedia className="bg-muted text-muted-foreground" variant="icon">
+        <EmptyMedia
+          className="bg-tone-subtle text-tone-ink-muted"
+          variant="icon"
+        >
           <CompassIcon />
         </EmptyMedia>
         <EmptyTitle>{t("notFound.title")}</EmptyTitle>

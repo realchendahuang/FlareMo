@@ -28,7 +28,7 @@ type MobileDeviceProps = {
   onClearTag: () => void;
 };
 
-/** 手机端设备：高质感钛金属 / 极夜黑真实手机硬件模型 */
+/** 手机端设备：移动端交互硬件模型 */
 export function MobileDevice({
   showcase,
   totalCount,
@@ -51,40 +51,37 @@ export function MobileDevice({
   onClearTag,
 }: MobileDeviceProps) {
   return (
-    <div className="relative mx-auto w-full max-w-[320px] rounded-[48px] border-[9px] border-zinc-900 dark:border-zinc-800 bg-zinc-950 p-[2px] shadow-[0_25px_65px_-12px_rgba(0,0,0,0.45)] dark:shadow-[0_30px_80px_-15px_rgba(0,0,0,0.9)] ring-1 ring-zinc-700/80 dark:ring-zinc-600/70 select-none">
-      {/* 机身侧键物理凹槽 */}
-      <span className="absolute -left-[12px] top-24 h-8 w-1 rounded-l-sm bg-zinc-700 dark:bg-zinc-600" />
-      <span className="absolute -left-[12px] top-36 h-8 w-1 rounded-l-sm bg-zinc-700 dark:bg-zinc-600" />
-      <span className="absolute -right-[12px] top-28 h-12 w-1 rounded-r-sm bg-zinc-700 dark:bg-zinc-600" />
-
-      {/* 屏幕玻璃与边框 */}
-      <div className="overflow-hidden rounded-[38px] bg-paper border border-black/20 dark:border-white/5 flex flex-col h-[560px] relative">
-        {/* 手机系统状态栏 + 灵动岛 (Dynamic Island) */}
-        <div className="h-10 bg-soft-surface px-6 flex items-center justify-between border-b border-line/60 shrink-0">
-          <span className="text-[11px] font-bold text-ink tracking-tight">
+    <div className="relative mx-auto w-full max-w-[320px] select-none rounded-[var(--tone-radius-xl)] bg-tone-subtle p-2.5 shadow-[var(--tone-shadow-border),var(--tone-shadow-popover)]">
+      {/* 屏幕面板 */}
+      <div className="relative flex h-[560px] flex-col overflow-hidden rounded-[var(--tone-radius-lg)] bg-tone-bg shadow-[var(--tone-shadow-border)]">
+        {/* 状态栏 */}
+        <div className="flex h-10 shrink-0 items-center justify-between border-b border-tone-border bg-tone-subtle px-5">
+          <span className="font-sans tone-tabular text-[length:var(--tone-text-xs)] font-medium text-tone-ink">
             09:41
           </span>
-          {/* 灵动岛胶囊孔 */}
-          <div className="h-4 w-20 rounded-full bg-black flex items-center justify-center px-2 shadow-inner">
-            <span className="size-1.5 rounded-full bg-zinc-900 ring-1 ring-zinc-800" />
+          <div
+            aria-hidden="true"
+            className="flex h-4 w-16 items-center justify-center rounded-[var(--tone-radius-pill)] bg-tone-border-strong"
+          >
+            <span className="size-1.5 rounded-[var(--tone-radius-pill)] bg-tone-bg" />
           </div>
-          <div className="flex items-center gap-1 text-[10px] text-ink font-bold">
+          <span className="font-sans tone-tabular text-[length:var(--tone-text-xs)] font-medium text-tone-ink">
             5G
-          </div>
+          </span>
         </div>
 
         {/* 移动端 App 顶栏：汉堡菜单 + 标题 + 筛选提示 */}
-        <div className="px-3.5 py-2 border-b border-line/60 bg-surface flex items-center justify-between shrink-0">
+        <div className="flex shrink-0 items-center justify-between border-b border-tone-border bg-tone-surface px-3.5 py-2">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onOpenDrawer}
-              className="p-1 -ml-1 text-ink hover:text-signal hover:bg-wash transition-colors cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 focus-visible:ring-offset-1 flex items-center"
+              className="tone-icon-btn tone-focus -ms-1 flex cursor-pointer items-center rounded-[var(--tone-radius-sm)] p-1 text-tone-ink transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover"
               aria-label="导航菜单"
             >
               <Menu className="size-4" />
             </button>
-            <span className="text-sm font-bold text-ink tracking-tight">
+            <span className="text-[length:var(--tone-text-caption)] font-semibold tracking-[var(--tone-tracking-heading)] text-tone-ink">
               {activeTag
                 ? `#${activeTag}`
                 : activeMenu === "timeline"
@@ -99,32 +96,30 @@ export function MobileDevice({
               <button
                 type="button"
                 onClick={onClearTag}
-                className="text-xs text-mist hover:text-ink cursor-pointer font-medium"
+                className="tone-focus cursor-pointer rounded-[var(--tone-radius-sm)] px-1 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary hover:text-tone-ink"
               >
                 {showcase.ui.clearFilter}
               </button>
             )}
-            <span className="text-[10px] text-fog font-mono bg-soft-surface px-1.5 py-0.5 rounded-full border border-line/60">
+            <span className="font-sans tone-tabular rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] text-tone-ink-muted">
               {filteredMemos.length}
             </span>
           </div>
         </div>
 
-        {/* 手机屏幕主内容区 (可滚动，使用 no-scrollbar) */}
-        <div className="p-3 flex-1 overflow-y-auto space-y-3 no-scrollbar">
-          {/* 搜索框 */}
+        {/* 手机屏幕主内容区 */}
+        <div className="tone-no-scrollbar flex-1 space-y-3 overflow-y-auto p-3">
           <div className="relative">
-            <Search className="size-3 text-fog absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-tone-ink-faint" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={showcase.ui.searchPlaceholder}
-              className="w-full h-7 pl-7 pr-3 rounded-full border border-line/70 bg-surface text-xs text-ink placeholder:text-fog focus:outline-none"
+              className="tone-input tone-input-focus h-8 w-full rounded-[var(--tone-radius-pill)] border border-[var(--tone-border-control)] bg-tone-input ps-8 pe-3 text-[16px] md:text-[length:var(--tone-text-sm)] text-tone-ink placeholder:text-tone-ink-faint transition-colors duration-[var(--tone-dur-micro)]"
             />
           </div>
 
-          {/* 手机端真实 Memo 发送器 */}
           <ShowcaseComposer
             variant="mobile"
             value={composerValue}
@@ -135,7 +130,6 @@ export function MobileDevice({
             sendLabel={showcase.ui.send}
           />
 
-          {/* 移动端时间线笔记流 */}
           <MemoCardList
             memos={filteredMemos}
             variant="mobile"
@@ -144,12 +138,11 @@ export function MobileDevice({
           />
         </div>
 
-        {/* 手机底部指示条 (Home Indicator) */}
-        <div className="h-5 flex items-center justify-center bg-soft-surface shrink-0 border-t border-line/40 select-none">
-          <span className="h-1 w-24 rounded-full bg-mist/50" />
+        {/* 手机底部指示条 */}
+        <div className="flex h-5 shrink-0 select-none items-center justify-center border-t border-tone-border bg-tone-subtle">
+          <span className="h-1 w-24 rounded-[var(--tone-radius-pill)] bg-tone-border-strong" />
         </div>
 
-        {/* 移动端真实侧边抽屉 (Sheet Drawer) */}
         <MobileDrawer
           open={drawerOpen}
           showcase={showcase}

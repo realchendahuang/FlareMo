@@ -174,7 +174,7 @@ export function TaskFormDialog({
           </DialogTitle>
         </DialogHeader>
         <form
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-[var(--tone-space-4)]"
           onSubmit={(event) => {
             event.preventDefault();
             if (canSave) saveMutation.mutate();

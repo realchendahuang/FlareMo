@@ -8,7 +8,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-card px-2.5 py-1 text-base shadow-xs transition-[color,border-color,box-shadow] hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/20 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+        "tone-input tone-focus h-8 w-full min-w-0 rounded-[var(--tone-radius-md)] border border-[var(--tone-border-control)] bg-tone-input px-2.5 py-1 text-base text-tone-ink shadow-[var(--tone-input-trough)] transition-[color,border-color,box-shadow] hover:border-tone-border-hover file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-tone-ink placeholder:text-tone-ink-faint focus-visible:border-tone-ink disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-tone-bg-disabled disabled:text-tone-ink-disabled disabled:opacity-50 aria-invalid:border-tone-danger md:text-sm",
         className
       )}
       {...props}

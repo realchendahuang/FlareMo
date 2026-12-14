@@ -122,9 +122,9 @@ export function EmailSettingsCard() {
 
   if (!config && settingsQuery.isPending) {
     return (
-      <div className="flex flex-col gap-3 p-4">
-        <Skeleton className="h-12 w-full rounded-xl" />
-        <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-3 p-4">
+        <Skeleton className="h-12 w-full rounded-[var(--tone-radius-lg)]" />
+        <Skeleton className="h-28 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -140,7 +140,7 @@ export function EmailSettingsCard() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup
         footer={
           envManaged
@@ -220,7 +220,7 @@ export function EmailSettingsCard() {
           </DialogHeader>
 
           <form
-            className="flex flex-col gap-4"
+            className="tone-stack flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               if (!config) return;
@@ -241,7 +241,7 @@ export function EmailSettingsCard() {
             }}
           >
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="email-from"
             >
               {t("admin.integrations.emailFrom")}
@@ -258,7 +258,7 @@ export function EmailSettingsCard() {
             </label>
 
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="email-from-name"
             >
               {t("admin.integrations.emailFromName")}
@@ -275,7 +275,7 @@ export function EmailSettingsCard() {
             </label>
 
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="email-api-key"
             >
               {t("admin.integrations.emailApiKey")}
@@ -436,9 +436,9 @@ export function OauthSettingsCard() {
   const isGithubActive = Boolean(config?.previews?.github?.active);
   if (!config && settingsQuery.isPending) {
     return (
-      <div className="flex flex-col gap-3 p-4">
-        <Skeleton className="h-12 w-full rounded-xl" />
-        <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="tone-stack flex flex-col gap-3 p-4">
+        <Skeleton className="h-12 w-full rounded-[var(--tone-radius-lg)]" />
+        <Skeleton className="h-28 w-full rounded-[var(--tone-radius-lg)]" />
       </div>
     );
   }
@@ -453,7 +453,7 @@ export function OauthSettingsCard() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup
         title={t("admin.integrations.oauthTitle")}
         footer={
@@ -520,7 +520,7 @@ export function OauthSettingsCard() {
             </DialogTitle>
             <DialogDescription>
               {t("admin.integrations.oauthCallbackPrefix")}{" "}
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+              <code className="tone-code-literal rounded-[var(--tone-radius-sm)] bg-tone-subtle px-1.5 py-0.5 font-mono text-xs text-tone-ink">
                 {typeof window !== "undefined"
                   ? window.location.origin
                   : "https://your-instance"}
@@ -530,7 +530,7 @@ export function OauthSettingsCard() {
           </DialogHeader>
 
           <form
-            className="flex flex-col gap-4"
+            className="tone-stack flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               if (activeDialog) handleSaveProvider(activeDialog);
@@ -539,7 +539,7 @@ export function OauthSettingsCard() {
             {activeDialog === "google" && (
               <>
                 <label
-                  className="flex flex-col gap-1.5 text-sm font-medium"
+                  className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
                   htmlFor="google-client-id"
                 >
                   {t("admin.integrations.oauthClientId")}
@@ -558,7 +558,7 @@ export function OauthSettingsCard() {
                   />
                 </label>
                 <label
-                  className="flex flex-col gap-1.5 text-sm font-medium"
+                  className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
                   htmlFor="google-client-secret"
                 >
                   {t("admin.integrations.oauthClientSecret")}
@@ -582,7 +582,7 @@ export function OauthSettingsCard() {
             {activeDialog === "github" && (
               <>
                 <label
-                  className="flex flex-col gap-1.5 text-sm font-medium"
+                  className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
                   htmlFor="github-client-id"
                 >
                   {t("admin.integrations.oauthClientId")}
@@ -601,7 +601,7 @@ export function OauthSettingsCard() {
                   />
                 </label>
                 <label
-                  className="flex flex-col gap-1.5 text-sm font-medium"
+                  className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
                   htmlFor="github-client-secret"
                 >
                   {t("admin.integrations.oauthClientSecret")}

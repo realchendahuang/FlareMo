@@ -16,17 +16,17 @@ function WorkspaceContentLoading() {
       className="mx-auto flex w-full max-w-[640px] flex-col px-5 md:ms-0 lg:px-2.5 motion-safe:animate-fade"
     >
       <div className="flex h-14 items-center">
-        <Skeleton className="h-5 w-24 rounded-md" />
+        <Skeleton className="h-5 w-24 rounded-[var(--tone-radius-sm)]" />
       </div>
       <div className="flex flex-col gap-3 pt-1">
         {[0, 1].map((index) => (
           <div
-            className="flex flex-col gap-2.5 rounded-xl border border-border/50 bg-card/50 p-4 shadow-xs"
+            className="tone-card flex flex-col gap-2.5 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card p-4 shadow-[var(--tone-shadow-card)]"
             key={index}
           >
-            <Skeleton className="h-4 w-24 rounded" />
-            <Skeleton className="h-4 w-full rounded" />
-            <Skeleton className="h-4 w-3/4 rounded" />
+            <Skeleton className="h-4 w-24 rounded-[var(--tone-radius-sm)]" />
+            <Skeleton className="h-4 w-full rounded-[var(--tone-radius-sm)]" />
+            <Skeleton className="h-4 w-3/4 rounded-[var(--tone-radius-sm)]" />
           </div>
         ))}
       </div>

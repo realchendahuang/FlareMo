@@ -43,7 +43,7 @@ export function FlareMoLogo({
       />
       <span
         className={cn(
-          "truncate font-heading text-sm font-semibold tracking-tight",
+          "truncate font-heading text-sm font-semibold tracking-tight text-tone-ink",
           labelClassName,
         )}
       >

@@ -26,9 +26,9 @@ export function PublicSharePage({ token }: { token: string }) {
   });
 
   return (
-    <div className="min-h-svh bg-background px-4 py-6 sm:py-10">
+    <div className="min-h-svh bg-tone-bg px-4 py-6 text-tone-ink sm:py-10">
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <header className="border-b pb-4">
+        <header className="border-b border-tone-border pb-4">
           <FlareMoLogo labelClassName="text-lg" markClassName="size-7" />
         </header>
         {shareQuery.isLoading && (
@@ -38,7 +38,7 @@ export function PublicSharePage({ token }: { token: string }) {
           </div>
         )}
         {shareQuery.isError && (
-          <Empty className="min-h-72 border">
+          <Empty className="min-h-72 border border-tone-border bg-tone-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Link2OffIcon />
@@ -55,9 +55,9 @@ export function PublicSharePage({ token }: { token: string }) {
           // base's overflow-hidden, does not turn the card into a scroll
           // container — the sticky reading transport needs the viewport as
           // its scrollport.
-          <Card className="paper overflow-clip">
+          <Card className="overflow-clip">
             <CardHeader>
-              <CardTitle className="text-sm font-normal text-muted-foreground">
+              <CardTitle className="text-sm font-normal text-tone-ink-muted">
                 {formatMemoTime(shareQuery.data.memo.display_time, locale)}
               </CardTitle>
             </CardHeader>

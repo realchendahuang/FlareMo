@@ -3,7 +3,12 @@ import { Maximize2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { createTask, type Project } from "@/api";
-import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import { useI18n } from "@/i18n";
 import { addDays, todayKey } from "@/lib/calendar-date";
@@ -61,7 +66,7 @@ export function QuickAddTask({
 
   return (
     <form
-      className="paper mb-3 flex h-10 items-center gap-2 rounded-lg border border-input bg-card px-3 shadow-xs transition-[border-color,box-shadow] hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_10%)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20"
+      className="mb-3"
       onSubmit={(event) => {
         event.preventDefault();
         const value = title.trim();
@@ -69,40 +74,43 @@ export function QuickAddTask({
         mutation.mutate(value);
       }}
     >
-      <PlusIcon
-        aria-hidden="true"
-        className="size-4 shrink-0 text-muted-foreground"
-      />
-      <input
-        aria-label={t("projects.quickAdd.label")}
-        className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-        disabled={mutation.isPending}
-        placeholder={t("projects.quickAdd.placeholder")}
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-      />
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-        {hint}
-      </span>
-      <Kbd aria-hidden="true" className="hidden sm:inline-flex">
-        ↵
-      </Kbd>
-      {/* The page's only "new task" entry besides this line: the full form,
-          for notes, priority or another project. */}
-      <Button
-        aria-label={t("projects.newTask")}
-        className="-me-1.5 size-7 text-muted-foreground hover:text-foreground"
-        size="icon-sm"
-        title={t("projects.newTask")}
-        type="button"
-        variant="ghost"
-        onClick={() => {
-          onExpand({ title: title.trim(), dueAt: due });
-          setTitle("");
-        }}
-      >
-        <Maximize2Icon className="size-3.5" />
-      </Button>
+      <InputGroup className="h-10 bg-tone-card">
+        <InputGroupAddon align="inline-start" className="ps-3">
+          <PlusIcon aria-hidden="true" className="size-4 text-tone-ink-muted" />
+        </InputGroupAddon>
+        <InputGroupInput
+          aria-label={t("projects.quickAdd.label")}
+          className="h-full px-1 text-sm"
+          disabled={mutation.isPending}
+          placeholder={t("projects.quickAdd.placeholder")}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <InputGroupAddon align="inline-end" className="gap-2 pe-1.5">
+          <span className="hidden shrink-0 text-xs font-normal text-tone-ink-muted sm:inline">
+            {hint}
+          </span>
+          <Kbd aria-hidden="true" className="hidden sm:inline-flex">
+            ↵
+          </Kbd>
+          {/* The page's only "new task" entry besides this line: the full form,
+              for notes, priority or another project. */}
+          <InputGroupButton
+            aria-label={t("projects.newTask")}
+            className="size-7 text-tone-ink-muted hover:text-tone-ink"
+            size="icon-sm"
+            title={t("projects.newTask")}
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              onExpand({ title: title.trim(), dueAt: due });
+              setTitle("");
+            }}
+          >
+            <Maximize2Icon className="size-3.5" />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
     </form>
   );
 }

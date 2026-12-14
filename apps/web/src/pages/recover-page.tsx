@@ -77,7 +77,7 @@ export function RecoverPage() {
         }}
       >
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="recover-secret"
         >
           {t("recover.secret")}
@@ -104,7 +104,7 @@ export function RecoverPage() {
         </Button>
         <p className="text-center text-sm">
           <Link
-            className="text-muted-foreground underline-offset-4 hover:underline"
+            className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-ink-muted underline-offset-4 hover:text-tone-ink hover:underline"
             to="/login"
           >
             {t("auth.signIn")}

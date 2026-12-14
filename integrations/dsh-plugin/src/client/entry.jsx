@@ -47,12 +47,12 @@ function adoptStyles() {
     existing.textContent = CSS
     return () => {}
   }
-  const style = document.createElement('style')
-  style.id = STYLE_ID
-  style.textContent = CSS
-  document.head.appendChild(style)
+  const styleEl = document.createElement('style')
+  styleEl.id = STYLE_ID
+  styleEl.textContent = CSS
+  document.head.appendChild(styleEl)
   return () => {
-    if (style.parentNode !== null) style.parentNode.removeChild(style)
+    if (styleEl.parentNode !== null) styleEl.parentNode.removeChild(styleEl)
   }
 }
 

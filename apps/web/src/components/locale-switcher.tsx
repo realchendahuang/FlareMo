@@ -17,7 +17,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
       <DropdownMenuTrigger
         aria-label={t("language.toggle")}
         className={cn(
-          "inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer",
+          "tone-trigger tone-focus inline-flex h-7 cursor-pointer items-center gap-1 rounded-[var(--tone-radius-md)] px-2 text-xs font-medium text-tone-ink-secondary transition-colors hover:bg-tone-hover hover:text-tone-ink",
           className,
         )}
         title={t("language.toggle")}
@@ -33,7 +33,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
             key={next}
             onClick={() => setLocale(next)}
           >
-            <span className={cn(next === locale && "text-foreground")}>
+            <span className={cn(next === locale && "text-tone-ink")}>
               {LOCALE_LABELS[next]}
             </span>
             {next === locale && <CheckIcon className="size-3.5 shrink-0" />}

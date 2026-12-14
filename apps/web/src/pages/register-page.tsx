@@ -121,17 +121,15 @@ export function RegisterPage() {
     return (
       <AuthPageFrame title={t("auth.verifyEmailTitle")}>
         <div className="flex flex-col gap-3">
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-tone-ink-muted">
             {t("auth.verifyEmailSent")}{" "}
-            <span className="font-medium text-foreground">
-              {registeredEmail}
-            </span>
+            <span className="font-medium text-tone-ink">{registeredEmail}</span>
           </p>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-tone-ink-muted">
             {t("auth.verifyEmailHint")}
           </p>
           {resent ? (
-            <p className="text-sm leading-6 text-success-emphasis">
+            <p className="text-sm leading-6 text-[var(--tone-success-ink)]">
               {t("auth.resendVerificationSent")}
             </p>
           ) : (
@@ -149,7 +147,7 @@ export function RegisterPage() {
             </Button>
           )}
           <Link
-            className="text-sm font-medium text-brand-600 underline-offset-4 hover:underline"
+            className="tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-accent-ink underline-offset-4 hover:underline"
             to="/login"
           >
             {t("auth.signIn")}
@@ -167,7 +165,7 @@ export function RegisterPage() {
     return (
       <AuthPageFrame title={t("auth.registerTitle")}>
         <div className="flex flex-col gap-4" role="status">
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-tone-ink-muted">
             {registrationClosed
               ? t("auth.registrationClosed")
               : t("auth.registrationUnavailable")}
@@ -205,7 +203,7 @@ export function RegisterPage() {
         }}
       >
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="register-name"
         >
           {t("auth.displayName")}
@@ -221,7 +219,7 @@ export function RegisterPage() {
           />
         </label>
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="register-email"
         >
           {t("auth.email")}
@@ -239,7 +237,7 @@ export function RegisterPage() {
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label
-            className="flex flex-col gap-1.5 text-sm font-medium"
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="register-password"
           >
             {t("auth.password")}
@@ -255,7 +253,7 @@ export function RegisterPage() {
             />
           </label>
           <label
-            className="flex flex-col gap-1.5 text-sm font-medium"
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="register-password-confirmation"
           >
             {t("auth.confirmPassword")}
@@ -296,7 +294,7 @@ export function RegisterPage() {
         </Button>
         <p className="text-center text-sm">
           <Link
-            className="text-muted-foreground underline-offset-4 hover:underline"
+            className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-ink-muted underline-offset-4 hover:text-tone-ink hover:underline"
             to="/login"
           >
             {t("auth.signIn")}

@@ -315,15 +315,15 @@ function VirtualizedCards({
 
 function MemoCardSkeleton() {
   return (
-    <div className="paper flex flex-col gap-2.5 rounded-xl border border-border/50 bg-card px-4 py-3.5 shadow-xs sm:px-5 sm:py-4">
+    <div className="tone-card paper flex flex-col gap-2.5 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card px-4 py-3.5 shadow-[var(--tone-shadow-xs)] sm:px-5 sm:py-4">
       <div className="flex items-center justify-between">
-        <Skeleton className="h-3.5 w-20 rounded" />
-        <Skeleton className="size-6 rounded-md" />
+        <Skeleton className="h-3.5 w-20 rounded-[var(--tone-radius-sm)]" />
+        <Skeleton className="size-6 rounded-[var(--tone-radius-sm)]" />
       </div>
       <div className="flex flex-col gap-2 py-0.5">
-        <Skeleton className="h-4 w-full rounded" />
-        <Skeleton className="h-4 w-4/5 rounded" />
-        <Skeleton className="h-4 w-2/5 rounded" />
+        <Skeleton className="h-4 w-full rounded-[var(--tone-radius-sm)]" />
+        <Skeleton className="h-4 w-4/5 rounded-[var(--tone-radius-sm)]" />
+        <Skeleton className="h-4 w-2/5 rounded-[var(--tone-radius-sm)]" />
       </div>
     </div>
   );
@@ -424,7 +424,7 @@ export const MemoList = memo(function MemoList({
   if (hasError && memos.length === 0) {
     return (
       <QueryErrorState
-        className="min-h-64 text-muted-foreground motion-safe:animate-rise"
+        className="min-h-64 text-tone-ink-muted motion-safe:animate-rise"
         isRetrying={isRetrying}
         onRetry={onRetry}
       />
@@ -433,7 +433,7 @@ export const MemoList = memo(function MemoList({
 
   if (memos.length === 0) {
     return (
-      <Empty className="min-h-64 text-muted-foreground motion-safe:animate-rise">
+      <Empty className="min-h-64 text-tone-ink-muted motion-safe:animate-rise">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             {onClearFilters ? (

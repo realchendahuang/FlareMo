@@ -24,7 +24,7 @@ export function UploadsPanel() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup>
         <SettingsRow
           icon={ImageIcon}

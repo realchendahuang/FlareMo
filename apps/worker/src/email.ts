@@ -139,8 +139,13 @@ async function deliverEmail(
   }
 }
 
+// Inline email styles keep solid hex fallbacks first (many mail clients strip
+// CSS variables) and layer canonical Tone UI Radix Sand × Pure Ink tokens on top.
+const EMAIL_FONT_STACK =
+  'Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
+
 function actionButtonHtml(url: string, label: string) {
-  return `<p><a href="${url}" style="display:inline-block;background:#f97316;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px">${label}</a></p>`;
+  return `<p style="margin:20px 0"><a class="tone-btn" href="${url}" style="display:inline-block;background:#1a1a17;background:var(--tone-primary,#1a1a17);color:#fdfdfc;color:var(--tone-ink-on-primary,#fdfdfc);text-decoration:none;font-size:14px;font-weight:500;line-height:1.25;padding:10px 18px;border-radius:10px">${label}</a></p>`;
 }
 
 function footerHtml(
@@ -150,8 +155,8 @@ function footerHtml(
   ignoreNote: string,
 ) {
   return [
-    `<p style="color:#888;font-size:12px">${interpolate(copy.pasteLink, { url })}</p>`,
-    `<p style="color:#888;font-size:12px">${interpolate(copy.expiresHours, { hours: expiryHours })} ${ignoreNote}</p>`,
+    `<p style="color:#504f4a;color:var(--tone-ink-muted,#504f4a);font-size:12px;line-height:1.55;margin:16px 0 6px;word-break:break-all">${interpolate(copy.pasteLink, { url })}</p>`,
+    `<p style="color:#504f4a;color:var(--tone-ink-muted,#504f4a);font-size:12px;line-height:1.55;margin:0">${interpolate(copy.expiresHours, { hours: expiryHours })} ${ignoreNote}</p>`,
   ].join("");
 }
 
@@ -168,7 +173,7 @@ function emailHtml(
   const rtl = isRtlEmailLocale(locale);
   const dir = rtl ? "rtl" : "ltr";
   const align = rtl ? ";text-align:right" : "";
-  return `<div lang="${locale}" dir="${dir}" style="font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:0 auto;padding:24px${align}"><h2 style="margin:0 0 12px">${heading}</h2><p style="color:#444;line-height:1.6">${body}</p>${actionHtml}${footer}</div>`;
+  return `<div class="tone-app" lang="${locale}" dir="${dir}" style="background:#f7f7f5;background:var(--tone-bg,#f7f7f5);padding:24px 16px;font-family:${EMAIL_FONT_STACK}${align}"><div class="tone-card" style="max-width:480px;margin:0 auto;padding:28px;background:#ffffff;background:var(--tone-bg-surface,#ffffff);border:1px solid #e6e6e1;border-color:var(--tone-border,#e6e6e1);border-radius:16px;color:#1a1a17;color:var(--tone-ink,#1a1a17)"><h2 style="margin:0 0 12px;font-size:18px;font-weight:600;line-height:1.35;color:#1a1a17;color:var(--tone-ink,#1a1a17)">${heading}</h2><p style="margin:0;font-size:15px;font-weight:400;line-height:1.65;color:#383733;color:var(--tone-ink-secondary,#383733)">${body}</p>${actionHtml}${footer}</div></div>`;
 }
 /**
  * Send the registration verification email.

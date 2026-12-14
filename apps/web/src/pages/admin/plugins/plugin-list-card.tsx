@@ -50,12 +50,14 @@ export function PluginListCard({
       >
         {plugins.map((row) => (
           <div
-            className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/20"
+            className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-tone-hover/60"
             key={row.id}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-medium">{row.name}</p>
+                <p className="truncate text-sm font-medium text-tone-ink">
+                  {row.name}
+                </p>
                 <Badge variant="secondary">
                   {t(
                     row.source === "installed"
@@ -66,16 +68,16 @@ export function PluginListCard({
                   )}
                 </Badge>
               </div>
-              <p className="truncate text-xs text-muted-foreground">
+              <div className="tone-tabular mt-0.5 truncate text-[13px] text-tone-ink-muted">
                 {t("admin.plugins.cardCount", { count: row.cardCount })} · v
                 {row.version}
-              </p>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {row.source === "installed" && (
                 <Button
                   aria-label={t("admin.plugins.uninstall")}
-                  className="text-muted-foreground hover:text-destructive"
+                  className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
                   disabled={busy}
                   size="icon-sm"
                   type="button"

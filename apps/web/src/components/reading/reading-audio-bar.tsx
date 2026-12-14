@@ -25,7 +25,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "glass sticky top-2 z-20 flex flex-col gap-1.5 rounded-xl px-3 py-2.5",
+        "tone-glass-floating sticky top-2 z-[var(--tone-z-sticky)] flex flex-col gap-1.5 rounded-[var(--tone-radius-lg)] border border-tone-border px-3 py-2.5",
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
         </Button>
 
         <span
-          className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums"
+          className="shrink-0 font-sans text-xs text-tone-ink-muted tone-tabular"
           data-testid="reading-time"
         >
           {formatClock(currentTime)} / {formatClock(duration)}
@@ -62,7 +62,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
           {RATES.map((value) => (
             <Toggle
               aria-label={t("reading.rate", { rate: value })}
-              className="h-6 min-w-8 px-1.5 font-mono text-[0.7rem] tabular-nums"
+              className="h-6 min-w-8 px-1.5 font-sans text-xs tone-tabular"
               key={value}
               onPressedChange={() => audio.setRate(value)}
               pressed={rate === value}
@@ -84,7 +84,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
       </div>
 
       {errored && (
-        <p className="text-xs text-destructive">
+        <p className="text-sm text-[var(--tone-danger-ink)]">
           {t("reading.audioUnavailable")}
         </p>
       )}
@@ -95,7 +95,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <a
           aria-label={t("reading.downloadAudio")}
-          className="flex min-w-0 max-w-56 items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="tone-focus flex min-w-0 max-w-56 items-center gap-1.5 rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2 py-0.5 text-xs text-tone-ink-muted transition-colors hover:bg-tone-hover hover:text-tone-ink"
           href={track.downloadUrl}
           title={`${track.filename} · ${formatBytes(track.sizeBytes)}`}
         >
@@ -104,19 +104,21 @@ export function ReadingAudioBar({ className }: { className?: string }) {
         </a>
         {audio.tracks.length > 1 &&
           audio.tracks.map((item) => (
-            <button
+            <Button
               className={cn(
-                "max-w-56 truncate rounded-md px-2 py-0.5 text-xs transition-colors",
+                "h-auto max-w-56 truncate rounded-[var(--tone-radius-sm)] px-2 py-0.5 text-xs font-normal",
                 item.id === track.id
-                  ? "bg-brand-50 text-brand-700 dark:bg-brand-400/12 dark:text-brand-200"
-                  : "bg-muted text-muted-foreground hover:text-foreground",
+                  ? "bg-tone-accent-soft text-tone-accent-ink hover:bg-tone-accent-soft"
+                  : "bg-tone-subtle text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink",
               )}
               key={item.id}
               onClick={() => audio.selectTrack(item.id)}
+              size="xs"
               type="button"
+              variant="ghost"
             >
               {item.filename}
-            </button>
+            </Button>
           ))}
       </div>
     </div>

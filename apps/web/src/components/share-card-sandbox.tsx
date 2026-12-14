@@ -342,7 +342,7 @@ export const ShareCardSandboxHost = forwardRef<ShareCardSandboxHandle, Props>(
 
     return (
       <iframe
-        className="block border-0"
+        className="block rounded-[var(--tone-radius-md)] border-0 bg-tone-surface"
         ref={iframeRef}
         sandbox="allow-scripts"
         srcDoc={srcdoc}

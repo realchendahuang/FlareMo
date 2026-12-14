@@ -27,9 +27,9 @@ export function SendButton({
     <Button
       aria-label={t("composer.send")}
       className={cn(
-        "group/send size-8 rounded-full disabled:opacity-100",
+        "group/send size-8 rounded-[var(--tone-radius-pill)] disabled:opacity-100",
         !canSubmit &&
-          "disabled:bg-none disabled:bg-muted disabled:text-muted-foreground/60 disabled:shadow-none",
+          "disabled:bg-none disabled:bg-tone-subtle disabled:text-tone-ink-faint disabled:shadow-none",
         className,
       )}
       disabled={isPending || disabled || !canSubmit}

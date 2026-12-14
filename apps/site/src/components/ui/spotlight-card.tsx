@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export function SpotlightCard({
   children,
   className,
-  spotlightColor = "rgba(249, 115, 22, 0.12)",
+  spotlightColor = "var(--tone-bg-hover)",
 }: {
   children: ReactNode;
   className?: string;
@@ -28,14 +28,14 @@ export function SpotlightCard({
       onMouseEnter={() => setOpacity(1)}
       onMouseLeave={() => setOpacity(0)}
       className={cn(
-        "relative overflow-hidden panel-card card-lift transition-colors duration-300",
+        "tone-card card-lift relative overflow-hidden transition-[box-shadow,border-color] duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)]",
         className,
       )}
     >
-      {/* 光标跟随聚光灯 */}
+      {/* 光标跟随微光 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-px transition-opacity duration-300 z-0"
+        className="pointer-events-none absolute -inset-px z-0 transition-opacity duration-[var(--tone-dur-surface)]"
         style={{
           opacity,
           background: `radial-gradient(460px circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 80%)`,

@@ -1,19 +1,20 @@
 import { animate } from "motion";
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
-/* ============ 动效 token：全站平滑入场与物理弹跳 ============ */
+/* ============ 动效 token：对齐 Tone UI --tone-ease-out 与时长预算 ============ */
 
-/** 张扬档入场缓动（ease-out-quint 系） */
+/** Tone UI 标准减速缓动（cubic-bezier(0.23, 1, 0.32, 1)） */
 export const easeOutQuint: [number, number, number, number] = [
-  0.22, 1, 0.36, 1,
+  0.23, 1, 0.32, 1,
 ];
 
-/** 带轻微过冲的 spring（横幅、弹入用） */
+/** 轻量阻尼回弹 */
 export const springPop = {
   type: "spring" as const,
-  stiffness: 260,
-  damping: 18,
+  stiffness: 320,
+  damping: 26,
 };
 
 /* ============ SSR 安全入场：hydration 不改变首帧可见状态 ============ */
@@ -75,7 +76,7 @@ export function Reveal({
       initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={entranceViewport}
-      transition={{ duration: 0.5, ease: easeOutQuint, delay }}
+      transition={{ duration: 0.22, ease: easeOutQuint, delay }}
     >
       {children}
     </motion.div>
@@ -87,7 +88,7 @@ export function Reveal({
 export function RevealGroup({
   children,
   className,
-  stagger = 0.08,
+  stagger = 0.05,
 }: {
   children: ReactNode;
   className?: string;
@@ -105,7 +106,7 @@ export function RevealGroup({
       variants={{
         hidden: {},
         visible: {
-          transition: { staggerChildren: stagger, delayChildren: 0.05 },
+          transition: { staggerChildren: stagger, delayChildren: 0.03 },
         },
       }}
     >
@@ -117,7 +118,7 @@ export function RevealGroup({
 export function RevealItem({
   children,
   className,
-  y = 20,
+  y = 14,
 }: {
   children: ReactNode;
   className?: string;
@@ -132,7 +133,7 @@ export function RevealItem({
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.4, ease: easeOutQuint },
+          transition: { duration: 0.22, ease: easeOutQuint },
         },
       }}
     >
@@ -141,7 +142,7 @@ export function RevealItem({
   );
 }
 
-/** 惊喜元素弹入：spring 过冲（横幅、提示等） */
+/** 轻量入场弹性 */
 export function PopIn({
   children,
   className,
@@ -164,7 +165,7 @@ export function PopIn({
   );
 }
 
-/* ============ AnimatedNumber：数字滚动（SSR 渲染最终值，挂载后 0 → 目标） ============ */
+/* ============ AnimatedNumber：数字滚动（遵循 font-sans tone-tabular） ============ */
 
 function formatNumber(n: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(n);
@@ -199,16 +200,19 @@ export function AnimatedNumber({
       return;
     }
     const controls = animate(0, value, {
-      duration: 1.2,
-      delay: 0.15,
-      ease: [0.16, 1, 0.3, 1], // easeOutExpo
+      duration: 0.65,
+      delay: 0.1,
+      ease: [0.23, 1, 0.32, 1],
       onUpdate: (v) => setDisplay(Math.round(v)),
     });
     return () => controls.stop();
   }, [value, reduced]);
 
   return (
-    <span className={className} aria-live="polite">
+    <span
+      className={cn("font-sans tone-tabular", className)}
+      aria-live="polite"
+    >
       {prefix}
       {formatNumber(display, locale)}
       {suffix}

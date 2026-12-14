@@ -236,11 +236,11 @@ export function ComposerFocusCanvas({
       <DialogPortal>
         <DialogPrimitive.Backdrop
           data-slot="composer-canvas-backdrop"
-          className="fixed inset-0 isolate z-50 bg-background/80 duration-200 ease-signal supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
+          className="fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-bg/80 duration-200 ease-signal supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
         />
         <DialogPrimitive.Popup
           data-slot="composer-canvas-popup"
-          className="fixed inset-0 isolate z-50 flex flex-col bg-background text-foreground outline-none will-change-transform will-change-opacity duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:fill-mode-forwards"
+          className="tone-focus fixed inset-0 isolate z-[var(--tone-z-modal)] flex flex-col bg-tone-bg text-tone-ink will-change-transform will-change-opacity duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:fill-mode-forwards"
         >
           <form
             className="flex h-full flex-col"
@@ -280,7 +280,7 @@ export function ComposerFocusCanvas({
             {/* Main Canvas Area */}
             {/* biome-ignore lint/a11y/noStaticElementInteractions: Focus editor when clicking blank paper area */}
             <div
-              className="relative mx-auto flex w-full max-w-2xl flex-1 cursor-text flex-col min-h-0 overflow-y-auto px-5 pt-8 pb-5 sm:px-8 sm:pt-14"
+              className="tone-scrollbar relative mx-auto flex w-full max-w-2xl flex-1 cursor-text flex-col min-h-0 overflow-y-auto px-5 pt-8 pb-5 sm:px-8 sm:pt-14"
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
                   event.preventDefault();
@@ -301,7 +301,9 @@ export function ComposerFocusCanvas({
                 }}
               >
                 <Suspense
-                  fallback={<div className="flex-1 rounded-lg bg-muted/20" />}
+                  fallback={
+                    <div className="flex-1 rounded-[var(--tone-radius-md)] bg-tone-subtle" />
+                  }
                 >
                   <RichComposerEditor
                     ariaLabel={t("composer.ariaLabel")}
@@ -321,7 +323,7 @@ export function ComposerFocusCanvas({
                     onTransaction={handleTransaction}
                     placeholder={t("composer.placeholder")}
                     autoFocus={true}
-                    contentClassName="article-editor-content flex-1 outline-none text-base leading-[1.85] py-0"
+                    contentClassName="article-editor-content tone-input-focus flex-1 text-base leading-[1.85] py-0"
                   />
                 </Suspense>
                 {voiceActive && (
@@ -367,7 +369,7 @@ export function ComposerFocusCanvas({
 
             {/* Bottom bar: the tools and the send control sit on the text
                 column's edges, so the eye never leaves the measure. */}
-            <div className="shrink-0 border-t border-border/50 bg-card/60 pb-[env(safe-area-inset-bottom,0px)]">
+            <div className="shrink-0 border-t border-tone-border bg-tone-surface pb-[env(safe-area-inset-bottom,0px)]">
               <div className="mx-auto flex min-h-12 w-full max-w-2xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
                 <ComposerCanvasToolbar
                   activeFormats={activeFormats}

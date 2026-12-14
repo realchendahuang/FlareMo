@@ -44,7 +44,7 @@ export function ContentTab({
     <TabsContent className="flex flex-col gap-5 pt-4" value="content">
       {parentName && (
         <Link
-          className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          className="tone-focus inline-flex w-fit items-center gap-1.5 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted hover:text-tone-ink"
           params={{ memoId: stripResourceName(parentName, "memos") }}
           to="/memo/$memoId"
         >
@@ -78,17 +78,21 @@ export function ContentTab({
         />
       )}
       {relatedPending && (
-        <section className="flex flex-col gap-2 border-t border-border/60 pt-4">
-          <h2 className="text-sm font-medium">{t("detail.related")}</h2>
+        <section className="flex flex-col gap-2 border-t border-tone-border pt-4">
+          <h2 className="text-sm font-medium text-tone-ink">
+            {t("detail.related")}
+          </h2>
           <Skeleton className="h-16 w-full" />
         </section>
       )}
       {related.length > 0 && (
-        <section className="flex flex-col gap-2 border-t border-border/60 pt-4">
-          <h2 className="text-sm font-medium">{t("detail.related")}</h2>
+        <section className="flex flex-col gap-2 border-t border-tone-border pt-4">
+          <h2 className="text-sm font-medium text-tone-ink">
+            {t("detail.related")}
+          </h2>
           {related.map((memo) => (
             <Link
-              className="rounded-lg border p-3 text-sm transition-colors hover:bg-muted"
+              className="tone-focus rounded-[var(--tone-radius-md)] bg-tone-subtle p-3 text-sm text-tone-ink transition-colors hover:bg-tone-hover"
               key={memo.name}
               params={{ memoId: memo.id }}
               to="/memo/$memoId"
@@ -96,7 +100,7 @@ export function ContentTab({
               <div className="line-clamp-2">
                 {memoExcerpt(memo.content) || memo.content}
               </div>
-              <div className="mt-1 text-xs text-muted-foreground">
+              <div className="mt-1 text-xs text-tone-ink-muted">
                 {[
                   memo.via_relation ? t("detail.relatedViaRelation") : null,
                   memo.shared_tags.length > 0

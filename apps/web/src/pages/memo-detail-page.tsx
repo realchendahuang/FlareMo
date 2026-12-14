@@ -48,7 +48,7 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
         <WorkspacePageHeader
           actions={
             <Button
-              className="h-8 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+              className="h-8 gap-1.5 px-2.5 text-xs text-tone-ink-muted hover:text-tone-ink"
               render={
                 <Link
                   search={{
@@ -110,7 +110,7 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
         )}
         {contextQuery.isError && (
           <QueryErrorState
-            className="min-h-72 border text-muted-foreground"
+            className="min-h-72 border border-tone-border text-tone-ink-muted"
             isRetrying={contextQuery.isFetching}
             onRetry={() => void contextQuery.refetch()}
           />
@@ -237,7 +237,7 @@ function MemoDetail({
     <Card className="overflow-clip">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-sm font-normal text-muted-foreground">
+          <CardTitle className="text-sm font-normal text-tone-ink-muted">
             {formatMemoTime(context.memo.display_time, locale)}
             {context.memo.creator_name ? ` · ${context.memo.creator_name}` : ""}
           </CardTitle>
@@ -251,7 +251,7 @@ function MemoDetail({
             {/* Private is the default, so only shared notes say so — the
                 same rule as the timeline card. */}
             {context.memo.visibility !== "private" && (
-              <Badge className="text-muted-foreground" variant="outline">
+              <Badge className="text-tone-ink-muted" variant="outline">
                 {t(`visibility.${context.memo.visibility}`)}
               </Badge>
             )}
@@ -260,7 +260,7 @@ function MemoDetail({
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="content">
-          <TabsList className="no-scrollbar max-w-full overflow-x-auto">
+          <TabsList className="tone-no-scrollbar max-w-full overflow-x-auto">
             <TabsTrigger value="content">{t("detail.content")}</TabsTrigger>
             <TabsTrigger value="relations">
               {t("detail.relations")}

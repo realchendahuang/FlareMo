@@ -72,7 +72,7 @@ export function TransferPanel({
   });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       {/* The section is "import & export": both directions start here, the
           import used to live only in the sidebar's user menu. */}
       <SettingsSectionGroup>
@@ -112,7 +112,7 @@ export function TransferPanel({
           </div>
         ) : dataTasksQuery.isError ? (
           <QueryErrorState
-            className="min-h-40 py-6 text-muted-foreground"
+            className="min-h-40 py-6 text-tone-ink-muted"
             isRetrying={dataTasksQuery.isFetching}
             onRetry={() => void dataTasksQuery.refetch()}
           />
@@ -126,15 +126,15 @@ export function TransferPanel({
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="flex flex-col divide-y divide-border/40">
+          <div className="flex flex-col divide-y divide-tone-border-subtle">
             {dataTasksQuery.data?.tasks.map((task) => (
               <div
                 key={task.id}
-                className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-accent/20"
+                className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-tone-hover/60"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="font-medium text-sm">
+                    <p className="text-sm font-medium text-tone-ink">
                       {task.kind === "export"
                         ? t("transfer.export")
                         : t("transfer.import")}
@@ -151,25 +151,25 @@ export function TransferPanel({
                       {t(`transfer.status.${task.status}`)}
                     </Badge>
                   </div>
-                  <p className="truncate text-xs text-muted-foreground mt-0.5">
+                  <div className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
                     {task.phase}
-                  </p>
+                  </div>
                   {task.status === "failed" && task.error_message && (
-                    <p className="mt-1 line-clamp-2 text-xs text-destructive">
+                    <div className="mt-1 line-clamp-2 text-[13px] text-[var(--tone-danger-ink)]">
                       {task.error_message}
-                    </p>
+                    </div>
                   )}
                   {task.progress_total > 0 && (
                     <div className="mt-2 flex items-center gap-2">
-                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-tone-subtle">
                         <div
-                          className="h-full rounded-full bg-primary transition-[width]"
+                          className="h-full rounded-full bg-tone-accent transition-[width]"
                           style={{
                             width: `${Math.min(100, Math.round((task.progress_done / task.progress_total) * 100))}%`,
                           }}
                         />
                       </div>
-                      <span className="text-xs tabular-nums text-muted-foreground">
+                      <span className="tone-tabular text-[13px] text-tone-ink-muted">
                         {task.progress_done}/{task.progress_total}
                       </span>
                     </div>
@@ -181,7 +181,6 @@ export function TransferPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs"
                       onClick={() =>
                         void downloadExportJson(task.id)
                           .then((blob) => {
@@ -213,7 +212,6 @@ export function TransferPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs"
                       disabled={retryExportIsPending}
                       onClick={onRetryExport}
                     >
@@ -228,7 +226,6 @@ export function TransferPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs"
                       disabled={retryImportMutation.isPending}
                       onClick={() => retryImportMutation.mutate(task.id)}
                     >

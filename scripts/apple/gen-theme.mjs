@@ -2,7 +2,7 @@
 /**
  * 设计 token 生成器：apps/web/src/index.css → FlareMoDesign/Generated/Theme.swift
  *
- * 为什么生成而不是手抄：颜色只有一处事实源（Web 的 Ember token），手抄必然漂。
+ * 为什么生成而不是手抄：颜色只有一处事实源（Web 的 Tone UI / Radix Sand token），手抄必然漂。
  * oklch 是 CSS Color 4 的写法，Apple 平台没有对应类型，所以在这里做
  * oklch → oklab → linear sRGB → sRGB gamma 的转换，输出 0–255 整数分量。
  *
@@ -315,7 +315,7 @@ const COLOR_GROUPS = [
   },
   {
     title: "表面与文字",
-    note: "暖中性承担约 90% 的面积。暗色不用阴影表达层级，靠表面明度阶梯（0.158 / 0.207 / 0.232）。",
+    note: "Tone UI (TN-BRAND-111) Radix Sand 暖中性承担约 90% 的面积。暗色靠单调表面明度阶梯 + 1px 顶部高光区分层级。",
     tokens: [
       "--background",
       "--foreground",
@@ -373,7 +373,7 @@ const colorGroups = COLOR_GROUPS.map((group) => {
 }).join("\n\n");
 
 /** 所有颜色 token 收在一个 enum 里：Swift 不允许同模块内重名类型。 */
-const colorSection = `/// Ember 配色的全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。\npublic enum FMColor {\n${colorGroups}\n}`;
+const colorSection = `/// Tone UI (TN-BRAND-111 · Radix Sand × Pure Ink) 全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。\npublic enum FMColor {\n${colorGroups}\n}`;
 
 /** 每个颜色再给一个 ShapeStyle 静态量，调用处可写 backgroundColor(.fmBackground)。 */
 const shapeStyleSection = `extension ShapeStyle where Self == Color {\n${COLOR_GROUPS.flatMap(
@@ -463,7 +463,7 @@ const glassSaturate = parseFloat(light.get("--glass-saturate"));
 const swift = `// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/index.css 生成，请勿手改。
 // 重新生成：node scripts/apple/gen-theme.mjs（或 pnpm apple:theme）
 //
-// 为什么原生端不手写色值：Web 的 Ember token 是唯一事实源，手抄必然漂。
+// 为什么原生端不手写色值：Web 的 Tone UI token 是唯一事实源，手抄必然漂。
 // 生成器做三件事：展开 var() → 合并 :root/.dark → oklch 转 sRGB。
 
 import Foundation
@@ -729,7 +729,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Ember 配色的全部颜色 token，亮/暗各一份。 */
+/** Tone UI (TN-BRAND-111 · Radix Sand × Pure Ink) 全部颜色 token，亮/暗各一份。 */
 @Immutable
 data class FlareMoColors(
 ${KT_COLOR_FIELDS}

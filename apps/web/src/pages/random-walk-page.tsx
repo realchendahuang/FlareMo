@@ -168,12 +168,10 @@ export function RandomWalkPage() {
     >
       <div className="flex flex-col gap-4 py-2">
         <div className="flex flex-col gap-1 px-1">
-          <h2 className="font-heading text-xl font-semibold tracking-tight">
+          <h2 className="font-heading text-xl font-semibold tracking-tight text-tone-ink">
             {t("nav.randomWalk")}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            {t("review.walkIntro")}
-          </p>
+          <p className="text-sm text-tone-ink-muted">{t("review.walkIntro")}</p>
         </div>
         {finished ? (
           <WalkPostcard
@@ -189,13 +187,13 @@ export function RandomWalkPage() {
             )}
             {loadError && (
               <QueryErrorState
-                className="min-h-72 border text-muted-foreground"
+                className="min-h-72 border border-tone-border text-tone-ink-muted"
                 isRetrying={pending}
                 onRetry={() => void (steps.length > 0 ? walk() : start())}
               />
             )}
             {!pending && !loadError && steps.length === 0 && (
-              <Empty className="min-h-72 border border-border/60 bg-card/50 motion-safe:animate-rise">
+              <Empty className="min-h-72 border border-tone-border bg-tone-card motion-safe:animate-rise">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <FootprintsIcon className="size-5" />
@@ -244,13 +242,13 @@ export function RandomWalkPage() {
                   {steps.length > 2 && (
                     <div
                       aria-hidden="true"
-                      className="paper pointer-events-none absolute inset-x-4 top-2.5 bottom-0 rounded-xl border border-border/50 bg-card/70 shadow-2xs"
+                      className="pointer-events-none absolute inset-x-4 top-2.5 bottom-0 rounded-[var(--tone-radius-lg)] border border-tone-border-subtle bg-tone-subtle shadow-[var(--tone-shadow-xs)]"
                     />
                   )}
                   {steps.length > 1 && (
                     <div
                       aria-hidden="true"
-                      className="paper pointer-events-none absolute inset-x-2 top-1.5 bottom-1 rounded-xl border border-border/60 bg-card/90 shadow-2xs"
+                      className="pointer-events-none absolute inset-x-2 top-1.5 bottom-1 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card/90 shadow-[var(--tone-shadow-xs)]"
                     />
                   )}
                   <div
@@ -276,7 +274,7 @@ export function RandomWalkPage() {
                     />
                     {t("review.walkBack")}
                   </Button>
-                  <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+                  <span className="hidden items-center gap-1.5 text-xs text-tone-ink-muted sm:inline-flex">
                     <span aria-hidden="true" className="inline-flex gap-1">
                       <Kbd>←</Kbd>
                       <Kbd>→</Kbd>
@@ -314,8 +312,8 @@ export function RandomWalkPage() {
                   </Button>
                 </div>
                 {exhausted && (
-                  <div className="paper rounded-xl border border-dashed border-border/70 bg-card/50 px-4 py-3 text-sm text-muted-foreground motion-safe:animate-rise">
-                    <p className="font-medium text-foreground">
+                  <div className="rounded-[var(--tone-radius-lg)] border border-dashed border-tone-border bg-tone-subtle px-4 py-3 text-sm text-tone-ink-muted motion-safe:animate-rise">
+                    <p className="font-medium text-tone-ink">
                       {t("review.walkExhausted")}
                     </p>
                     <p className="mt-1">{t("review.walkExhaustedHint")}</p>
@@ -337,28 +335,27 @@ export function RandomWalkPage() {
                     })}
                     className="flex flex-col gap-2"
                   >
-                    <p className="px-1 text-xs text-muted-foreground tabular-nums">
+                    <p className="tone-tabular px-1 text-sm text-tone-ink-muted">
                       {t("review.walkHistory", { count: steps.length })}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {steps.map((item, index) => (
-                        <button
+                        <Button
                           aria-current={index === cursor ? "step" : undefined}
                           className={cn(
-                            // A selector, like FilterPill: card face and
-                            // hairline at rest, solid ink when current.
-                            "flex h-8 w-8 items-center justify-center rounded-lg border text-xs tabular-nums outline-none motion-safe:transition-colors motion-safe:duration-150 focus-visible:ring-3 focus-visible:ring-ring/25",
-                            index === cursor
-                              ? "border-foreground bg-foreground text-background"
-                              : "bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+                            "tone-tabular text-xs",
+                            index !== cursor &&
+                              "border-tone-border text-tone-ink-muted hover:text-tone-ink",
                           )}
                           key={item.memo.name}
+                          size="icon"
                           title={formatMemoTime(item.memo.create_time, locale)}
                           type="button"
+                          variant={index === cursor ? "default" : "outline"}
                           onClick={() => setCursor(index)}
                         >
                           {index + 1}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </nav>
@@ -389,22 +386,22 @@ function WalkPostcard({
   const end = summary.latest ? spanPoint(summary.latest, t) : null;
 
   return (
-    <Card className="paper motion-safe:animate-rise">
+    <Card className="motion-safe:animate-rise">
       <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
         <EmptyMedia className="mb-0" variant="icon">
           <FootprintsIcon />
         </EmptyMedia>
-        <p className="text-xs font-medium text-muted-foreground">
+        <p className="text-sm font-medium text-tone-ink-muted">
           {t("review.postcardTitle")}
         </p>
-        <p className="font-heading text-2xl font-semibold tabular-nums">
+        <p className="tone-tabular font-heading text-2xl font-semibold text-tone-ink">
           {t("review.postcardStats", {
             count: summary.count,
             characters: summary.characters,
           })}
         </p>
         {start && end && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-tone-ink-muted">
             {start === end ? start : t("review.timeSpan", { start, end })}
           </p>
         )}

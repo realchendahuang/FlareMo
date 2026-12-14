@@ -94,7 +94,7 @@ export function HistoryTab({
   return (
     <TabsContent className="flex flex-col gap-2.5 pt-4" value="history">
       {context.revisions.length === 0 && (
-        <Empty className="min-h-40 border border-dashed border-border/70 py-8">
+        <Empty className="min-h-40 rounded-[var(--tone-radius-lg)] bg-tone-subtle py-8">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <HistoryIcon />
@@ -159,14 +159,14 @@ function RevisionItem({
   }, [currentContent, expanded, revision.content]);
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-card/60 p-3">
+    <div className="flex flex-col gap-2.5 rounded-[var(--tone-radius-lg)] bg-tone-subtle p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-muted-foreground tabular-nums">
+          <div className="text-xs text-tone-ink-muted tone-tabular">
             {formatMemoTime(revision.create_time, locale)}
           </div>
           {!expanded && (
-            <p className="mt-1 line-clamp-2 text-sm text-foreground/90">
+            <p className="mt-1 line-clamp-2 text-sm text-tone-ink">
               {revision.content}
             </p>
           )}
@@ -200,9 +200,9 @@ function RevisionItem({
       </div>
 
       {expanded && (
-        <div className="overflow-x-auto rounded-lg border border-border/60 bg-muted/30 p-2.5 text-xs leading-relaxed">
+        <div className="tone-scrollbar overflow-x-auto rounded-[var(--tone-radius-md)] bg-tone-surface p-2.5 text-xs leading-relaxed">
           {diff.length === 0 ? (
-            <p className="text-muted-foreground">
+            <p className="text-sm text-tone-ink-muted">
               {t("detail.revisionIdentical")}
             </p>
           ) : (
@@ -210,19 +210,16 @@ function RevisionItem({
               {diff.map((line) => (
                 <div
                   className={cn(
-                    "flex gap-2 rounded-sm px-1.5 py-0.5 whitespace-pre-wrap break-words",
+                    "flex gap-2 rounded-[var(--tone-radius-sm)] px-1.5 py-0.5 whitespace-pre-wrap break-words",
                     line.kind === "removed" &&
-                      "bg-destructive/10 text-destructive",
+                      "bg-tone-danger-soft text-[var(--tone-danger-ink)]",
                     line.kind === "added" &&
-                      "bg-success/12 text-success-emphasis",
-                    line.kind === "same" && "text-muted-foreground",
+                      "bg-tone-success-soft text-[var(--tone-success-ink)]",
+                    line.kind === "same" && "text-tone-ink-muted",
                   )}
                   key={line.id}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="w-3 shrink-0 select-none opacity-70"
-                  >
+                  <span aria-hidden="true" className="w-3 shrink-0 select-none">
                     {line.kind === "removed"
                       ? "−"
                       : line.kind === "added"

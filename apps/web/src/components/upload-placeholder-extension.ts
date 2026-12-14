@@ -36,7 +36,8 @@ export const UploadPlaceholder = Extension.create({
               | undefined = tr.getMeta(uploadPlaceholderKey);
             if (meta?.action === "add" && meta.pos !== undefined) {
               const chip = document.createElement("span");
-              chip.className = "composer-upload-chip";
+              chip.className =
+                "composer-upload-chip rounded-[var(--tone-radius-sm)] bg-tone-subtle text-tone-ink-muted";
               chip.dataset.uploadId = meta.id;
               chip.textContent = meta.name ?? "";
               decorations = decorations.add(tr.doc, [

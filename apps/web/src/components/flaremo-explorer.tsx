@@ -90,7 +90,7 @@ function ExplorerLoadError({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
   return (
     <div
-      className="flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/6 px-2.5 py-2 text-xs text-destructive"
+      className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-danger/25 bg-tone-danger-soft px-2.5 py-2 text-xs text-[var(--tone-danger-ink)]"
       role="alert"
     >
       <CircleAlertIcon className="size-3.5 shrink-0" />
@@ -98,7 +98,7 @@ function ExplorerLoadError({ onRetry }: { onRetry: () => void }) {
         {t("explorer.loadFailed")}
       </span>
       <Button
-        className="h-6 px-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+        className="h-6 px-1.5 text-xs text-[var(--tone-danger-ink)] hover:bg-tone-danger/15 hover:text-[var(--tone-danger-ink)]"
         onClick={onRetry}
         size="xs"
         type="button"
@@ -160,8 +160,10 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
           gutters so scrolled content passes behind the row. */}
       <header
         className={cn(
-          "sticky top-0 z-10 -mx-3 mb-1 box-content flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/90 px-4 backdrop-blur-md motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200",
-          headerScrolled ? "border-border shadow-xs" : "border-transparent",
+          "sticky top-0 z-[var(--tone-z-sticky)] -mx-3 mb-1 box-content flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-tone-bg px-4 motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200",
+          headerScrolled
+            ? "border-tone-border shadow-[var(--tone-shadow-xs)]"
+            : "border-transparent",
         )}
       >
         {header}
@@ -172,7 +174,7 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
         {statsError ? (
           <ExplorerLoadError onRetry={onRetryStats} />
         ) : (
-          <div className="paper grid grid-cols-3 divide-x divide-border/60 rounded-xl border border-border/60 bg-card py-2.5 shadow-xs">
+          <div className="tone-surface grid grid-cols-3 divide-x divide-tone-border rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card py-2.5 shadow-[var(--tone-shadow-xs)]">
             <StatCell
               label={t("explorer.records")}
               value={stats.counts.total}
@@ -245,28 +247,29 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
       </nav>
 
       <section className="mt-4 flex flex-col gap-0.5">
-        <h3 className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
+        <h3 className="px-2.5 pb-1 text-xs font-medium text-tone-ink-muted">
           {t("explorer.tags")}
         </h3>
         {/* With no tags at all, "untagged" would just repeat "all memos". */}
         {(hierarchyPending || hierarchy.length > 0 || untagged) && (
-          <button
+          <Button
             aria-pressed={untagged}
             className={cn(
-              "flex h-7 items-center gap-2.5 rounded-md ps-2.5 pe-1 text-[13px] text-start outline-none motion-safe:transition-colors motion-safe:duration-150 focus-visible:ring-3 focus-visible:ring-ring/25",
+              "h-7 w-full justify-start gap-2.5 rounded-[var(--tone-radius-sm)] border-0 ps-2.5 pe-1 text-[13px] font-normal",
               untagged
-                ? "bg-card font-medium text-foreground shadow-xs ring-1 ring-border/70 dark:bg-muted [&>svg]:text-primary"
-                : "text-foreground/70 hover:bg-muted/70 hover:text-foreground",
+                ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border hover:bg-tone-surface [&>svg]:text-tone-accent-ink"
+                : "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
             )}
             type="button"
+            variant="ghost"
             onClick={() => {
               onUntaggedChange(!untagged);
               onNavigate?.();
             }}
           >
-            <HashIcon className="size-4 shrink-0 text-muted-foreground/70" />
+            <HashIcon className="size-4 shrink-0 text-tone-ink-faint" />
             <span className="truncate">{t("explorer.untagged")}</span>
-          </button>
+          </Button>
         )}
         {tagsError ? (
           <ExplorerLoadError onRetry={onRetryTags} />
@@ -288,7 +291,7 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
             onNavigate={onNavigate}
           />
         ) : (
-          <div className="px-2.5 text-xs/relaxed text-muted-foreground">
+          <div className="px-2.5 text-xs/relaxed text-tone-ink-muted">
             {t("explorer.noTags")}
           </div>
         )}
@@ -409,32 +412,34 @@ function TagTree({
       <div className="flex flex-col" key={name}>
         <div
           className={cn(
-            "group relative flex h-7 items-center gap-1 rounded-md pe-1 text-[13px] motion-safe:transition-colors motion-safe:duration-150",
+            "group relative flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] pe-1 text-[13px] motion-safe:transition-colors motion-safe:duration-150",
             isActive
-              ? "bg-card font-medium text-foreground shadow-xs ring-1 ring-border/70 dark:bg-muted"
-              : "text-foreground/70 hover:bg-muted/70 hover:text-foreground",
+              ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border"
+              : "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
           )}
           style={{ paddingInlineStart: `${0.625 + depth * 0.875}rem` }}
         >
           <button
             aria-pressed={isActive}
-            className="flex min-w-0 flex-1 items-center gap-2.5 text-start outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/25"
+            className="tone-focus flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--tone-radius-sm)] text-start after:absolute after:inset-0 after:rounded-[var(--tone-radius-sm)]"
             type="button"
             onClick={() => {
               onTagChange(isActive ? undefined : name);
               onNavigate?.();
             }}
           >
-            <HashIcon className="size-4 shrink-0 text-muted-foreground/70" />
+            <HashIcon className="size-4 shrink-0 text-tone-ink-faint" />
             <span className="truncate">{label}</span>
           </button>
           {hasChildren && (
-            <button
+            <Button
               aria-label={
                 isCollapsed ? t("explorer.expand") : t("explorer.collapse")
               }
-              className="relative z-10 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="relative z-10 size-5 shrink-0 text-tone-ink-faint hover:text-tone-ink"
+              size="icon-xs"
               type="button"
+              variant="ghost"
               onClick={() => toggle(name)}
             >
               <ChevronRightIcon
@@ -443,12 +448,12 @@ function TagTree({
                   !isCollapsed && "rotate-90",
                 )}
               />
-            </button>
+            </Button>
           )}
           {/* Count and menu share the trailing slot, like project rows on the
               to-do page: the menu takes over on hover and stays on touch. */}
           {node.count > 0 && (
-            <span className="min-w-5 shrink-0 text-end text-xs tabular-nums text-muted-foreground group-focus-within:invisible group-hover:invisible [@media(pointer:coarse)]:invisible">
+            <span className="tone-tabular min-w-5 shrink-0 text-end text-xs text-tone-ink-muted group-focus-within:invisible group-hover:invisible [@media(pointer:coarse)]:invisible">
               {node.count}
             </span>
           )}
@@ -457,7 +462,7 @@ function TagTree({
               render={
                 <Button
                   aria-label={t("common.more")}
-                  className="absolute end-1 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground opacity-0 hover:text-foreground focus:opacity-100 group-hover:opacity-100 data-[popup-open]:opacity-100 [@media(pointer:coarse)]:opacity-100"
+                  className="absolute end-1 top-1/2 z-10 size-5 -translate-y-1/2 text-tone-ink-muted opacity-0 hover:text-tone-ink focus:opacity-100 group-hover:opacity-100 data-[popup-open]:opacity-100 [@media(pointer:coarse)]:opacity-100"
                   size="icon-xs"
                   type="button"
                   variant="ghost"
@@ -583,10 +588,10 @@ function TagRenameInput({
 function StatCell({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex min-w-0 flex-col items-center justify-center px-1 text-center">
-      <div className="text-lg leading-none font-semibold tabular-nums tracking-tight text-foreground">
+      <div className="tone-tabular text-lg leading-none font-semibold tracking-tight text-tone-ink">
         {value}
       </div>
-      <div className="mt-1.5 max-w-full truncate text-xs text-muted-foreground">
+      <div className="mt-1.5 max-w-full truncate text-xs text-tone-ink-muted">
         {label}
       </div>
     </div>

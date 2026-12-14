@@ -29,7 +29,7 @@ export function NewPasswordFields({
   return (
     <>
       <label
-        className="flex flex-col gap-1.5 text-sm font-medium"
+        className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
         htmlFor={newPasswordId}
       >
         {t("auth.newPassword")}
@@ -44,7 +44,7 @@ export function NewPasswordFields({
         />
       </label>
       <label
-        className="flex flex-col gap-1.5 text-sm font-medium"
+        className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
         htmlFor={confirmationId}
       >
         {t("auth.confirmPassword")}

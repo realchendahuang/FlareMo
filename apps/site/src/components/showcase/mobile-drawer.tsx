@@ -16,7 +16,7 @@ type MobileDrawerProps = {
   onClose: () => void;
 };
 
-/** 移动端侧边抽屉：遮罩 + 从左侧滑入的导航面板 */
+/** 移动端侧边抽屉：遮罩 + 从起始侧滑入的导航面板 */
 export function MobileDrawer({
   open,
   showcase,
@@ -36,30 +36,30 @@ export function MobileDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="absolute inset-0 z-40 bg-black/60 backdrop-blur-xs cursor-pointer"
+            className="absolute inset-0 z-[var(--tone-z-dock)] cursor-pointer bg-scrim"
           />
 
           <motion.aside
             initial={{ x: "-100%" }}
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
-            transition={{ type: "spring", damping: 26, stiffness: 300 }}
-            className="absolute inset-y-0 left-0 z-50 w-[84%] bg-surface border-r border-line shadow-2xl flex flex-col overflow-hidden"
+            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+            className="tone-sheet absolute inset-y-0 start-0 z-[var(--tone-z-modal)] flex w-[84%] flex-col overflow-hidden border-e border-tone-border bg-tone-surface shadow-[var(--tone-shadow-popover)]"
           >
             {/* 抽屉顶部 Header */}
-            <div className="p-3.5 border-b border-line/60 flex items-center justify-between bg-surface/90">
+            <div className="flex items-center justify-between border-b border-tone-border bg-tone-surface p-3.5">
               <div className="flex items-center gap-2">
                 <BrandMark />
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-soft-surface px-1.5 py-0.5 text-[8px] font-mono border border-line/60 text-mist">
+                <span className="inline-flex items-center rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 font-mono text-[length:var(--tone-text-xs)] text-tone-ink-muted">
                   v0.20
                 </span>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1 text-mist hover:text-ink rounded-lg transition-colors cursor-pointer"
+                className="tone-icon-btn tone-focus cursor-pointer rounded-[var(--tone-radius-sm)] p-1 text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
                 aria-label="关闭侧边栏"
               >
                 <X className="size-4" />
@@ -67,7 +67,7 @@ export function MobileDrawer({
             </div>
 
             {/* 抽屉滚动内容 */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3.5 no-scrollbar text-xs">
+            <div className="tone-no-scrollbar flex-1 space-y-3.5 overflow-y-auto p-3 text-[length:var(--tone-text-sm)]">
               <DeviceSidebar
                 variant="drawer"
                 showcase={showcase}
@@ -82,16 +82,19 @@ export function MobileDrawer({
             </div>
 
             {/* 抽屉底部设置 */}
-            <div className="p-2.5 border-t border-line/60 bg-soft-surface/50 flex items-center justify-between text-xs text-mist">
-              <div className="flex items-center gap-1.5">
-                <span className="size-4 rounded-full bg-signal/20 flex items-center justify-center text-[10px] font-bold text-signal-ink">
+            <div className="flex items-center justify-between border-t border-tone-border bg-tone-subtle p-2.5 text-[length:var(--tone-text-xs)] text-tone-ink-secondary">
+              <div className="flex items-center gap-2">
+                <span className="flex size-5 items-center justify-center rounded-[var(--tone-radius-pill)] bg-tone-elevated text-[length:var(--tone-text-xs)] font-medium text-tone-ink shadow-[var(--tone-shadow-border)]">
                   K
                 </span>
-                <span className="text-[11px] font-medium text-ink">
+                <span className="text-[length:var(--tone-text-xs)] font-medium text-tone-ink">
                   flaremo-user
                 </span>
               </div>
-              <Settings aria-hidden="true" className="size-3.5 text-mist" />
+              <Settings
+                aria-hidden="true"
+                className="size-3.5 text-tone-ink-muted"
+              />
             </div>
           </motion.aside>
         </>

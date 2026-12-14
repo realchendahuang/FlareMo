@@ -49,7 +49,7 @@ function SheetOverlay({
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-[oklch(0.22_0.012_60/0.22)] dark:bg-black/55 motion-safe:duration-250 ease-signal supports-backdrop-filter:backdrop-blur-xs motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:fill-mode-forwards",
+        "fixed inset-0 z-[var(--tone-z-modal)] bg-tone-ink/25 dark:bg-tone-bg/65 motion-safe:duration-250 ease-signal supports-backdrop-filter:backdrop-blur-xs motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:fill-mode-forwards",
         className
       )}
       {...props}
@@ -78,7 +78,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={resolvedSide}
         className={cn(
-          "glass fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg motion-safe:transition motion-safe:duration-250 ease-signal data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-[side=bottom]:data-open:slide-in-from-bottom-full motion-safe:data-[side=left]:data-open:slide-in-from-left-full motion-safe:data-[side=right]:data-open:slide-in-from-right-full motion-safe:data-[side=top]:data-open:slide-in-from-top-full motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:fill-mode-forwards motion-safe:data-[side=bottom]:data-closed:slide-out-to-bottom-full motion-safe:data-[side=left]:data-closed:slide-out-to-left-full motion-safe:data-[side=right]:data-closed:slide-out-to-right-full motion-safe:data-[side=top]:data-closed:slide-out-to-top-full",
+          "tone-glass-floating tone-focus fixed z-[var(--tone-z-modal)] flex flex-col gap-4 border-tone-border bg-tone-popover bg-clip-padding text-sm text-tone-ink shadow-[var(--tone-shadow-popover)] motion-safe:transition motion-safe:duration-250 ease-signal data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-[side=bottom]:data-open:slide-in-from-bottom-full motion-safe:data-[side=left]:data-open:slide-in-from-left-full motion-safe:data-[side=right]:data-open:slide-in-from-right-full motion-safe:data-[side=top]:data-open:slide-in-from-top-full motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:fill-mode-forwards motion-safe:data-[side=bottom]:data-closed:slide-out-to-bottom-full motion-safe:data-[side=left]:data-closed:slide-out-to-left-full motion-safe:data-[side=right]:data-closed:slide-out-to-right-full motion-safe:data-[side=top]:data-closed:slide-out-to-top-full",
           className
         )}
         {...props}
@@ -90,8 +90,8 @@ function SheetContent({
             render={
               <Button
                 variant="ghost"
-                // z-20: sticky panel headers inside the sheet would paint over it.
-                className="absolute top-3 end-3 z-20 text-muted-foreground hover:text-foreground"
+                // Sticky panel headers inside the sheet would paint over it.
+                className="absolute top-3 end-3 z-[var(--tone-z-sticky)] text-tone-ink-muted hover:text-tone-ink"
                 size="icon-sm"
               >
                 <XIcon />
@@ -133,7 +133,7 @@ function SheetTitle({
     <SheetPrimitive.Title
       data-slot="sheet-title"
       className={cn(
-        "font-heading text-base font-medium text-foreground",
+        "font-heading text-base font-semibold text-tone-ink",
         className
       )}
       {...props}
@@ -148,7 +148,7 @@ function SheetDescription({
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-sm text-tone-ink-muted", className)}
       {...props}
     />
   )

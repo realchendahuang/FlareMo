@@ -1,34 +1,37 @@
-import { Hash, Image as ImageIcon, List, Send } from "lucide-react";
-import type { Dispatch, SetStateAction } from "react";
+import { Hash, Image as ImageIcon, List, Loader2, Send } from "lucide-react";
+import type { Dispatch, KeyboardEvent, SetStateAction } from "react";
+import { cn } from "@/lib/utils";
 import type { ShowcaseDevice } from "./fixtures";
 
 const WRAPPER_CLASS: Record<ShowcaseDevice, string> = {
   desktop:
-    "rounded-2xl border border-line/70 bg-surface p-4 shadow-2xs space-y-3",
+    "tone-card rounded-[var(--tone-radius-lg)] bg-tone-surface p-4 space-y-3",
   mobile:
-    "rounded-2xl border border-line/70 bg-surface p-3 shadow-2xs space-y-2",
+    "tone-card rounded-[var(--tone-radius-lg)] bg-tone-surface p-3 space-y-2",
 };
 
 const TEXTAREA_CLASS: Record<ShowcaseDevice, string> = {
   desktop:
-    "w-full bg-transparent text-xs sm:text-sm text-ink placeholder:text-fog resize-none focus:outline-none leading-relaxed",
+    "tone-textarea tone-focus w-full resize-none rounded-[var(--tone-radius-sm)] border-0 bg-transparent p-0 shadow-none text-[16px] md:text-[length:var(--tone-text-caption)] text-tone-ink placeholder:text-tone-ink-faint leading-[var(--tone-leading-normal)]",
   mobile:
-    "w-full bg-transparent text-xs text-ink placeholder:text-fog resize-none focus:outline-none leading-relaxed",
+    "tone-textarea tone-focus w-full resize-none rounded-[var(--tone-radius-sm)] border-0 bg-transparent p-0 shadow-none text-[16px] md:text-[length:var(--tone-text-sm)] text-tone-ink placeholder:text-tone-ink-faint leading-[var(--tone-leading-normal)]",
 };
 
 const TOOLBAR_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "flex items-center justify-between pt-1 border-t border-line/40",
+  desktop: "flex items-center justify-between pt-2 border-t border-tone-border",
   mobile: "flex items-center justify-between pt-1",
 };
 
 const TOOL_GROUP_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "flex items-center gap-3 text-mist",
-  mobile: "flex items-center gap-2.5 text-mist",
+  desktop: "flex items-center gap-2 text-tone-ink-secondary",
+  mobile: "flex items-center gap-1.5 text-tone-ink-secondary",
 };
 
 const TOOL_BUTTON_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "cursor-pointer hover:text-ink transition-colors",
-  mobile: "cursor-pointer hover:text-ink",
+  desktop:
+    "tone-icon-btn tone-focus rounded-[var(--tone-radius-sm)] p-1 cursor-pointer hover:bg-tone-hover hover:text-tone-ink transition-colors duration-[var(--tone-dur-micro)]",
+  mobile:
+    "tone-icon-btn tone-focus rounded-[var(--tone-radius-sm)] p-1 cursor-pointer hover:bg-tone-hover hover:text-tone-ink transition-colors duration-[var(--tone-dur-micro)]",
 };
 
 const TOOL_ICON_CLASS: Record<ShowcaseDevice, string> = {
@@ -38,9 +41,9 @@ const TOOL_ICON_CLASS: Record<ShowcaseDevice, string> = {
 
 const SEND_CLASS: Record<ShowcaseDevice, string> = {
   desktop:
-    "inline-flex items-center gap-1.5 rounded-full bg-brand-gradient px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:brightness-105 active:translate-y-px transition-all cursor-pointer disabled:opacity-40",
+    "tone-btn tone-focus tone-pressable relative inline-flex items-center justify-center gap-1.5 rounded-[var(--tone-radius-pill)] bg-tone-primary px-4 py-1.5 text-[length:var(--tone-text-xs)] font-medium text-tone-primary-fg shadow-[var(--tone-bevel-primary),var(--tone-shadow-xs)] hover:bg-tone-primary-hover transition-[background-color,transform] duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)] cursor-pointer disabled:opacity-50",
   mobile:
-    "inline-flex items-center gap-1 rounded-full bg-brand-gradient px-3 py-1 text-xs font-semibold text-white shadow-xs hover:brightness-105 active:translate-y-px transition-all cursor-pointer disabled:opacity-40",
+    "tone-btn tone-focus tone-pressable relative inline-flex items-center justify-center gap-1 rounded-[var(--tone-radius-pill)] bg-tone-primary px-3 py-1 text-[length:var(--tone-text-xs)] font-medium text-tone-primary-fg shadow-[var(--tone-bevel-primary),var(--tone-shadow-xs)] hover:bg-tone-primary-hover transition-[background-color,transform] duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)] cursor-pointer disabled:opacity-50",
 };
 
 type ShowcaseComposerProps = {
@@ -53,7 +56,7 @@ type ShowcaseComposerProps = {
   sendLabel: string;
 };
 
-/** 桌面 / 手机共用的笔记发送器（尺寸与发送中的外观由 variant 决定） */
+/** 桌面 / 手机共用的笔记发送器（含 CJK IME isComposing 守卫与定宽加载态） */
 export function ShowcaseComposer({
   variant,
   value,
@@ -65,11 +68,20 @@ export function ShowcaseComposer({
 }: ShowcaseComposerProps) {
   const isMobile = variant === "mobile";
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      if (!isSyncing) onSubmit();
+    }
+  };
+
   return (
     <div className={WRAPPER_CLASS[variant]}>
       <textarea
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
+        onKeyDown={handleKeyDown}
         placeholder={placeholder}
         rows={isMobile ? 2 : 3}
         className={TEXTAREA_CLASS[variant]}
@@ -86,7 +98,7 @@ export function ShowcaseComposer({
           >
             <Hash className={TOOL_ICON_CLASS[variant]} />
           </button>
-          <span aria-hidden="true" className="text-fog opacity-60">
+          <span aria-hidden="true" className="p-1 text-tone-ink-faint">
             <ImageIcon className={TOOL_ICON_CLASS[variant]} />
           </span>
           <button
@@ -106,13 +118,20 @@ export function ShowcaseComposer({
           disabled={isSyncing}
           className={SEND_CLASS[variant]}
         >
-          {isMobile && isSyncing ? (
-            <span className="animate-spin text-xs">⟳</span>
-          ) : (
-            <>
-              <Send className={isMobile ? "size-2.5" : "size-3"} />
-              <span>{sendLabel}</span>
-            </>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5",
+              isSyncing && "invisible",
+            )}
+          >
+            <Send className={isMobile ? "size-3" : "size-3.5"} />
+            <span>{sendLabel}</span>
+          </span>
+          {isSyncing && (
+            <Loader2
+              aria-hidden="true"
+              className="absolute size-3.5 animate-spin"
+            />
           )}
         </button>
       </div>

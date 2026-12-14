@@ -12,14 +12,14 @@ export function MemoSearchExcerpt({
 
   return (
     <p
-      className="mt-2 rounded-md bg-muted/70 px-2.5 py-1.5 text-xs leading-5 text-muted-foreground"
+      className="mt-2 rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2.5 py-1.5 text-sm leading-5 text-tone-ink-muted"
       data-testid="memo-search-excerpt"
     >
       {splitHighlightedText(excerpt.text, excerpt.terms).map(
         ({ key, text, highlighted }) =>
           highlighted ? (
             <mark
-              className="rounded-sm bg-primary/20 px-0.5 font-medium text-foreground"
+              className="rounded-[var(--tone-radius-sm)] bg-tone-accent-soft px-0.5 font-medium text-tone-ink"
               key={key}
             >
               {text}

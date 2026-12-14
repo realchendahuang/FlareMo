@@ -24,14 +24,16 @@ export function ScreenshotsSection({
   return (
     <section id="screenshots" className="container-x space-y-10 scroll-mt-20">
       <div className="max-w-2xl space-y-2">
-        <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl md:text-4xl">
+        <h2 className="text-[length:var(--tone-text-2xl)] font-semibold tracking-[var(--tone-tracking-display)] text-tone-ink sm:text-[length:var(--tone-text-3xl)]">
           {heading}
         </h2>
-        <p className="text-sm text-mist">{subtitle}</p>
+        <p className="text-[length:var(--tone-text-base)] text-tone-ink-secondary leading-[var(--tone-leading-normal)]">
+          {subtitle}
+        </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] lg:items-end">
-        <figure className="hidden overflow-hidden rounded-2xl border border-line bg-surface shadow-pop md:block">
+        <figure className="tone-card hidden overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface shadow-[var(--tone-shadow-border),var(--tone-shadow-card)] md:block">
           <img
             alt=""
             className="block w-full"
@@ -43,10 +45,10 @@ export function ScreenshotsSection({
           />
         </figure>
 
-        <figure className="mx-auto w-full max-w-[17rem] overflow-hidden rounded-[1.75rem] border-[5px] border-[#101012] bg-[#101012] shadow-pop-lg md:max-w-[15rem]">
+        <figure className="tone-card mx-auto w-full max-w-[17rem] overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-subtle p-1.5 shadow-[var(--tone-shadow-border),var(--tone-shadow-popover)] md:max-w-[15rem]">
           <img
             alt=""
-            className="block w-full"
+            className="block w-full rounded-[var(--tone-radius-lg)]"
             height={1688}
             loading="lazy"
             sizes="15rem"
@@ -56,7 +58,7 @@ export function ScreenshotsSection({
         </figure>
       </div>
 
-      <figure className="hidden overflow-hidden rounded-2xl border border-line bg-surface shadow-pop md:block">
+      <figure className="tone-card hidden overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface shadow-[var(--tone-shadow-border),var(--tone-shadow-card)] md:block">
         <img
           alt=""
           className="block w-full"

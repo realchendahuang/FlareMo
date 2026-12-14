@@ -51,7 +51,7 @@
               "es": "Color del matasellos",
               "ar": "لون الختم"
             },
-            "default": "#c2410c"
+            "default": "#cc3a1d"
           }
         ],
         "preview": "cards/stamp.preview.png"

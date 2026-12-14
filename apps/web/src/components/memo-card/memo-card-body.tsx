@@ -36,7 +36,7 @@ export function isCollapsibleMemoContent(content: string) {
 export function memoBodyClipClass(collapsed: boolean) {
   return cn(
     collapsed &&
-      "max-h-52 overflow-hidden [mask-image:linear-gradient(to_bottom,#000_calc(100%-4rem),transparent)]",
+      "max-h-52 overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-4rem),transparent)]",
   );
 }
 
@@ -68,25 +68,27 @@ export function MemoCommentButton({
 }) {
   const { t } = useI18n();
   return (
-    <button
+    <Button
       aria-expanded={open}
       aria-label={
         count > 0 ? t("comments.count", { count }) : t("comments.action")
       }
       className={cn(
-        "inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md px-1 text-xs text-muted-foreground tabular-nums outline-none hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/25 motion-safe:transition-[color,background-color,opacity]",
-        open && "bg-muted text-foreground",
+        "h-6 min-w-6 gap-1 rounded-[var(--tone-radius-sm)] px-1 text-xs font-normal text-tone-ink-muted tone-tabular hover:bg-tone-hover hover:text-tone-ink focus-visible:opacity-100 motion-safe:transition-[color,background-color,opacity]",
+        open && "bg-tone-hover text-tone-ink",
         count === 0 &&
           !open &&
           "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
       )}
+      size="xs"
       title={t("comments.title")}
       type="button"
+      variant="ghost"
       onClick={onToggle}
     >
       <MessageCircleIcon aria-hidden="true" className="size-3.5" />
       {count > 0 && count}
-    </button>
+    </Button>
   );
 }
 
@@ -215,21 +217,21 @@ export function MemoCardBody({
           <div className="flex flex-wrap gap-1.5">
             {footerTags.map((tag) =>
               onTagClick ? (
-                <button
-                  aria-label={`#${tag}`}
-                  className="group/tag cursor-pointer rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/25"
+                <Badge
+                  className="cursor-pointer hover:bg-tone-hover hover:text-tone-ink"
+                  dir="auto"
                   key={tag}
-                  type="button"
-                  onClick={() => onTagClick(tag)}
+                  render={
+                    <button
+                      aria-label={`#${tag}`}
+                      type="button"
+                      onClick={() => onTagClick(tag)}
+                    />
+                  }
+                  variant="tag"
                 >
-                  <Badge
-                    className="group-hover/tag:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_7%)] group-hover/tag:text-foreground"
-                    dir="auto"
-                    variant="tag"
-                  >
-                    <bdi dir="auto">#{tag}</bdi>
-                  </Badge>
-                </button>
+                  <bdi dir="auto">#{tag}</bdi>
+                </Badge>
               ) : (
                 <Badge dir="auto" key={tag} variant="tag">
                   <bdi dir="auto">#{tag}</bdi>
@@ -242,7 +244,7 @@ export function MemoCardBody({
             {!canOpenThread && commentCount > 0 && (
               <Link
                 aria-label={t("comments.count", { count: commentCount })}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums hover:bg-muted hover:text-foreground"
+                className="tone-focus inline-flex items-center gap-1 rounded-[var(--tone-radius-sm)] px-1.5 py-0.5 text-xs text-tone-ink-muted tone-tabular hover:bg-tone-hover hover:text-tone-ink"
                 hash="comments"
                 params={{ memoId: memo.id }}
                 to="/memo/$memoId"

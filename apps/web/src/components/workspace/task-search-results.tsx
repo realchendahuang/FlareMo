@@ -12,16 +12,16 @@ export function TaskSearchResults({ tasks }: { tasks: Task[] }) {
   const { t } = useI18n();
 
   return (
-    <div className="rounded-xl border border-border/50 bg-card/60 px-3.5 py-3 text-card-foreground">
-      <h2 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+    <div className="tone-card rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card px-3.5 py-3 text-tone-ink shadow-[var(--tone-shadow-xs)]">
+      <h2 className="flex items-center gap-1.5 text-xs font-medium text-tone-ink-muted">
         <ListTodoIcon className="size-3.5" />
         {t("search.taskResults")}
       </h2>
-      <ul className="mt-1.5 flex flex-col divide-y divide-border/40">
+      <ul className="mt-1.5 flex flex-col divide-y divide-tone-border-subtle">
         {tasks.map((task) => (
           <li key={task.id}>
             <Link
-              className="flex items-center gap-2 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+              className="tone-focus flex items-center gap-2 rounded-[var(--tone-radius-sm)] py-1.5 text-sm text-tone-ink-secondary hover:text-tone-ink"
               to="/projects"
             >
               {task.status === "done" ? (
@@ -38,7 +38,7 @@ export function TaskSearchResults({ tasks }: { tasks: Task[] }) {
                 {task.title}
               </span>
               {task.due_at && (
-                <span className="ms-auto shrink-0 text-xs tabular-nums">
+                <span className="ms-auto shrink-0 font-sans text-xs text-tone-ink-muted tone-tabular">
                   {task.due_at}
                 </span>
               )}

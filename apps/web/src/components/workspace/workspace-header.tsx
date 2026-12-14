@@ -55,7 +55,7 @@ export function WorkspaceHeader({
   return (
     <WorkspacePageHeader
       explorer={explorer}
-      icon={<Icon />}
+      icon={<Icon className="text-tone-ink-secondary" />}
       isScrolled={isTimelineScrolled}
       mobileSheetOpen={mobileSheetOpen}
       setMobileSheetOpen={setMobileSheetOpen}

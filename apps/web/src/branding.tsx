@@ -67,20 +67,20 @@ const CUSTOM_RAMP_VARS = [
 
 function applyCustomRamp(seedHex: string) {
   const ramp = buildCustomRamp(seedHex);
-  const style = document.documentElement.style;
+  const rootStyle = document.documentElement.style;
   for (const [step, value] of Object.entries(ramp.steps)) {
-    style.setProperty(`--brand-${step}`, value);
+    rootStyle.setProperty(`--brand-${step}`, value);
   }
-  style.setProperty("--brand-coral", ramp.coral);
-  style.setProperty("--brand-gradient-foreground", ramp.gradientForeground);
-  style.setProperty("--brand-custom-fg-light", ramp.primaryForegroundLight);
-  style.setProperty("--brand-custom-fg-dark", ramp.primaryForegroundDark);
+  rootStyle.setProperty("--brand-coral", ramp.coral);
+  rootStyle.setProperty("--brand-gradient-foreground", ramp.gradientForeground);
+  rootStyle.setProperty("--brand-custom-fg-light", ramp.primaryForegroundLight);
+  rootStyle.setProperty("--brand-custom-fg-dark", ramp.primaryForegroundDark);
 }
 
 function clearCustomRamp() {
-  const style = document.documentElement.style;
+  const rootStyle = document.documentElement.style;
   for (const name of CUSTOM_RAMP_VARS) {
-    style.removeProperty(name);
+    rootStyle.removeProperty(name);
   }
 }
 

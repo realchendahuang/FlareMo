@@ -34,14 +34,14 @@ export function MiniCalendarReminders() {
     <div className="-mx-1 mb-2 flex flex-col">
       {dueToday > 0 && (
         <ReminderLink
-          dotClassName="bg-brand-500"
+          dotClassName="bg-tone-accent"
           testId="mini-calendar-today-notice"
         >
           {t("calendar.overdueToday", { count: dueToday })}
         </ReminderLink>
       )}
       {overdue > 0 && (
-        <ReminderLink dotClassName="bg-destructive">
+        <ReminderLink dotClassName="bg-tone-danger">
           {t("calendar.overdueCount", { count: overdue })}
         </ReminderLink>
       )}
@@ -60,7 +60,7 @@ function ReminderLink({
 }) {
   return (
     <Link
-      className="flex h-7 items-center gap-2 rounded-md px-2.5 text-xs text-foreground/75 outline-none motion-safe:transition-colors motion-safe:duration-150 hover:bg-muted/70 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25"
+      className="tone-focus flex h-7 items-center gap-2 rounded-[var(--tone-radius-sm)] px-2.5 text-xs text-tone-ink-secondary motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover hover:text-tone-ink"
       data-testid={testId}
       search={{ view: "today" }}
       to="/projects"

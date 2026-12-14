@@ -3,27 +3,69 @@
 <head>
 <meta charset="utf-8">
 <style>
+  :root {
+    --tone-bg: #f7f7f5;
+    --tone-bg-surface: #ffffff;
+    --tone-bg-subtle: #f2f2ef;
+    --tone-ink: #1a1a17;
+    --tone-ink-secondary: #383733;
+    --tone-ink-muted: #504f4a;
+    --tone-border: #e6e6e1;
+    --tone-accent: #cc3a1d;
+    --tone-radius-lg: 16px;
+    --tone-corner-shape: superellipse(1.75);
+    --tone-shadow-border: 0 0 0 1px rgba(26, 26, 23, 0.068);
+    --tone-font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "MiSans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --tone-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light):not([data-theme="light"]) {
+      --tone-bg: #111110;
+      --tone-bg-surface: #191918;
+      --tone-bg-subtle: #141413;
+      --tone-ink: #f0f0ec;
+      --tone-ink-secondary: #d2d0c9;
+      --tone-ink-muted: #b3b1a9;
+      --tone-border: #252522;
+      --tone-accent: #ff977d;
+      --tone-shadow-border: 0 0 0 1px rgba(240, 240, 236, 0.075);
+    }
+  }
+  :root.dark, :root[data-theme="dark"], :root[data-tone-mode="dark"] {
+    --tone-bg: #111110;
+    --tone-bg-surface: #191918;
+    --tone-bg-subtle: #141413;
+    --tone-ink: #f0f0ec;
+    --tone-ink-secondary: #d2d0c9;
+    --tone-ink-muted: #b3b1a9;
+    --tone-border: #252522;
+    --tone-accent: #ff977d;
+    --tone-shadow-border: 0 0 0 1px rgba(240, 240, 236, 0.075);
+  }
   html, body { margin: 0; padding: 0; background: transparent; }
   #card {
     width: 340px;
     min-height: 420px;
     box-sizing: border-box;
-    background: #fbf8f1;
-    color: #2f2b26;
+    background: var(--tone-bg-surface);
+    color: var(--tone-ink);
+    border-radius: var(--tone-radius-lg);
+    corner-shape: var(--tone-corner-shape);
+    box-shadow: var(--tone-shadow-border);
     padding: 26px 28px;
     display: flex;
     flex-direction: column;
-    /* No Han face is named on purpose: the host stamps lang on this
-       document, and the generic serif resolves per script from it. */
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--tone-font-sans);
+    -webkit-font-smoothing: antialiased;
   }
   .head { display: flex; justify-content: space-between; align-items: flex-start; }
   .meta {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    line-height: 1.6;
-    text-transform: uppercase;
-    color: #8a8072;
+    font-family: var(--tone-font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--tone-ink-muted);
   }
   .postmark { position: relative; width: 104px; height: 104px; margin: -10px -8px 0 0; }
   .postmark canvas, .postmark .ring, .postmark .stamp-text {
@@ -36,7 +78,7 @@
     inset: 10px;
     width: 84px;
     height: 84px;
-    border: 2px solid var(--ink, #c2410c);
+    border: 2px solid var(--ink, var(--tone-accent));
     border-radius: 50%;
     opacity: 0.72;
   }
@@ -46,20 +88,18 @@
     justify-content: center;
     text-align: center;
     white-space: pre-line;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 10px;
-    line-height: 1.5;
-    /* This line reads "已阅" for zh-CN and "FILED" otherwise; tracking tuned
-       for the Latin branch would spread the Han one. */
-    text-transform: uppercase;
-    color: var(--ink, #c2410c);
-    opacity: 0.85;
+    font-family: var(--tone-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ink, var(--tone-accent));
   }
   .body {
     flex: 1;
     margin-top: 16px;
     font-size: 15px;
-    line-height: 1.8;
+    font-weight: 400;
+    line-height: 1.75;
     word-break: break-word;
   }
   .para {
@@ -73,14 +113,14 @@
     justify-content: space-between;
     align-items: flex-end;
     gap: 12px;
-    border-top: 1px dashed #d8cfbe;
+    border-top: 1px solid var(--tone-border);
     padding-top: 12px;
     margin-top: 24px;
   }
 </style>
 </head>
-<body>
-<div id="card">
+<body class="tone-app">
+<div id="card" class="tone-card">
   <div class="head">
     <div class="meta" id="date"></div>
     <div class="postmark">
@@ -123,7 +163,31 @@
     var data = (payload && payload.data) || {};
     var options = (payload && payload.options) || {};
     var brand = data.brand || {};
-    var ink = options.accent || "#c2410c";
+    var cardEl = document.getElementById("card");
+    var rootEl = document.documentElement;
+    var isDark =
+      rootEl.classList.contains("dark") ||
+      rootEl.getAttribute("data-theme") === "dark" ||
+      rootEl.getAttribute("data-tone-mode") === "dark" ||
+      (window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches &&
+        !rootEl.classList.contains("light") &&
+        rootEl.getAttribute("data-theme") !== "light");
+    var customAccent =
+      typeof options.accent === "string" && options.accent.trim() !== ""
+        ? options.accent.trim()
+        : "";
+    var useThemeAccent =
+      !customAccent || (isDark && customAccent.toLowerCase() === "#cc3a1d");
+    if (useThemeAccent) {
+      cardEl.style.removeProperty("--ink");
+    } else {
+      cardEl.style.setProperty("--ink", customAccent);
+    }
+    var resolvedInk = useThemeAccent
+      ? getComputedStyle(cardEl).getPropertyValue("--tone-accent").trim() ||
+        "#cc3a1d"
+      : customAccent;
     document.getElementById("date").textContent = data.date || "";
     var bodyEl = document.getElementById("body");
     bodyEl.innerHTML = "";
@@ -142,9 +206,8 @@
     document.getElementById("stats").textContent = data.stats || "";
     document.getElementById("brand").textContent = brand.product || "";
     document.getElementById("stamp-text").textContent =
-      (data.locale === "zh-CN" ? "已阅" : "FILED") + "\n" + (data.day || "");
-    document.getElementById("card").style.setProperty("--ink", ink);
-    drawWaves(document.getElementById("waves"), ink);
+      (data.locale === "zh-CN" ? "已阅" : "Filed") + "\n" + (data.day || "");
+    drawWaves(document.getElementById("waves"), resolvedInk);
   };
 </script>
 </body>

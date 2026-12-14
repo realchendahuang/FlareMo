@@ -16,6 +16,7 @@ import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { apiRequest } from "@/api/client";
 import { ImageLightbox } from "@/components/image-lightbox";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { createSlugger } from "@/lib/markdown-outline";
 import { memoTaskLines } from "@/lib/memo-tasks";
@@ -213,7 +214,7 @@ function LinkPreviewCard({ item }: { item: ResolvedLinkMetadata }) {
 
   return (
     <a
-      className="group/linkcard flex items-start justify-between gap-3 rounded-xl border border-border/60 bg-muted/35 p-3 text-start no-underline outline-none transition-colors hover:border-border hover:bg-muted/65 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 motion-safe:animate-fade"
+      className="tone-focus group/linkcard flex items-start justify-between gap-3 rounded-[var(--tone-radius-lg)] bg-tone-subtle p-3 text-start no-underline transition-colors hover:bg-tone-hover motion-safe:animate-fade"
       data-testid="memo-link-preview"
       href={item.url}
       onClick={(event) => event.stopPropagation()}
@@ -222,21 +223,21 @@ function LinkPreviewCard({ item }: { item: ResolvedLinkMetadata }) {
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+          className="inline-flex items-center gap-1 text-xs text-tone-ink-muted"
           dir="ltr"
         >
           <ExternalLinkIcon aria-hidden="true" className="size-3 shrink-0" />
           <span className="truncate">{formatLinkDomain(item.url)}</span>
         </span>
         <span
-          className="line-clamp-1 text-sm font-medium text-foreground group-hover/linkcard:text-primary transition-colors"
+          className="line-clamp-1 text-sm font-medium text-tone-ink transition-colors group-hover/linkcard:text-tone-accent-ink"
           dir="auto"
         >
           {headline}
         </span>
         {summary && (
           <span
-            className="line-clamp-2 text-xs leading-5 text-muted-foreground"
+            className="line-clamp-2 text-[13px] leading-5 text-tone-ink-muted"
             dir="auto"
           >
             {summary}
@@ -247,7 +248,7 @@ function LinkPreviewCard({ item }: { item: ResolvedLinkMetadata }) {
         <img
           alt=""
           aria-hidden="true"
-          className="size-16 shrink-0 rounded-lg border border-border/50 bg-muted object-cover"
+          className="size-16 shrink-0 rounded-[var(--tone-radius-md)] bg-tone-muted object-cover"
           decoding="async"
           loading="lazy"
           onError={() => setImageFailed(true)}
@@ -580,7 +581,7 @@ export const MemoContent = memo(function MemoContent({
               if (href?.startsWith("/memo/")) {
                 return (
                   <Link
-                    className="font-medium text-foreground underline decoration-brand-500/50 underline-offset-2 transition-colors hover:text-brand-600 hover:decoration-brand-500"
+                    className="tone-focus rounded-[var(--tone-radius-sm)] font-medium text-tone-ink underline decoration-tone-accent-border underline-offset-2 transition-colors hover:text-tone-accent-ink hover:decoration-tone-accent"
                     to={href}
                   >
                     {children}
@@ -684,11 +685,13 @@ export const MemoContent = memo(function MemoContent({
                   )}
                   {body}
                   {onConvertTask && (
-                    <button
+                    <Button
                       aria-label={t("memo.convertToTask")}
-                      className="mx-1 inline-flex size-5 items-center justify-center rounded-md align-middle text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-safe:transition-opacity group-hover/task:opacity-100"
+                      className="mx-1 size-5 rounded-[var(--tone-radius-sm)] align-middle text-tone-ink-muted opacity-0 hover:bg-tone-hover hover:text-tone-ink focus-visible:opacity-100 motion-safe:transition-opacity group-hover/task:opacity-100"
+                      size="icon-xs"
                       title={t("memo.convertToTask")}
                       type="button"
+                      variant="ghost"
                       onClick={() => {
                         const text = memoTaskLines(content).find(
                           (line) => line.lineIndex === lineIndex,
@@ -697,7 +700,7 @@ export const MemoContent = memo(function MemoContent({
                       }}
                     >
                       <ListPlusIcon className="size-3.5" />
-                    </button>
+                    </Button>
                   )}
                 </li>
               );

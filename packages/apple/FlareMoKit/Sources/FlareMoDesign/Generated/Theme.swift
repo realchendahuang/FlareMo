@@ -1,7 +1,7 @@
 // 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/index.css 生成，请勿手改。
 // 重新生成：node scripts/apple/gen-theme.mjs（或 pnpm apple:theme）
 //
-// 为什么原生端不手写色值：Web 的 Ember token 是唯一事实源，手抄必然漂。
+// 为什么原生端不手写色值：Web 的 Tone UI token 是唯一事实源，手抄必然漂。
 // 生成器做三件事：展开 var() → 合并 :root/.dark → oklch 转 sRGB。
 
 import Foundation
@@ -146,7 +146,7 @@ public struct FMCurve: Sendable, Hashable {
 
 // MARK: - Tokens
 
-/// Ember 配色的全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。
+/// Tone UI (TN-BRAND-111 · Radix Sand × Pure Ink) 全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。
 public enum FMColor {
     // MARK: 品牌色阶
 
@@ -207,77 +207,77 @@ public enum FMColor {
 
     // MARK: 表面与文字
 
-    /// 暖中性承担约 90% 的面积。暗色不用阴影表达层级，靠表面明度阶梯（0.158 / 0.207 / 0.232）。
+    /// Tone UI (TN-BRAND-111) Radix Sand 暖中性承担约 90% 的面积。暗色靠单调表面明度阶梯 + 1px 顶部高光区分层级。
     /// `--background`
     public static let background = FMColorToken(
-        light: FMRGBA(red: 250, green: 247, blue: 242, alpha: 1),
-        dark: FMRGBA(red: 15, green: 12, blue: 10, alpha: 1)
+        light: FMRGBA(red: 247, green: 247, blue: 245, alpha: 1),
+        dark: FMRGBA(red: 17, green: 17, blue: 16, alpha: 1)
     )
 
     /// `--foreground`
     public static let foreground = FMColorToken(
-        light: FMRGBA(red: 34, green: 29, blue: 24, alpha: 1),
-        dark: FMRGBA(red: 241, green: 238, blue: 233, alpha: 1)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
     )
 
     /// `--card`
     public static let card = FMColorToken(
-        light: FMRGBA(red: 255, green: 254, blue: 251, alpha: 1),
-        dark: FMRGBA(red: 26, green: 23, blue: 20, alpha: 1)
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1),
+        dark: FMRGBA(red: 25, green: 25, blue: 24, alpha: 1)
     )
 
     /// `--card-foreground`
     public static let cardForeground = FMColorToken(
-        light: FMRGBA(red: 33, green: 31, blue: 28, alpha: 1),
-        dark: FMRGBA(red: 241, green: 240, blue: 238, alpha: 1)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
     )
 
     /// `--popover`
     public static let popover = FMColorToken(
-        light: FMRGBA(red: 255, green: 254, blue: 252, alpha: 1),
-        dark: FMRGBA(red: 32, green: 29, blue: 26, alpha: 1)
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1),
+        dark: FMRGBA(red: 30, green: 30, blue: 28, alpha: 1)
     )
 
     /// `--popover-foreground`
     public static let popoverForeground = FMColorToken(
-        light: FMRGBA(red: 33, green: 31, blue: 28, alpha: 1),
-        dark: FMRGBA(red: 241, green: 240, blue: 238, alpha: 1)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
     )
 
     /// `--secondary`
     public static let secondary = FMColorToken(
-        light: FMRGBA(red: 242, green: 239, blue: 234, alpha: 1),
-        dark: FMRGBA(red: 38, green: 37, blue: 35, alpha: 1)
+        light: FMRGBA(red: 243, green: 243, blue: 242, alpha: 1),
+        dark: FMRGBA(red: 34, green: 34, blue: 32, alpha: 1)
     )
 
     /// `--secondary-foreground`
     public static let secondaryForeground = FMColorToken(
-        light: FMRGBA(red: 43, green: 40, blue: 38, alpha: 1),
-        dark: FMRGBA(red: 241, green: 240, blue: 238, alpha: 1)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
     )
 
     /// `--accent`
     public static let accent = FMColorToken(
-        light: FMRGBA(red: 241, green: 237, blue: 232, alpha: 1),
-        dark: FMRGBA(red: 44, green: 42, blue: 39, alpha: 1)
+        light: FMRGBA(red: 242, green: 242, blue: 239, alpha: 1),
+        dark: FMRGBA(red: 34, green: 34, blue: 32, alpha: 1)
     )
 
     /// `--accent-foreground`
     public static let accentForeground = FMColorToken(
-        light: FMRGBA(red: 34, green: 29, blue: 24, alpha: 1),
-        dark: FMRGBA(red: 241, green: 238, blue: 233, alpha: 1)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
     )
 
     /// `--muted`
     public static let muted = FMColorToken(
-        light: FMRGBA(red: 240, green: 237, blue: 233, alpha: 1),
-        dark: FMRGBA(red: 37, green: 36, blue: 34, alpha: 1)
+        light: FMRGBA(red: 242, green: 242, blue: 239, alpha: 1),
+        dark: FMRGBA(red: 34, green: 34, blue: 32, alpha: 1)
     )
 
     /// `--muted-foreground`
     public static let mutedForeground = FMColorToken(
-        light: FMRGBA(red: 102, green: 99, blue: 94, alpha: 1),
-        dark: FMRGBA(red: 155, green: 152, blue: 147, alpha: 1)
+        light: FMRGBA(red: 80, green: 79, blue: 74, alpha: 1),
+        dark: FMRGBA(red: 179, green: 177, blue: 169, alpha: 1)
     )
 
     // MARK: 交互与状态
@@ -292,19 +292,19 @@ public enum FMColor {
     /// `--primary-foreground`
     public static let primaryForeground = FMColorToken(
         light: FMRGBA(red: 253, green: 251, blue: 250, alpha: 1),
-        dark: FMRGBA(red: 34, green: 17, blue: 14, alpha: 1)
+        dark: FMRGBA(red: 17, green: 17, blue: 16, alpha: 1)
     )
 
     /// `--destructive`
     public static let destructive = FMColorToken(
-        light: FMRGBA(red: 231, green: 0, blue: 11, alpha: 1),
-        dark: FMRGBA(red: 255, green: 100, blue: 103, alpha: 1)
+        light: FMRGBA(red: 206, green: 45, blue: 50, alpha: 1),
+        dark: FMRGBA(red: 198, green: 41, blue: 46, alpha: 1)
     )
 
     /// `--success`
     public static let success = FMColorToken(
-        light: FMRGBA(red: 52, green: 157, blue: 98, alpha: 1),
-        dark: FMRGBA(red: 81, green: 182, blue: 122, alpha: 1)
+        light: FMRGBA(red: 26, green: 126, blue: 100, alpha: 1),
+        dark: FMRGBA(red: 23, green: 120, blue: 94, alpha: 1)
     )
 
     /// `--success-foreground`
@@ -315,13 +315,13 @@ public enum FMColor {
 
     /// `--warning`
     public static let warning = FMColorToken(
-        light: FMRGBA(red: 205, green: 145, blue: 48, alpha: 1),
-        dark: FMRGBA(red: 221, green: 165, blue: 82, alpha: 1)
+        light: FMRGBA(red: 217, green: 155, blue: 24, alpha: 1),
+        dark: FMRGBA(red: 255, green: 197, blue: 61, alpha: 1)
     )
 
     /// `--warning-foreground`
     public static let warningForeground = FMColorToken(
-        light: FMRGBA(red: 59, green: 42, blue: 23, alpha: 1),
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
         dark: FMRGBA(red: 33, green: 18, blue: 1, alpha: 1)
     )
 
@@ -360,14 +360,14 @@ public enum FMColor {
     /// 分隔一律发丝线，不要粗边框。
     /// `--border`
     public static let border = FMColorToken(
-        light: FMRGBA(red: 231, green: 227, blue: 222, alpha: 1),
-        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.09)
+        light: FMRGBA(red: 230, green: 230, blue: 225, alpha: 1),
+        dark: FMRGBA(red: 37, green: 37, blue: 34, alpha: 1)
     )
 
     /// `--input`
     public static let input = FMColorToken(
-        light: FMRGBA(red: 220, green: 216, blue: 211, alpha: 1),
-        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.13)
+        light: FMRGBA(red: 210, green: 209, blue: 203, alpha: 1),
+        dark: FMRGBA(red: 67, green: 66, blue: 61, alpha: 1)
     )
 
     /// `--ring`
@@ -382,13 +382,13 @@ public enum FMColor {
     /// `--glass-tint`
     public static let glassTint = FMColorToken(
         light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.78),
-        dark: FMRGBA(red: 31, green: 25, blue: 21, alpha: 0.7)
+        dark: FMRGBA(red: 27, green: 27, blue: 25, alpha: 0.72)
     )
 
     /// `--glass-rim`
     public static let glassRim = FMColorToken(
         light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.9),
-        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.24)
+        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.22)
     )
 
     /// `--glass-edge`

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { heatmapColor } from "@/lib/activity";
 import { buildWeekSlotCountMap } from "@/lib/time-horizon";
@@ -43,7 +44,7 @@ export function WeekHorizonPureView({
       {/* 7 Column Headers on the Top Axis (Weekday + Date, 对齐年视图当前月卡片风格) */}
       <div className="flex items-center gap-1">
         {/* Left spacer matching Y axis */}
-        <div className="w-4 shrink-0" />
+        <div className="w-5 shrink-0" />
 
         <div className="grid flex-1 grid-cols-7 gap-1">
           {days.map((d) => {
@@ -53,14 +54,15 @@ export function WeekHorizonPureView({
             const weekdayStr = weekdayNarrow.format(dateObj);
 
             return (
-              <button
+              <Button
+                variant="ghost"
                 className={cn(
-                  "flex flex-col items-center rounded-lg py-1 px-0.5 transition-all cursor-pointer border",
+                  "h-auto flex-col gap-0.5 rounded-[var(--tone-radius-md)] border px-0.5 py-1",
                   isSelected
-                    ? "border-brand-500/60 ring-1 ring-brand-500/30 bg-brand-500/10 shadow-2xs"
+                    ? "border-tone-accent-border bg-tone-accent-soft text-tone-accent-ink shadow-[var(--tone-shadow-xs)] hover:bg-tone-accent-soft"
                     : isToday
-                      ? "border-brand-500/30 bg-brand-500/[0.04] hover:bg-brand-500/10"
-                      : "border-transparent hover:bg-muted/40 dark:hover:bg-white/[0.04]",
+                      ? "border-tone-accent-border/60 bg-tone-accent-soft/50 text-tone-accent-ink hover:bg-tone-accent-soft"
+                      : "border-transparent hover:bg-tone-hover",
                 )}
                 key={d.key}
                 type="button"
@@ -70,20 +72,20 @@ export function WeekHorizonPureView({
                   <>
                     <span
                       className={cn(
-                        "text-xs font-medium leading-none mb-0.5 transition-colors",
+                        "text-xs leading-none font-medium transition-colors",
                         isSelected || isToday
-                          ? "text-brand-600 dark:text-brand-400 font-semibold"
-                          : "text-muted-foreground",
+                          ? "font-semibold text-tone-accent-ink"
+                          : "text-tone-ink-muted",
                       )}
                     >
                       {weekdayStr}
                     </span>
                     <span
                       className={cn(
-                        "text-xs leading-tight transition-colors",
+                        "text-xs leading-tight font-semibold transition-colors",
                         isSelected || isToday
-                          ? "font-bold text-brand-600 dark:text-brand-400"
-                          : "font-semibold text-foreground/85",
+                          ? "text-tone-accent-ink"
+                          : "text-tone-ink",
                       )}
                     >
                       {dateObj.getDate()}
@@ -92,16 +94,16 @@ export function WeekHorizonPureView({
                 ) : (
                   <span
                     className={cn(
-                      "text-[10px] font-mono font-medium transition-colors",
+                      "tone-tabular font-sans text-xs font-medium transition-colors",
                       isSelected || isToday
-                        ? "text-brand-600 dark:text-brand-400 font-bold"
-                        : "text-muted-foreground",
+                        ? "font-semibold text-tone-accent-ink"
+                        : "text-tone-ink-muted",
                     )}
                   >
                     {weekdayStr}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -110,7 +112,7 @@ export function WeekHorizonPureView({
       {/* 7 Columns x 24 Rows Grid (168 Pure Squares, 100% 对齐年视图微点质感与深浅) */}
       <div className="flex gap-1">
         {/* Left Y-axis hour scale indicators (00, 06, 12, 18, 23) */}
-        <div className="flex w-4 shrink-0 flex-col justify-between py-0.5 text-[9px] font-mono font-medium text-foreground/75 dark:text-foreground/70 select-none">
+        <div className="tone-tabular flex w-5 shrink-0 flex-col justify-between py-0.5 font-sans text-xs leading-none font-medium text-tone-ink-muted select-none">
           <span>00</span>
           <span>06</span>
           <span>12</span>
@@ -129,14 +131,12 @@ export function WeekHorizonPureView({
                   <button
                     aria-label={tip}
                     className={cn(
-                      "h-[7px] w-full rounded-[1.5px] transition-all cursor-pointer active:scale-95",
+                      "tone-focus h-[7px] w-full cursor-pointer rounded-[1.5px] transition-colors active:scale-95",
                       heatmapColor(count),
                       count > 0 && "hover:brightness-110",
-                      count <= 0 &&
-                        "hover:bg-muted-foreground/25 dark:hover:bg-muted/45",
+                      count <= 0 && "hover:bg-tone-hover",
                       isLoading && "opacity-50",
-                      "outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                      "hover:scale-110 hover:z-10",
+                      "hover:z-10 hover:scale-110",
                     )}
                     key={`${d.key}_${h}`}
                     type="button"

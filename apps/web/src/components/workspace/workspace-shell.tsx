@@ -412,7 +412,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   return (
     <WorkspaceShellContext.Provider value={value}>
-      <div className="h-svh overflow-hidden bg-background">
+      <div className="h-svh overflow-hidden bg-tone-bg text-tone-ink">
         {/* flomo's frame: [gutter | sidebar | resize handle | 640px column |
             gutter], centered as one group. The group's offset is computed
             from the 640px column on every page, so a wider page (the to-do

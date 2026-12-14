@@ -45,11 +45,11 @@ export function ForgotPasswordPage() {
     return (
       <AuthPageFrame title={t("auth.forgotPasswordTitle")}>
         <div className="flex flex-col gap-3">
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-tone-ink-muted">
             {t("auth.forgotPasswordSent")}
           </p>
           <Link
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            className="tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-accent-ink underline-offset-4 hover:underline"
             to="/login"
           >
             {t("auth.signIn")}
@@ -86,7 +86,7 @@ export function ForgotPasswordPage() {
         }}
       >
         <label
-          className="flex flex-col gap-1.5 text-sm font-medium"
+          className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
           htmlFor="forgot-password-email"
         >
           {t("auth.email")}
@@ -112,7 +112,7 @@ export function ForgotPasswordPage() {
         </Button>
         <p className="text-center text-sm">
           <Link
-            className="text-muted-foreground underline-offset-4 hover:underline"
+            className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-ink-muted underline-offset-4 hover:text-tone-ink hover:underline"
             to="/login"
           >
             {t("auth.signIn")}

@@ -34,14 +34,14 @@ function Slider({
       )}
       {...props}
     >
-      <SliderPrimitive.Control className="flex w-full touch-none items-center outline-none">
+      <SliderPrimitive.Control className="flex w-full touch-none items-center">
         <SliderPrimitive.Track
           data-slot="slider-track"
-          className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted"
+          className="relative h-1.5 w-full grow overflow-hidden rounded-[var(--tone-radius-pill)] bg-[var(--tone-control-track)]"
         >
           <SliderPrimitive.Indicator
             data-slot="slider-range"
-            className="absolute h-full bg-brand-400"
+            className="absolute h-full bg-tone-control-accent"
           />
         </SliderPrimitive.Track>
         {Array.from({ length: _values.length }, (_, index) => (
@@ -49,7 +49,7 @@ function Slider({
             data-slot="slider-thumb"
             // biome-ignore lint/suspicious/noArrayIndexKey: thumb identity is positional.
             key={index}
-            className="block size-3.5 shrink-0 rounded-full border border-brand-400 bg-background shadow-sm transition-[color,box-shadow] outline-none hover:ring-4 hover:ring-brand-400/25 focus-visible:ring-4 focus-visible:ring-brand-400/25 disabled:pointer-events-none"
+            className="tone-slider-thumb tone-focus block size-3.5 shrink-0 rounded-[var(--tone-radius-pill)] border border-[var(--tone-control-thumb-border)] bg-[var(--tone-control-thumb)] shadow-[var(--tone-control-thumb-shadow)] transition-[color,box-shadow] hover:ring-4 hover:ring-tone-accent-soft disabled:pointer-events-none"
           />
         ))}
       </SliderPrimitive.Control>

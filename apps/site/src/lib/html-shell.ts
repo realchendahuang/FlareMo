@@ -43,11 +43,11 @@ export function renderHtmlShell(
     .join("\n    ");
 
   return `<!DOCTYPE html>
-<html lang="${lang}" dir="${dir}">
+<html lang="${lang}" dir="${dir}" data-tone-font="system">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#17191d" />
+    <meta name="theme-color" content="#f7f7f5" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/png" href="/brand/flaremo-mark-light-300.png" />
     <link rel="apple-touch-icon" href="/brand/flaremo-app-icon-180.png" />
@@ -57,7 +57,7 @@ export function renderHtmlShell(
     ${scriptTags}
     <script>${THEME_BOOT_SCRIPT}</script>
   </head>
-  <body>
+  <body class="tone-app">
     <div id="root">${body}</div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

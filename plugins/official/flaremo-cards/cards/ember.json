@@ -4,11 +4,11 @@
     "type": "column",
     "style": {
       "minHeight": "100%",
-      "background": { "light": "#fdf8f4", "dark": "#1a1614" },
-      "color": { "light": "#2c1d16", "dark": "#faefe8" },
+      "background": { "light": "#f7f7f5", "dark": "#191918" },
+      "color": { "light": "#1a1a17", "dark": "#f0f0ec" },
       "borderWidth": 1,
-      "borderColor": { "light": "#f4e7dd", "dark": "#36261f" },
-      "borderRadius": 8
+      "borderColor": { "light": "#e6e6e1", "dark": "#252522" },
+      "borderRadius": 16
     },
     "children": [
       {
@@ -44,8 +44,8 @@
             "text": "{date}",
             "style": {
               "font": {
-                "size": 11,
-                "color": { "light": "#9a6b52", "dark": "#c2957e" }
+                "size": 12,
+                "color": { "light": "#504f4a", "dark": "#b3b1a9" }
               }
             }
           }

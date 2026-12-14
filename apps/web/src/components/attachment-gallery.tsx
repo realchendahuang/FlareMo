@@ -2,6 +2,7 @@ import { CircleAlertIcon, DownloadIcon, FileIcon } from "lucide-react";
 import { useState } from "react";
 import type { Attachment } from "@/api";
 import { ImageLightbox, type LightboxImage } from "@/components/image-lightbox";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { attachmentImageDimensions } from "@/lib/attachment-refs";
 import { cn, formatBytes } from "@/lib/utils";
@@ -21,12 +22,12 @@ function GalleryItem({ attachment }: { attachment: Attachment }) {
   const isAudio = attachment.content_type?.startsWith("audio/");
   return (
     <div
-      className="overflow-hidden rounded-xl border border-border/60 bg-card transition-shadow duration-200 hover:border-border hover:shadow-xs"
+      className="overflow-hidden rounded-[var(--tone-radius-lg)] bg-tone-subtle transition-colors duration-200 hover:bg-tone-hover"
       key={attachment.name}
     >
       {isAudio &&
         (failed ? (
-          <p className="flex items-center gap-2 bg-muted/40 px-3 py-3 text-xs text-muted-foreground">
+          <p className="flex items-center gap-2 bg-tone-subtle px-3 py-3 text-sm text-tone-ink-muted">
             <CircleAlertIcon className="size-4 shrink-0" />
             {t("reading.audioUnavailable")}
           </p>
@@ -41,7 +42,7 @@ function GalleryItem({ attachment }: { attachment: Attachment }) {
           </audio>
         ))}
       <a
-        className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:bg-muted/60 focus-visible:text-foreground"
+        className="tone-focus flex items-center gap-2 rounded-[var(--tone-radius-md)] px-3 py-2 text-sm text-tone-ink-muted transition-colors hover:text-tone-ink focus-visible:text-tone-ink"
         href={attachment.download_url}
       >
         {isAudio ? (
@@ -50,7 +51,7 @@ function GalleryItem({ attachment }: { attachment: Attachment }) {
           <FileIcon className="size-4 shrink-0" />
         )}
         <span className="min-w-0 flex-1 truncate">{attachment.filename}</span>
-        <span className="shrink-0 text-xs tabular-nums">
+        <span className="shrink-0 text-xs tone-tabular">
           {formatBytes(attachment.size)}
         </span>
       </a>
@@ -79,7 +80,7 @@ function ImageTile({
     return (
       <p
         className={cn(
-          "flex items-center gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-4 text-xs text-muted-foreground",
+          "flex items-center gap-2 rounded-[var(--tone-radius-md)] bg-tone-subtle px-3 py-4 text-sm text-tone-ink-muted",
           tiled && "aspect-square justify-center px-2 text-center",
         )}
       >
@@ -89,13 +90,14 @@ function ImageTile({
     );
   }
   return (
-    <button
+    <Button
       aria-label={attachment.filename}
       className={cn(
-        "block cursor-zoom-in overflow-hidden rounded-lg border border-border/60 bg-muted outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25",
+        "block h-auto cursor-zoom-in overflow-hidden rounded-[var(--tone-radius-md)] bg-tone-subtle p-0 hover:bg-tone-subtle",
         tiled ? "aspect-square w-full" : "w-fit max-w-full",
       )}
       type="button"
+      variant="ghost"
       onClick={onOpen}
     >
       <img
@@ -117,7 +119,7 @@ function ImageTile({
         }
         width={dimensions?.width}
       />
-    </button>
+    </Button>
   );
 }
 

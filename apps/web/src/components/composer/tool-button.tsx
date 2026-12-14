@@ -38,7 +38,7 @@ export function ToolButton({
             aria-label={label}
             aria-pressed={active}
             className={cn(
-              "text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-primary",
+              "text-tone-ink-muted hover:text-tone-ink aria-pressed:bg-tone-accent-soft aria-pressed:text-tone-accent-ink",
               className,
             )}
             render={render}
@@ -54,7 +54,9 @@ export function ToolButton({
       <TooltipContent>
         {label}
         {shortcut && (
-          <span className="ms-2 font-mono opacity-60">{shortcut}</span>
+          <span className="ms-2 font-mono text-tone-primary-fg/80">
+            {shortcut}
+          </span>
         )}
       </TooltipContent>
     </Tooltip>
@@ -65,7 +67,7 @@ export function ToolDivider({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("mx-1 h-4 w-px shrink-0 bg-border", className)}
+      className={cn("mx-1 h-4 w-px shrink-0 bg-tone-border", className)}
     />
   );
 }

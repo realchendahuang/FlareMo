@@ -57,12 +57,12 @@ import { TaskFormDialog } from "./task-form-dialog";
 
 export function StatusIcon({ status }: { status: TaskStatus }) {
   if (status === "done") {
-    return <CheckCircle2Icon className="size-4 text-muted-foreground" />;
+    return <CheckCircle2Icon className="size-4 text-tone-ink-muted" />;
   }
   if (status === "in_progress") {
-    return <CircleDotIcon className="size-4 text-brand-500" />;
+    return <CircleDotIcon className="size-4 text-tone-accent" />;
   }
-  return <CircleIcon className="size-4 text-muted-foreground" />;
+  return <CircleIcon className="size-4 text-tone-ink-muted" />;
 }
 
 export function TaskCard({
@@ -177,7 +177,7 @@ export function TaskCard({
           {hasMeta && (
             <div className="flex items-center gap-1.5">
               {projectName && (
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate text-xs text-tone-ink-muted">
                   {projectName}
                 </span>
               )}
@@ -204,7 +204,7 @@ export function TaskCard({
           <div className="flex items-start gap-2">
             <button
               aria-label={t(ADVANCE_KEY[task.status])}
-              className="mt-0.5 shrink-0 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25"
+              className="tone-focus mt-0.5 shrink-0 cursor-pointer rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:text-tone-ink"
               title={t(ADVANCE_KEY[task.status])}
               type="button"
               onClick={advance}
@@ -215,8 +215,8 @@ export function TaskCard({
               className={
                 "min-w-0 flex-1 text-sm " +
                 (task.status === "done"
-                  ? "text-muted-foreground line-through"
-                  : "")
+                  ? "text-tone-ink-muted line-through"
+                  : "text-tone-ink")
               }
             >
               {task.title}
@@ -225,7 +225,7 @@ export function TaskCard({
               <GripVerticalIcon
                 aria-hidden="true"
                 className={cn(
-                  "mt-1 size-3.5 shrink-0 text-muted-foreground/40 opacity-0 group-hover:opacity-100",
+                  "mt-1 size-3.5 shrink-0 text-tone-ink-faint opacity-0 group-hover:opacity-100",
                   COARSE_VISIBLE,
                 )}
               />
@@ -288,10 +288,10 @@ export function TaskCard({
               {task.due_at && (
                 <span
                   className={cn(
-                    "flex items-center gap-1 text-xs text-muted-foreground",
+                    "flex items-center gap-1 text-xs text-tone-ink-muted",
                     task.status !== "done" &&
                       task.due_at.slice(0, 10) < todayKey() &&
-                      "text-destructive",
+                      "text-[var(--tone-danger-ink)]",
                   )}
                 >
                   <CalendarDaysIcon aria-hidden="true" className="size-3.5" />
@@ -358,7 +358,10 @@ export function SortableTaskCard(props: {
       style={style}
       {...attributes}
       {...listeners}
-      className={cn("rounded-xl", isDragging && "relative z-10 opacity-70")}
+      className={cn(
+        "rounded-[var(--tone-radius-lg)]",
+        isDragging && "relative z-10 opacity-70",
+      )}
     >
       <TaskCard {...props} interactive />
     </div>

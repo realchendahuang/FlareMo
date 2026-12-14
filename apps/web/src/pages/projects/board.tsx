@@ -66,9 +66,9 @@ export function Board({
     return (
       <div className="@container">
         <div className="grid grid-cols-1 gap-3 @min-[380px]:grid-cols-2 @min-[620px]:grid-cols-3">
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-[var(--tone-radius-lg)]" />
+          <Skeleton className="h-40 w-full rounded-[var(--tone-radius-lg)]" />
+          <Skeleton className="h-40 w-full rounded-[var(--tone-radius-lg)]" />
         </div>
       </div>
     );
@@ -77,7 +77,7 @@ export function Board({
   if (hasError) {
     return (
       <QueryErrorState
-        className="min-h-56 border border-border/60 text-muted-foreground"
+        className="min-h-56 border border-tone-border text-tone-ink-muted"
         isRetrying={isRetrying}
         onRetry={onRetry}
       />
@@ -86,7 +86,7 @@ export function Board({
 
   if (tasks.length === 0 && emptyState) {
     return (
-      <Empty className="min-h-56 border border-border/60 bg-card/50 motion-safe:animate-rise">
+      <Empty className="min-h-56 border border-tone-border bg-tone-card motion-safe:animate-rise">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             {emptyState.icon ?? <ListChecksIcon />}
@@ -103,7 +103,7 @@ export function Board({
   if (tasks.length === 0) {
     const inProject = Boolean(selectedProject);
     return (
-      <Empty className="min-h-56 border border-border/60 bg-card/50 motion-safe:animate-rise">
+      <Empty className="min-h-56 border border-tone-border bg-tone-card motion-safe:animate-rise">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <ListChecksIcon />
@@ -363,17 +363,17 @@ function TaskColumn({
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2 px-1">
         <StatusIcon status={status} />
-        <span className="text-sm font-medium">
+        <span className="text-sm font-medium text-tone-ink">
           {t(`projects.status.${status}`)}
         </span>
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="tone-tabular text-xs text-tone-ink-muted">
           {tasks.length}
         </span>
       </div>
       <div
         className={cn(
-          "flex min-h-16 flex-col gap-2 rounded-lg motion-safe:transition-colors motion-safe:duration-150",
-          interactive && isOver && "bg-muted/40",
+          "flex min-h-16 flex-col gap-2 rounded-[var(--tone-radius-md)] motion-safe:transition-colors motion-safe:duration-150",
+          interactive && isOver && "bg-tone-hover",
         )}
         ref={setNodeRef}
       >

@@ -25,22 +25,16 @@ const SIZE_CLASSES = {
   xl: "size-16 text-xl",
 };
 
+/* tone-compliance-ignore:start */
+// boring-avatars parses 6-digit hex strings for internal luminance math.
 export const FLAREMO_AVATAR_PALETTE = [
-  "#FF6B4A", // Flame coral
-  "#FFAA5A", // Warm peach
-  "#FFE194", // Soft sun cream
-  "#264653", // Deep slate
-  "#2A9D8F", // Sage teal
+  "#1a1a17",
+  "#504f4a",
+  "#d95d39",
+  "#1a7e64",
+  "#e6e6e1",
 ];
-
-const PALETTES = [
-  "from-amber-500 to-orange-600",
-  "from-blue-500 to-indigo-600",
-  "from-emerald-500 to-teal-600",
-  "from-purple-500 to-pink-600",
-  "from-rose-500 to-red-600",
-  "from-cyan-500 to-sky-600",
-];
+/* tone-compliance-ignore:end */
 
 function getInitial(name?: string | null): string {
   if (!name) return "?";
@@ -49,16 +43,6 @@ function getInitial(name?: string | null): string {
   // Handle UTF-16 surrogate pairs / code points cleanly
   const firstChar = Array.from(trimmed)[0];
   return firstChar ? firstChar.toUpperCase() : "?";
-}
-
-function getPaletteIndex(name?: string | null): number {
-  if (!name) return 0;
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash << 5) - hash + name.charCodeAt(i);
-    hash |= 0;
-  }
-  return Math.abs(hash) % PALETTES.length;
 }
 
 export function Avatar({
@@ -79,15 +63,16 @@ export function Avatar({
   const seed = name?.trim() || "FlareMo";
   const isInitials = fallbackVariant === "initials";
   const initial = getInitial(name);
-  const palette = PALETTES[getPaletteIndex(name)];
 
   return (
     <div
       aria-label={name ?? "Avatar"}
       className={cn(
-        "relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-medium shadow-2xs transition-colors",
+        "relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-[var(--tone-radius-pill)] font-medium shadow-[var(--tone-shadow-xs)] transition-colors",
         SIZE_CLASSES[size],
-        !showImage && isInitials && cn("bg-gradient-to-br text-white", palette),
+        !showImage &&
+          isInitials &&
+          "border border-tone-border bg-tone-subtle text-tone-ink-secondary",
         className,
       )}
       role="img"

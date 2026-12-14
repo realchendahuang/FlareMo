@@ -89,7 +89,7 @@ export function ComposerToolbar({
   }, []);
   return (
     <div
-      className="flex min-w-0 items-center gap-0.5 overflow-x-auto py-0.5 [scrollbar-width:none] data-[overflow=true]:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] rtl:data-[overflow=true]:[mask-image:linear-gradient(to_left,black_calc(100%-20px),transparent)] [&::-webkit-scrollbar]:hidden"
+      className="tone-no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto py-0.5 data-[overflow=true]:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] rtl:data-[overflow=true]:[mask-image:linear-gradient(to_left,black_calc(100%-20px),transparent)]"
       data-overflow={hasMoreToRight ? "true" : undefined}
       onScroll={(event) => setHasMoreToRight(hasMoreToEnd(event.currentTarget))}
       ref={railRef}

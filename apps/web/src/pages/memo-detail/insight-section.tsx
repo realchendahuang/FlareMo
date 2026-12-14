@@ -140,12 +140,12 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
   return (
     <section
-      className="flex flex-col gap-3 border-t border-border/60 pt-4"
+      className="flex flex-col gap-3 border-t border-tone-border pt-4"
       data-slot="insight-section"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium">
-          <SparklesIcon className="size-3.5 text-brand-600 dark:text-brand-400" />
+        <h2 className="flex items-center gap-1.5 text-sm font-medium text-tone-ink">
+          <SparklesIcon className="size-3.5 text-tone-accent-ink" />
           {t("insight.title")}
         </h2>
         {!insight && (
@@ -168,7 +168,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
       </div>
 
       {!insight && !createMutation.isPending && (
-        <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
+        <p className="text-sm leading-relaxed text-pretty text-tone-ink-muted">
           {t("insight.description")}
         </p>
       )}
@@ -190,11 +190,11 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
       {waiting && (
         <div className="flex flex-col gap-1">
-          <p className="flex items-center gap-2 text-sm">
+          <p className="flex items-center gap-2 text-sm text-tone-ink">
             <Spinner className="size-3.5" />
             {t("insight.pending")}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-tone-ink-muted">
             {t("insight.pendingHint")}
           </p>
         </div>
@@ -203,8 +203,10 @@ export function InsightSection({ memoId }: { memoId: string }) {
       {waitingTimedOut && (
         <div className="flex flex-col items-start gap-2">
           <div className="flex flex-col gap-0.5">
-            <p className="text-sm font-medium">{t("insight.timeoutTitle")}</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-sm font-medium text-tone-ink">
+              {t("insight.timeoutTitle")}
+            </p>
+            <p className="text-sm leading-relaxed text-tone-ink-muted">
               {t("insight.timeoutDescription")}
             </p>
           </div>
@@ -218,7 +220,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
         <div className="flex flex-col items-start gap-2">
           <Alert variant="destructive">
             <p className="font-medium">{t("insight.failedTitle")}</p>
-            <p className="mt-0.5 text-xs">
+            <p className="mt-0.5 text-sm">
               {insight?.error?.trim() || t("insight.failedFallback")}
             </p>
           </Alert>
@@ -232,7 +234,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
               {t("insight.retry")}
             </Button>
             <Button
-              className="text-muted-foreground hover:text-destructive"
+              className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
               onClick={() => setConfirmingDelete(true)}
               size="sm"
               variant="ghost"
@@ -245,9 +247,9 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
       {status === "done" && (
         <div className="flex flex-col items-start gap-2">
-          <div className="w-full rounded-lg border border-border/60 bg-muted/30 p-3">
+          <div className="w-full rounded-[var(--tone-radius-md)] bg-tone-subtle p-3">
             {insight?.result === null || insight?.result === undefined ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-tone-ink-muted">
                 {t("insight.emptyResult")}
               </p>
             ) : (
@@ -255,7 +257,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
             )}
           </div>
           <Button
-            className="text-muted-foreground hover:text-destructive"
+            className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
             onClick={() => setConfirmingDelete(true)}
             size="sm"
             variant="ghost"

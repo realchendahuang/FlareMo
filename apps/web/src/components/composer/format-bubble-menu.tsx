@@ -24,6 +24,7 @@ import {
   toggleFormat,
 } from "@/components/composer/format-actions";
 import { ToolButton, ToolDivider } from "@/components/composer/tool-button";
+import { Input } from "@/components/ui/input";
 import { type TranslationKey, useI18n } from "@/i18n";
 
 type Mode = "format" | "link";
@@ -212,7 +213,7 @@ export function FormatBubbleMenu({
 
   return (
     <BubbleMenu
-      className="z-40"
+      className="z-[var(--tone-z-popover)]"
       editor={editor}
       options={{
         placement: coarsePointer ? "bottom" : "top",
@@ -239,17 +240,17 @@ export function FormatBubbleMenu({
     >
       <div
         aria-label={t("composer.formatMenu")}
-        className="flex items-center gap-0.5 rounded-lg border border-border/60 bg-popover p-1 text-popover-foreground shadow-lg"
+        className="tone-glass-floating flex items-center gap-0.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-popover p-1 text-tone-ink shadow-[var(--tone-shadow-popover)]"
         data-testid="format-bubble-menu"
         role="toolbar"
       >
         {mode === "link" ? (
           <div className="flex items-center gap-0.5">
-            <input
+            <Input
               aria-label={t("composer.link")}
               autoCapitalize="off"
               autoComplete="off"
-              className="h-7 w-56 rounded-md bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
+              className="h-7 w-56 rounded-[var(--tone-radius-sm)] border-transparent bg-transparent px-2 text-sm shadow-none hover:border-transparent focus-visible:border-transparent"
               inputMode="url"
               placeholder={t("composer.linkPlaceholder")}
               ref={inputRef}
@@ -294,7 +295,7 @@ export function FormatBubbleMenu({
         ) : collapsedInLink ? (
           <>
             <a
-              className="max-w-56 truncate px-2 text-sm text-brand-600 underline decoration-brand-400/40 underline-offset-4 dark:text-brand-300"
+              className="tone-focus max-w-56 truncate rounded-[var(--tone-radius-sm)] px-2 text-sm text-tone-accent-ink underline decoration-tone-accent-border underline-offset-4"
               href={currentHref}
               rel="noopener noreferrer"
               target="_blank"

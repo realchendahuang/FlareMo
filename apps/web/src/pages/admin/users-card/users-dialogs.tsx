@@ -102,14 +102,14 @@ function CreateUserDialog({
           <DialogTitle>{t("admin.createUser")}</DialogTitle>
         </DialogHeader>
         <form
-          className="flex flex-col gap-3"
+          className="tone-stack flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             void handleCreateUser();
           }}
         >
           <label
-            className="flex flex-col gap-1.5 text-sm font-medium"
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="admin-name"
           >
             {t("auth.displayName")}
@@ -125,7 +125,7 @@ function CreateUserDialog({
             />
           </label>
           <label
-            className="flex flex-col gap-1.5 text-sm font-medium"
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="admin-email"
           >
             {t("auth.email")}
@@ -140,10 +140,10 @@ function CreateUserDialog({
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          <p className="flex items-center gap-1 text-xs leading-5 text-muted-foreground">
+          <div className="flex items-center gap-1 text-[13px] leading-5 text-tone-ink-muted">
             <InfoTip text={t("admin.activationDescription")} />
             <span className="sr-only">{t("admin.activationDescription")}</span>
-          </p>
+          </div>
           {createError && <Alert variant="destructive">{createError}</Alert>}
           <DialogFooter>
             <Button

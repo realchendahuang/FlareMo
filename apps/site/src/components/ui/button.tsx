@@ -4,31 +4,32 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer active:scale-[0.98] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "tone-btn tone-focus tone-pressable inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--tone-radius-md)] text-[length:var(--tone-text-caption)] font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)] select-none cursor-pointer disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-tone-danger [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 active:translate-y-px",
+          "bg-tone-primary text-tone-primary-fg shadow-[var(--tone-bevel-primary),var(--tone-shadow-xs)] hover:bg-tone-primary-hover",
         flame:
-          "bg-brand-gradient text-white shadow-md hover:brightness-105 active:translate-y-px",
+          "bg-tone-primary text-tone-primary-fg shadow-[var(--tone-bevel-primary),var(--tone-shadow-xs)] hover:bg-tone-primary-hover",
         secondary:
-          "bg-surface text-ink shadow-[var(--panel-elev)] hover:bg-wash active:translate-y-px",
+          "bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-border),var(--tone-shadow-xs)] hover:bg-tone-hover",
         outline:
-          "border border-line bg-soft-surface text-ink hover:bg-wash-strong active:translate-y-px",
-        ghost: "text-mist hover:bg-wash hover:text-ink",
-        link: "text-signal underline-offset-4 hover:underline",
+          "border border-[var(--tone-border-control)] bg-tone-surface text-tone-ink hover:bg-tone-hover",
+        ghost: "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
+        link: "text-tone-ink underline-offset-4 hover:underline",
         destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20",
+          "bg-tone-danger-solid text-tone-danger-fg shadow-[var(--tone-bevel-solid),var(--tone-shadow-xs)] hover:opacity-90",
       },
       size: {
         default: "h-10 px-5",
-        xs: "h-7 gap-1 rounded-full px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-9 gap-1.5 rounded-full px-4 text-xs sm:text-sm",
-        lg: "h-12 rounded-full px-7 text-base font-semibold",
-        icon: "size-10 rounded-full",
-        "icon-sm": "size-8 rounded-full [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-lg": "size-12 rounded-full",
+        xs: "tone-touch-target h-8 gap-1 rounded-[var(--tone-radius-sm)] px-3 text-[length:var(--tone-text-xs)] [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-9 gap-1.5 px-4 text-[length:var(--tone-text-sm)]",
+        lg: "h-11 px-6 text-[length:var(--tone-text-base)] font-medium",
+        icon: "size-10",
+        "icon-sm":
+          "tone-touch-target size-8 [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-lg": "size-11",
       },
     },
     defaultVariants: {
@@ -61,7 +62,7 @@ function Button({
       "data-slot": "button",
       "data-variant": variant,
       "data-size": size,
-      className: cn(buttonVariants({ variant, size, className })),
+      className: cn(buttonVariants({ variant, size }), className),
       ...props,
     },
   });

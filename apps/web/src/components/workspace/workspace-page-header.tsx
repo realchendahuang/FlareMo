@@ -33,8 +33,10 @@ export function WorkspacePageHeader({
   return (
     <header
       className={cn(
-        "z-20 shrink-0 border-b bg-background/90 backdrop-blur-md motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200",
-        isScrolled ? "border-border shadow-xs" : "border-transparent",
+        "z-[var(--tone-z-header)] shrink-0 border-b motion-safe:transition-[border-color,box-shadow,background-color] motion-safe:duration-200",
+        isScrolled
+          ? "tone-glass-bar border-tone-border shadow-[var(--tone-shadow-xs)]"
+          : "border-transparent bg-tone-bg",
       )}
     >
       {/* The bar spans the whole area beside the sidebar (its hairline and
@@ -61,12 +63,12 @@ export function WorkspacePageHeader({
             {icon ? (
               <span
                 aria-hidden="true"
-                className="flex shrink-0 text-muted-foreground [&_svg]:size-4 [&_svg]:text-current!"
+                className="flex shrink-0 text-tone-ink-muted [&_svg]:size-4 [&_svg]:text-current!"
               >
                 {icon}
               </span>
             ) : null}
-            <h1 className="min-w-0 truncate text-[15px] leading-none font-semibold tracking-tight">
+            <h1 className="min-w-0 truncate font-heading text-[15px] leading-none font-semibold tracking-tight text-tone-ink">
               {title}
             </h1>
           </div>

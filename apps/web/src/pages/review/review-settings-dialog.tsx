@@ -135,7 +135,7 @@ export function ReviewSettingsDialog({
 
         {hasError ? (
           <QueryErrorState
-            className="min-h-40 py-6 text-muted-foreground"
+            className="min-h-40 py-6 text-tone-ink-muted"
             isRetrying={retrying}
             onRetry={() => {
               if (settingsQuery.isError) void settingsQuery.refetch();
@@ -145,13 +145,13 @@ export function ReviewSettingsDialog({
         ) : (
           <>
             <section className="flex flex-col gap-2.5">
-              <h3 className="text-xs font-medium text-muted-foreground">
+              <h3 className="text-xs font-medium text-tone-ink-muted">
                 {t("review.excludedTagsTitle")}
               </h3>
               {loading ? (
                 <Skeleton className="h-16 w-full" />
               ) : tags.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-tone-ink-muted">
                   {t("review.excludedTagsEmpty")}
                 </p>
               ) : (
@@ -162,36 +162,40 @@ export function ReviewSettingsDialog({
                       !active &&
                       excluded.some((item) => tag.startsWith(`${item}/`));
                     return (
-                      <button
+                      <Button
                         aria-pressed={active || covered}
                         className={cn(
-                          "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/25",
-                          active
-                            ? "border-foreground bg-foreground text-background"
-                            : covered
-                              ? "cursor-default border-border bg-muted text-muted-foreground line-through decoration-muted-foreground/50"
-                              : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground",
+                          "h-7 rounded-[var(--tone-radius-pill)] px-2.5 text-xs",
+                          covered &&
+                            "border-tone-border bg-tone-subtle text-tone-ink-muted line-through decoration-tone-ink-faint shadow-none hover:bg-tone-subtle",
+                          !active &&
+                            !covered &&
+                            "border-tone-border text-tone-ink-muted hover:text-tone-ink",
                         )}
                         disabled={covered || mutation.isPending}
                         key={tag}
+                        size="sm"
                         type="button"
+                        variant={active ? "default" : "outline"}
                         onClick={() => toggle(tag)}
                       >
                         {active && <CheckIcon className="size-3" />}#{tag}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-tone-ink-muted">
                 {t("review.excludedTagsHint")}
               </p>
             </section>
 
-            <section className="flex items-center justify-between gap-3 border-t border-border/60 pt-4">
+            <section className="flex items-center justify-between gap-3 border-t border-tone-border pt-4">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="text-sm">{t("review.mutedTitle")}</p>
-                <p className="text-xs text-muted-foreground tabular-nums">
+                <p className="text-sm font-medium text-tone-ink">
+                  {t("review.mutedTitle")}
+                </p>
+                <p className="tone-tabular text-sm text-tone-ink-muted">
                   {loading
                     ? "\u00a0"
                     : mutedCount > 0

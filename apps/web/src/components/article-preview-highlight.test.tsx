@@ -20,12 +20,14 @@ describe("web article preview highlighting", () => {
     await preloadWebCodeLanguages(content);
     const highlighter = await getWebHighlighter();
     return renderToStaticMarkup(
-      <Markdown
-        rehypePlugins={buildShikiRehypePlugins(highlighter)}
-        remarkPlugins={[remarkGfm]}
-      >
-        {content}
-      </Markdown>,
+      <div className="article-paper tone-surface">
+        <Markdown
+          rehypePlugins={buildShikiRehypePlugins(highlighter)}
+          remarkPlugins={[remarkGfm]}
+        >
+          {content}
+        </Markdown>
+      </div>,
     );
   };
 

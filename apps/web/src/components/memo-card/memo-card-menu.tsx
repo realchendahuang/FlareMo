@@ -95,7 +95,7 @@ export function MemoCardMenu({
             render={
               <Button
                 aria-label={t("common.actions")}
-                className="opacity-100 motion-safe:transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                className="text-tone-ink-muted opacity-100 hover:text-tone-ink motion-safe:transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                 size="icon-sm"
                 variant="ghost"
               >

@@ -31,7 +31,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="space-y-24 sm:space-y-32 pb-24 overflow-x-hidden">
+    <div className="tone-stack gap-24 sm:gap-32 bg-tone-bg pb-24 text-tone-ink overflow-x-hidden">
       <Hero home={home} locale={locale} />
       <InteractiveShowcase showcase={showcase} />
       <BentoFeatures

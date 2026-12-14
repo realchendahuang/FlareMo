@@ -17,6 +17,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
 import { formatMemoRelativeTime, formatMemoTime } from "@/lib/memo";
@@ -58,10 +59,8 @@ function CommentRow({
     <li className="group/comment flex gap-2.5 py-2.5">
       <Avatar className="mt-0.5 shrink-0" name={name} size="sm" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex h-5 items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="truncate font-medium text-foreground/85">
-            {name}
-          </span>
+        <div className="flex h-5 items-center gap-1.5 text-xs text-tone-ink-muted">
+          <span className="truncate font-medium text-tone-ink">{name}</span>
           <span aria-hidden="true">·</span>
           <time
             className="shrink-0"
@@ -178,11 +177,11 @@ function CommentComposer({
 
   return (
     <form onSubmit={submit}>
-      <div className="flex items-end gap-2 rounded-xl border border-input bg-card py-1 ps-3 pe-1 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20 dark:bg-input/20">
-        <textarea
+      <div className="flex items-end gap-2 rounded-[var(--tone-radius-lg)] border border-[var(--tone-border-control)] bg-tone-input py-1 ps-3 pe-1 shadow-[var(--tone-input-trough)] transition-[border-color,box-shadow] focus-within:border-tone-ink focus-within:shadow-[var(--tone-shadow-focus)]">
+        <Textarea
           aria-autocomplete={mentions ? "list" : undefined}
           aria-label={t("comments.placeholder")}
-          className="max-h-40 min-h-8 flex-1 resize-none bg-transparent py-1.5 text-base leading-5 outline-none [field-sizing:content] placeholder:text-muted-foreground md:text-sm"
+          className="tone-input-focus max-h-40 min-h-8 flex-1 resize-none border-0 bg-transparent px-0 py-1.5 text-base leading-5 shadow-none hover:border-transparent focus-visible:border-transparent focus-visible:shadow-none md:text-sm"
           disabled={createMutation.isPending}
           placeholder={
             mentions
@@ -246,15 +245,15 @@ function CommentComposer({
       {showSuggestions && (
         <div
           aria-label={t("comments.mentionList")}
-          className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-border/60 bg-popover p-1 shadow-lg motion-safe:animate-rise"
+          className="tone-scrollbar mt-1 max-h-56 overflow-y-auto rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-popover p-1 shadow-[var(--tone-shadow-card)] motion-safe:animate-rise"
           role="listbox"
         >
           {suggestions.map((person, index) => (
             <div
               aria-selected={index === highlighted}
               className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground",
-                index === highlighted && "bg-accent text-accent-foreground",
+                "flex cursor-pointer items-center gap-2 rounded-[var(--tone-radius-sm)] px-2 py-1.5 text-sm text-tone-ink-secondary",
+                index === highlighted && "bg-tone-hover text-tone-ink",
               )}
               key={person.username}
               role="option"
@@ -266,10 +265,12 @@ function CommentComposer({
               onMouseMove={() => setActiveIndex(index)}
             >
               <Avatar name={person.displayName} size="xs" />
-              <span className="truncate text-foreground">
+              <span className="truncate text-tone-ink">
                 {person.displayName}
               </span>
-              <span className="truncate text-xs">@{person.username}</span>
+              <span className="truncate text-xs text-tone-ink-muted">
+                @{person.username}
+              </span>
             </div>
           ))}
         </div>
@@ -366,18 +367,18 @@ export function MemoComments({
     <section
       aria-label={t("comments.title")}
       className={cn(
-        "flex flex-col border-t border-border/60",
+        "flex flex-col border-t border-tone-border",
         inline ? "mt-1 gap-1 pt-1" : "gap-2 pt-4",
       )}
       id={inline ? undefined : "comments"}
       ref={sectionRef}
     >
       {!inline && (
-        <h2 className="flex items-center gap-1.5 text-sm font-medium">
-          <MessageCircleIcon className="size-4 text-muted-foreground" />
+        <h2 className="flex items-center gap-1.5 text-sm font-medium text-tone-ink">
+          <MessageCircleIcon className="size-4 text-tone-ink-muted" />
           {t("comments.title")}
           {comments.length > 0 && (
-            <span className="tabular-nums text-muted-foreground">
+            <span className="tone-tabular text-tone-ink-muted">
               {comments.length}
             </span>
           )}
@@ -385,7 +386,7 @@ export function MemoComments({
       )}
       {commentsQuery.isLoading && (
         <div className="flex gap-2.5 py-2.5">
-          <Skeleton className="size-6 rounded-full" />
+          <Skeleton className="size-6 rounded-[var(--tone-radius-pill)]" />
           <div className="flex flex-1 flex-col gap-1.5">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="h-4 w-3/4" />
@@ -394,11 +395,11 @@ export function MemoComments({
       )}
       {commentsQuery.isError && !commentsQuery.data && (
         <div
-          className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/35 px-3 py-2 text-xs text-muted-foreground"
+          className="flex items-center justify-between gap-2 rounded-[var(--tone-radius-md)] bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted"
           role="alert"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            <CircleAlertIcon className="size-3.5 shrink-0 text-destructive" />
+            <CircleAlertIcon className="size-3.5 shrink-0 text-[var(--tone-danger-ink)]" />
             <span className="truncate">{t("toast.requestFailed")}</span>
           </span>
           <Button
@@ -415,7 +416,7 @@ export function MemoComments({
       )}
       {hidden > 0 && (
         <Link
-          className="w-fit py-1.5 text-xs text-muted-foreground hover:text-foreground"
+          className="tone-focus w-fit rounded-[var(--tone-radius-sm)] py-1.5 text-xs text-tone-ink-muted hover:text-tone-ink"
           hash="comments"
           params={{ memoId }}
           to="/memo/$memoId"
@@ -444,7 +445,7 @@ export function MemoComments({
         </ul>
       )}
       {commentsQuery.data && comments.length === 0 && !canComment && (
-        <p className="py-2 text-sm text-muted-foreground">
+        <p className="py-2 text-sm text-tone-ink-muted">
           {t("comments.empty")}
         </p>
       )}

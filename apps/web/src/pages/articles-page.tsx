@@ -203,7 +203,7 @@ export function ArticlesPage() {
           />
         )}
         {articlesQuery.data && articles.length === 0 && (
-          <Empty className="min-h-72 border border-border/60 bg-card/50 motion-safe:animate-rise">
+          <Empty className="min-h-72 border border-tone-border bg-tone-card motion-safe:animate-rise">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon className="size-5" />
@@ -244,7 +244,7 @@ export function ArticlesPage() {
           </div>
         )}
         {articles.length > 0 && visible.length === 0 && (
-          <Empty className="min-h-48 border border-border/60 bg-card/40 motion-safe:animate-rise">
+          <Empty className="min-h-48 border border-tone-border bg-tone-card motion-safe:animate-rise">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon />
@@ -254,7 +254,7 @@ export function ArticlesPage() {
           </Empty>
         )}
         {visible.length > 0 && (
-          <ul className="paper divide-y divide-border/60 overflow-hidden rounded-xl border border-border/80 bg-card">
+          <ul className="tone-surface divide-y divide-tone-border overflow-hidden rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card">
             {visible.map((article) => {
               const published = article.status === "published";
               const trashed = Boolean(article.deleted_at);
@@ -262,16 +262,16 @@ export function ArticlesPage() {
                 <li
                   className={cn(
                     "group relative flex items-center gap-3 px-4 py-3 motion-safe:transition-colors",
-                    !trashed && "hover:bg-muted/40",
+                    !trashed && "hover:bg-tone-hover",
                   )}
                   key={article.id}
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <button
                       className={cn(
-                        "min-w-0 truncate text-start text-[15px] font-medium outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/25 focus-visible:after:ring-inset",
-                        !article.title && "text-muted-foreground",
-                        trashed && "text-muted-foreground",
+                        "tone-focus min-w-0 truncate rounded-[var(--tone-radius-sm)] text-start text-[15px] font-medium text-tone-ink after:absolute after:inset-0 after:content-['']",
+                        !article.title && "text-tone-ink-muted",
+                        trashed && "text-tone-ink-muted",
                       )}
                       disabled={trashed}
                       type="button"
@@ -280,25 +280,25 @@ export function ArticlesPage() {
                       {article.title || t("article.untitled")}
                     </button>
                     {article.description && (
-                      <p className="truncate text-xs text-muted-foreground">
+                      <p className="truncate text-sm text-tone-ink-muted">
                         {article.description}
                       </p>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex shrink-0 items-center gap-2 text-xs text-tone-ink-muted">
                     {!trashed &&
                       (published ? (
-                        <span className="inline-flex items-center gap-1.5 text-success-emphasis">
+                        <span className="inline-flex items-center gap-1.5 text-[var(--tone-success-ink)]">
                           <span
                             aria-hidden="true"
-                            className="size-1.5 rounded-full bg-success"
+                            className="size-1.5 rounded-full bg-tone-success"
                           />
                           {t("article.publishedBadge")}
                         </span>
                       ) : (
                         <span>{t("article.draftBadge")}</span>
                       ))}
-                    <span className="hidden tabular-nums sm:inline">
+                    <span className="tone-tabular hidden sm:inline">
                       {shortDate(
                         published && article.published_at
                           ? article.published_at

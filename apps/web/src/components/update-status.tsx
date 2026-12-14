@@ -101,15 +101,15 @@ export function UpdateStatusDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
-          <div className="flex items-start gap-3 pr-7">
+          <div className="flex items-start gap-3 pe-7">
             {appInfo && release && (
               <span
                 aria-hidden="true"
                 className={cn(
-                  "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full",
+                  "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[var(--tone-radius-pill)]",
                   updateAvailable
-                    ? "bg-primary/10 text-primary"
-                    : "bg-success/10 text-success",
+                    ? "bg-tone-accent-soft text-tone-accent-ink"
+                    : "bg-tone-success-soft text-[var(--tone-success-ink)]",
                 )}
               >
                 {updateAvailable ? (
@@ -137,7 +137,7 @@ export function UpdateStatusDialog({
         </DialogHeader>
 
         {updateAvailable && !appInfo?.update_workflow_url && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-tone-ink-muted">
             {t("update.repositoryNotConfigured")}
           </p>
         )}

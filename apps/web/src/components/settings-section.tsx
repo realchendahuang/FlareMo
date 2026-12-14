@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function SettingsIconBadge({
   icon: Icon,
   className,
-  color = "bg-muted text-muted-foreground",
+  color = "bg-tone-subtle text-tone-ink-muted",
 }: {
   icon: LucideIcon;
   className?: string;
@@ -14,7 +14,7 @@ export function SettingsIconBadge({
   return (
     <div
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-lg border border-border/40 transition-colors",
+        "flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] border border-tone-border-subtle transition-colors",
         color,
         className,
       )}
@@ -38,15 +38,15 @@ export function SettingsSectionGroup({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {title && (
-        <div className="px-3 text-xs font-medium text-muted-foreground">
+        <div className="px-3 text-[13px] font-medium text-tone-ink-muted">
           {title}
         </div>
       )}
-      <div className="paper overflow-hidden rounded-xl border border-border/60 bg-card divide-y divide-border/40 shadow-xs">
+      <div className="tone-settings-group overflow-hidden rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card divide-y divide-tone-border-subtle shadow-[var(--tone-shadow-card)]">
         {children}
       </div>
       {footer && (
-        <div className="px-3 text-xs text-muted-foreground leading-relaxed">
+        <div className="px-3 text-[13px] leading-relaxed text-tone-ink-muted">
           {footer}
         </div>
       )}
@@ -69,7 +69,7 @@ export type SettingsRowProps = ComponentPropsWithoutRef<"div"> & {
 
 export function SettingsRow({
   icon: Icon,
-  iconColor = "bg-muted text-muted-foreground",
+  iconColor = "bg-tone-subtle text-tone-ink-muted",
   label,
   description,
   value,
@@ -89,7 +89,7 @@ export function SettingsRow({
             icon={Icon}
             color={
               destructive
-                ? "border-destructive/20 bg-destructive/10 text-destructive"
+                ? "border-[var(--tone-danger-border)] bg-tone-danger-soft text-[var(--tone-danger-ink)]"
                 : iconColor
             }
           />
@@ -97,14 +97,14 @@ export function SettingsRow({
         <div className="min-w-0">
           <div
             className={cn(
-              "text-sm font-medium leading-tight truncate",
-              destructive ? "text-destructive" : "text-foreground",
+              "truncate text-sm font-medium leading-tight",
+              destructive ? "text-[var(--tone-danger-ink)]" : "text-tone-ink",
             )}
           >
             {label}
           </div>
           {description && (
-            <div className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
+            <div className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-tone-ink-muted">
               {description}
             </div>
           )}
@@ -113,13 +113,13 @@ export function SettingsRow({
 
       <div className="flex shrink-0 items-center gap-2">
         {value && (
-          <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[140px] sm:max-w-[200px]">
+          <span className="max-w-[140px] truncate text-[13px] text-tone-ink-muted sm:max-w-[200px] sm:text-sm">
             {value}
           </span>
         )}
         {action}
         {chevron && (
-          <ChevronRightIcon className="size-4 text-muted-foreground/50 shrink-0" />
+          <ChevronRightIcon className="size-4 shrink-0 text-tone-ink-faint rtl:rotate-180" />
         )}
       </div>
     </>
@@ -132,9 +132,9 @@ export function SettingsRow({
         disabled={disabled}
         onClick={onClick}
         className={cn(
-          "flex min-h-[46px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors cursor-pointer hover:bg-accent/40 active:bg-accent/60",
-          disabled && "opacity-60 pointer-events-none",
-          destructive && "text-destructive",
+          "tone-focus flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-start transition-colors hover:bg-tone-hover active:bg-tone-selected",
+          disabled && "pointer-events-none opacity-60",
+          destructive && "text-[var(--tone-danger-ink)]",
           className,
         )}
       >
@@ -147,8 +147,8 @@ export function SettingsRow({
     <div
       className={cn(
         "flex min-h-[46px] items-center justify-between gap-3 px-3.5 py-2.5 transition-colors",
-        disabled && "opacity-60 pointer-events-none",
-        destructive && "text-destructive",
+        disabled && "pointer-events-none opacity-60",
+        destructive && "text-[var(--tone-danger-ink)]",
         className,
       )}
       {...props}

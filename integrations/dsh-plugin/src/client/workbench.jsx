@@ -72,7 +72,7 @@ export function ConnectGuide({ tr, loadError, onRetry, call, connection, onConne
       <div style={{ width: '100%', maxWidth: 520 }}>
         {adding ? (
           <div style={{ marginBottom: 16 }}>
-            <button type="button" className="fm-btn" data-variant="ghost" data-size="sm" onClick={onBack}>
+            <button type="button" className="fm-btn tone-btn tone-focus" data-variant="ghost" data-size="sm" onClick={onBack}>
               <IconChevronLeft size={14} />
               {tr('backToWorkbench')}
             </button>
@@ -118,11 +118,10 @@ export function ConnectGuide({ tr, loadError, onRetry, call, connection, onConne
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
-          <button type="button" className="fm-btn" data-variant="ghost" data-size="sm" onClick={onRetry}>
+          <button type="button" className="fm-btn tone-btn tone-focus" data-variant="ghost" data-size="sm" onClick={onRetry}>
             <IconRefresh size={14} />
             {tr('guideRetry')}
           </button>
-          <span style={{ ...T.micro, color: C.textSecondary, lineHeight: '17px' }}>{tr('guideInlineHint')}</span>
         </div>
       </div>
     </div>
@@ -223,7 +222,7 @@ export function Workbench({ t, call }) {
   // 未连接：连接引导（含添加实例）。
   if (!loading && !connected) {
     return (
-      <div className="dsh-flaremo-root" style={{ height: '100%', minHeight: 0 }}>
+      <div className="dsh-flaremo-root tone-app" style={{ height: '100%', minHeight: 0 }}>
         {addingInstance ? (
           <ConnectGuide
             tr={tr}
@@ -254,7 +253,7 @@ export function Workbench({ t, call }) {
 
   return (
     <div
-      className="dsh-flaremo-root"
+      className="dsh-flaremo-root tone-app"
       style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}
     >
       {embedUrl === null ? (
@@ -281,13 +280,13 @@ export function Workbench({ t, call }) {
             </div>
             {loading ? null : (
               <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="fm-btn" data-variant="outline" data-size="sm" onClick={refresh}>
+                <button type="button" className="fm-btn tone-btn tone-focus" data-variant="outline" data-size="sm" onClick={refresh}>
                   <IconRefresh size={14} />
                   {tr('guideRetry')}
                 </button>
                 <button
                   type="button"
-                  className="fm-btn"
+                  className="fm-btn tone-btn tone-focus"
                   data-variant="ghost"
                   data-size="sm"
                   onClick={() => setAddingInstance(true)}

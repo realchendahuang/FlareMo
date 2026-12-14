@@ -34,7 +34,7 @@ type ImageLightboxProps = {
 };
 
 const TOOL_CLASS =
-  "size-8 text-white/80 hover:bg-white/15 hover:text-white disabled:text-white/30";
+  "size-8 text-tone-primary-fg/80 hover:bg-tone-primary-fg/15 hover:text-tone-primary-fg disabled:text-tone-primary-fg/30 dark:text-tone-ink/80 dark:hover:bg-tone-ink/15 dark:hover:text-tone-ink dark:disabled:text-tone-ink/30";
 
 /**
  * Full-surface image preview. At the fit scale the image fills the viewport
@@ -129,9 +129,9 @@ export function ImageLightbox({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards" />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-[var(--tone-z-modal)] bg-tone-ink/88 duration-200 ease-signal supports-backdrop-filter:backdrop-blur-md data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards dark:bg-tone-bg/92" />
         <DialogPrimitive.Popup
-          className="fixed inset-0 z-50 flex flex-col p-3 outline-none select-none duration-200 ease-signal sm:p-4 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97 data-closed:fill-mode-forwards"
+          className="tone-focus fixed inset-0 z-[var(--tone-z-modal)] flex flex-col p-3 select-none duration-200 ease-signal sm:p-4 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97 data-closed:fill-mode-forwards"
           initialFocus={viewportRef}
           onKeyDown={(event) => {
             if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -159,11 +159,11 @@ export function ImageLightbox({
           <DialogPrimitive.Title className="sr-only">
             {image.filename || image.alt || "Image"}
           </DialogPrimitive.Title>
-          <div className="relative z-10 flex items-center justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-2 text-xs text-white/70">
+          <div className="relative z-[var(--tone-z-sticky)] flex items-center justify-between gap-3">
+            <span className="flex min-w-0 items-center gap-2 text-xs text-tone-primary-fg/75 dark:text-tone-ink/75">
               {count > 1 && (
                 <span
-                  className="shrink-0 tabular-nums text-white/90"
+                  className="shrink-0 tone-tabular text-tone-primary-fg dark:text-tone-ink"
                   data-lightbox-counter
                 >
                   {index + 1} / {count}
@@ -188,7 +188,7 @@ export function ImageLightbox({
                 >
                   <ZoomOutIcon className="size-4" />
                 </Button>
-                <span className="min-w-10 text-center text-xs tabular-nums text-white/70">
+                <span className="min-w-10 text-center text-xs tone-tabular text-tone-primary-fg/75 dark:text-tone-ink/75">
                   {Math.round(scale * 100)}%
                 </span>
                 <Button
@@ -252,7 +252,7 @@ export function ImageLightbox({
             {/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-close & zoomed drag-to-pan */}
             <div
               className={cn(
-                "flex size-full overflow-auto outline-none",
+                "tone-input-focus tone-scrollbar flex size-full overflow-auto",
                 scale === MIN_SCALE && "cursor-zoom-out",
                 scale > MIN_SCALE &&
                   (isDraggingPan ? "cursor-grabbing" : "cursor-grab"),
@@ -306,7 +306,7 @@ export function ImageLightbox({
               <img
                 alt={image.alt ?? image.filename ?? ""}
                 className={cn(
-                  "m-auto block max-w-none rounded-lg shadow-2xl motion-safe:animate-fade",
+                  "m-auto block max-w-none rounded-[var(--tone-radius-md)] shadow-[var(--tone-shadow-popover)] motion-safe:animate-fade",
                   scale === MIN_SCALE ? "cursor-zoom-in" : "cursor-inherit",
                 )}
                 decoding="async"
@@ -336,7 +336,7 @@ export function ImageLightbox({
               <>
                 <Button
                   aria-label={t("imageViewer.previous")}
-                  className="absolute start-1 top-1/2 size-10 -translate-y-1/2 rounded-full bg-black/40 text-white/90 hover:bg-black/60 hover:text-white sm:start-2"
+                  className="absolute start-1 top-1/2 size-10 -translate-y-1/2 rounded-[var(--tone-radius-pill)] bg-tone-ink/50 text-tone-primary-fg/90 hover:bg-tone-ink/70 hover:text-tone-primary-fg sm:start-2 dark:bg-tone-surface/75 dark:text-tone-ink/90 dark:hover:bg-tone-surface dark:hover:text-tone-ink"
                   size="icon"
                   title={t("imageViewer.previous")}
                   type="button"
@@ -347,7 +347,7 @@ export function ImageLightbox({
                 </Button>
                 <Button
                   aria-label={t("imageViewer.next")}
-                  className="absolute end-1 top-1/2 size-10 -translate-y-1/2 rounded-full bg-black/40 text-white/90 hover:bg-black/60 hover:text-white sm:end-2"
+                  className="absolute end-1 top-1/2 size-10 -translate-y-1/2 rounded-[var(--tone-radius-pill)] bg-tone-ink/50 text-tone-primary-fg/90 hover:bg-tone-ink/70 hover:text-tone-primary-fg sm:end-2 dark:bg-tone-surface/75 dark:text-tone-ink/90 dark:hover:bg-tone-surface dark:hover:text-tone-ink"
                   size="icon"
                   title={t("imageViewer.next")}
                   type="button"

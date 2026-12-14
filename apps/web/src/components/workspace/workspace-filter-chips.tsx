@@ -38,9 +38,9 @@ export function WorkspaceFilterChips({
       .length > 1;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground motion-safe:animate-rise">
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-tone-ink-muted motion-safe:animate-rise">
       {query.trim() && !dayFilter && !isSemanticSearch && (
-        <span className="flex h-7 items-center gap-1.5 rounded-md bg-muted px-2">
+        <span className="flex h-7 items-center gap-1.5 rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2 text-tone-ink-secondary">
           {t("search.globalScope")}
           <InfoTip text={t("search.syntaxHint")} />
         </span>
@@ -81,7 +81,7 @@ export function WorkspaceFilterChips({
       )}
       {hasFilters && stacked && (
         <button
-          className="h-7 rounded-md px-2 motion-safe:transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="tone-focus h-7 rounded-[var(--tone-radius-sm)] px-2 text-tone-ink-muted motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink"
           type="button"
           onClick={clearFilters}
         >
@@ -93,4 +93,4 @@ export function WorkspaceFilterChips({
 }
 
 const CHIP_CLASS =
-  "flex h-7 items-center gap-1 rounded-md bg-muted ps-2 pe-1.5 text-foreground/80 motion-safe:transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&>svg:last-child]:text-muted-foreground";
+  "tone-chip tone-focus flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] bg-tone-subtle ps-2 pe-1.5 text-tone-ink-secondary motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink [&>svg:last-child]:text-tone-ink-muted";

@@ -89,7 +89,7 @@ export function InteractiveShowcase({
       if (fromMobile) setMobileInput("");
       else setDesktopInput("");
       setIsSyncing(false);
-    }, 350);
+    }, 220);
   };
 
   const filteredMemos = memos.filter((m) => {
@@ -117,12 +117,9 @@ export function InteractiveShowcase({
   };
 
   return (
-    <section className="container-x">
-      {/* 真实高对比双端硬件模型 */}
-      <div className="grid gap-8 lg:grid-cols-[1fr_310px] xl:grid-cols-[1fr_330px] items-start">
-        {/* ============================================================
-            电脑端设备：高对比 MacBook 视窗底座
-            ============================================================ */}
+    <section className="container-x text-tone-ink">
+      {/* 双端交互演示模型 */}
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_310px] xl:grid-cols-[1fr_330px]">
         <DesktopDevice
           showcase={showcase}
           totalCount={totalCount}
@@ -143,9 +140,6 @@ export function InteractiveShowcase({
           onPublish={() => publishMemo(desktopInput, false)}
         />
 
-        {/* ============================================================
-            手机端设备：高质感钛金属 / 极夜黑真实手机硬件模型
-            ============================================================ */}
         <MobileDevice
           showcase={showcase}
           totalCount={totalCount}

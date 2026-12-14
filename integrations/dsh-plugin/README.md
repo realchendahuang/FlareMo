@@ -204,7 +204,8 @@ dsh-flaremo/
 │   ├── settings.jsx          「FlareMo 连接」设置页（复用 connect.jsx + 断开/洞察）
 │   ├── notes.js              设置页 / 引导页用的日期格式化与时间工具
 │   ├── i18n.js               zh + en 词典（含 err.<CODE>）
-│   ├── theme.js              Ember 设计 token + 字体 + 组件造型 CSS（与网页端同一套）
+│   ├── theme.css             Tone UI (TN-BRAND-111) token 与组件造型 CSS（与网页端同一套）
+│   ├── theme.js              自托管拉丁子集 @font-face + theme.css 拼装出口
 │   ├── styles.js             颜色/字号阶梯（C / T）+ 注入样式表的出口
 │   ├── assets/               Geist Variable latin 子集（打进 bundle，SIL OFL 1.1）
 │   └── icons.jsx             左栏图标 + 引导页小图标

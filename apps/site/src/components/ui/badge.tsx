@@ -4,18 +4,20 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "tone-badge tone-focus inline-flex w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-[var(--tone-radius-pill)] px-2.5 py-0.5 text-[length:var(--tone-text-xs)] font-medium whitespace-nowrap transition-colors duration-[var(--tone-dur-micro)] [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
-        default: "border border-signal/30 bg-signal/10 text-signal-ink",
+        default: "border border-tone-border bg-tone-subtle text-tone-ink",
         flame:
-          "border border-flame-400/40 bg-flame-50 text-flame-700 dark:bg-flame-900/30 dark:text-flame-300",
-        secondary: "bg-soft-surface text-ink border border-line/60",
-        outline: "border border-line bg-transparent text-mist hover:text-ink",
-        ghost: "text-mist hover:bg-wash",
+          "border border-tone-accent-border bg-tone-accent-soft text-tone-accent-ink",
+        secondary:
+          "border border-tone-border bg-tone-subtle text-tone-ink-secondary",
+        outline:
+          "border border-[var(--tone-border-control)] bg-transparent text-tone-ink-secondary hover:text-tone-ink",
+        ghost: "text-tone-ink-secondary hover:bg-tone-hover",
         success:
-          "border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+          "border border-tone-border bg-tone-success-soft text-tone-success",
       },
     },
     defaultVariants: {

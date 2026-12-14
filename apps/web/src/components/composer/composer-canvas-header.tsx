@@ -18,24 +18,24 @@ export function ComposerCanvasHeader({
 }) {
   const { t } = useI18n();
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/50 px-4 sm:px-6">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex h-12 shrink-0 items-center justify-between border-b border-tone-border px-4 sm:px-6">
+      <div className="flex items-center gap-2 text-[13px] text-tone-ink-muted">
         <DialogTitle className="sr-only">{t("composer.type.memo")}</DialogTitle>
         <div className="flex items-center gap-1.5">
-          <CheckIcon className="size-3 text-success-emphasis" />
+          <CheckIcon className="size-3.5 text-[var(--tone-success-ink)]" />
           <span>{t("composer.fullscreen.savedLocally")}</span>
         </div>
         {charCount > 0 && (
           <>
-            <span aria-hidden="true" className="text-muted-foreground/40">
+            <span aria-hidden="true" className="text-tone-ink-faint">
               ·
             </span>
-            <span className="tabular-nums">
+            <span className="tone-tabular">
               {t("composer.fullscreen.wordCount", { count: charCount })}
             </span>
             {charCount >= 200 && (
               <>
-                <span aria-hidden="true" className="text-muted-foreground/40">
+                <span aria-hidden="true" className="text-tone-ink-faint">
                   ·
                 </span>
                 <span>
@@ -55,7 +55,7 @@ export function ComposerCanvasHeader({
             <Button
               variant="ghost"
               size="icon-sm"
-              className="text-muted-foreground hover:text-foreground"
+              className="text-tone-ink-muted hover:text-tone-ink"
               title={t("composer.fullscreen.close")}
               aria-label={t("composer.fullscreen.close")}
             />

@@ -86,10 +86,10 @@ export function ArticlePublishDialog({
           </DialogDescription>
         </DialogHeader>
         {!isPublished && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-[var(--tone-space-4)]">
             <div className="flex flex-col gap-2">
               <label
-                className="text-sm font-medium"
+                className="tone-label text-sm font-medium text-tone-ink"
                 htmlFor="article-publish-slug"
               >
                 {t("article.slugLabel")}
@@ -100,13 +100,13 @@ export function ArticlePublishDialog({
                 placeholder={t("article.slugPlaceholder")}
                 value={slug}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-tone-ink-muted">
                 {t("article.slugHint")}
               </p>
             </div>
             <div className="flex flex-col gap-2">
               <label
-                className="text-sm font-medium"
+                className="tone-label text-sm font-medium text-tone-ink"
                 htmlFor="article-publish-description"
               >
                 {t("article.descriptionLabel")}
@@ -118,7 +118,7 @@ export function ArticlePublishDialog({
                 rows={3}
                 value={description}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-tone-ink-muted">
                 {t("article.descriptionHint")}
               </p>
             </div>

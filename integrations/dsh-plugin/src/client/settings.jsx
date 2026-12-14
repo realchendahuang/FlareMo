@@ -86,16 +86,13 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
   }
 
   return (
-    <section className="fm-card" data-size="sm">
+    <section className="fm-card tone-card" data-size="sm">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ ...T.h3, color: C.text }}>{tr('instances')}</span>
         <span className="fm-badge" data-tone="neutral">
           {instances.length}
         </span>
       </div>
-      <p style={{ margin: 0, ...T.caption, color: C.textSecondary, lineHeight: '19px' }}>
-        {tr('instanceAliasHint')}
-      </p>
 
       {instances.length === 0 ? (
         <div style={{ ...T.caption, color: C.textSecondary }}>{tr('instancesEmpty')}</div>
@@ -150,7 +147,7 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
                     {row.connected !== false && !active ? (
                       <button
                         type="button"
-                        className="fm-btn"
+                        className="fm-btn tone-btn tone-focus"
                         data-variant="outline"
                         data-size="xs"
                         disabled={busy}
@@ -161,7 +158,7 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
                     ) : null}
                     <button
                       type="button"
-                      className="fm-btn"
+                      className="fm-btn tone-btn tone-focus"
                       data-variant="ghost"
                       data-size="xs"
                       disabled={busy}
@@ -171,7 +168,7 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
                     </button>
                     <button
                       type="button"
-                      className="fm-btn"
+                      className="fm-btn tone-btn tone-focus"
                       data-variant="destructive"
                       data-size="xs"
                       disabled={busy}
@@ -190,7 +187,7 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
                     {confirmingId === row.id ? (
                       <button
                         type="button"
-                        className="fm-btn"
+                        className="fm-btn tone-btn tone-focus"
                         data-variant="ghost"
                         data-size="xs"
                         onClick={() => setConfirmingId(null)}
@@ -217,7 +214,7 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <input
-                        className="fm-input"
+                        className="fm-input tone-input tone-focus"
                         type="text"
                         value={renameValue}
                         maxLength={ALIAS_MAX + 8}
@@ -229,12 +226,12 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
                         }}
                         style={{ width: 200 }}
                       />
-                      <button type="submit" className="fm-btn" data-variant="brand" data-size="xs" disabled={busy}>
+                      <button type="submit" className="fm-btn tone-btn tone-focus" data-variant="default" data-size="xs" disabled={busy}>
                         {tr('save')}
                       </button>
                       <button
                         type="button"
-                        className="fm-btn"
+                        className="fm-btn tone-btn tone-focus"
                         data-variant="ghost"
                         data-size="xs"
                         onClick={cancelRename}
@@ -243,7 +240,7 @@ function InstanceList({ tr, instances, busyId, onSwitch, onRename, onRemove }) {
                       </button>
                     </div>
                     {renameError !== null ? (
-                      <span style={{ ...T.micro, color: C.danger, lineHeight: '17px' }}>{renameError}</span>
+                      <span style={{ ...T.caption, color: C.danger }}>{renameError}</span>
                     ) : null}
                   </form>
                 ) : null}
@@ -261,7 +258,7 @@ function ConnectedPanel({ tr, connection, disconnecting, confirming, onDisconnec
   const account = connection.account ?? {}
   const name = account.name ?? account.username ?? '—'
   return (
-    <section className="fm-card" data-size="sm">
+    <section className="fm-card tone-card" data-size="sm">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span
           style={{
@@ -297,7 +294,7 @@ function ConnectedPanel({ tr, connection, disconnecting, confirming, onDisconnec
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <button
           type="button"
-          className="fm-btn"
+          className="fm-btn tone-btn tone-focus"
           data-variant="destructive"
           data-size="sm"
           onClick={onDisconnect}
@@ -305,7 +302,7 @@ function ConnectedPanel({ tr, connection, disconnecting, confirming, onDisconnec
         >
           {confirming ? `${tr('disconnect')}？` : tr('disconnect')}
         </button>
-        <span style={{ ...T.micro, color: C.textSecondary, lineHeight: '17px' }}>{tr('disconnectHint')}</span>
+        <span style={{ ...T.caption, color: C.textMuted }}>{tr('disconnectHint')}</span>
       </div>
     </section>
   )
@@ -356,7 +353,7 @@ function ExecutorPanel({ tr, call }) {
   const errorText = error === null ? null : translateError(tr, error)
 
   return (
-    <section className="fm-card" data-size="sm">
+    <section className="fm-card tone-card" data-size="sm">
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <span style={{ ...T.h3, color: C.text }}>{tr('executorTitle')}</span>
         {pending === null ? null : (
@@ -365,8 +362,6 @@ function ExecutorPanel({ tr, call }) {
           </span>
         )}
       </div>
-
-      <p style={{ margin: 0, ...T.caption, color: C.textSecondary, lineHeight: '19px' }}>{tr('executorIntro')}</p>
 
       {model !== null && model.available === false ? (
         <div className="fm-alert" data-tone="warning" style={{ padding: '8px 10px', fontSize: 12 }}>
@@ -387,24 +382,24 @@ function ExecutorPanel({ tr, call }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <button
           type="button"
-          className="fm-btn"
-          data-variant="brand"
+          className="fm-btn tone-btn tone-focus"
+          data-variant="default"
           data-size="sm"
           onClick={run}
           disabled={busy || count === 0 || modelReady === false}
         >
           {busy ? tr('executorRunning') : tr('executorRun')}
         </button>
-        <span style={{ ...T.micro, color: C.textSecondary }}>{tr('executorLimitHint')}</span>
+        <span style={{ ...T.caption, color: C.textMuted }}>{tr('executorLimitHint')}</span>
       </div>
 
       {batch !== null ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <div style={{ ...T.caption, fontWeight: 600, color: C.text }}>
+          <div style={{ ...T.caption, fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: C.text }}>
             {tr('executorSummary', { done: batch.done ?? 0, failed: batch.failed ?? 0, skipped: batch.skipped ?? 0 })}
           </div>
           {(batch.results ?? []).map((row) => (
-            <div key={row.id} style={{ ...T.micro, color: row.status === 'failed' ? C.danger : C.textSecondary }}>
+            <div key={row.id} style={{ ...T.caption, color: row.status === 'failed' ? C.danger : C.textMuted }}>
               {row.status === 'failed'
                 ? tr('executorTaskFailed', { id: row.id, error: row.error ?? '' })
                 : row.status === 'done'
@@ -511,7 +506,7 @@ export function SettingsSection({ t, call }) {
 
   return (
     <div
-      className="dsh-flaremo-root"
+      className="dsh-flaremo-root tone-app"
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -527,7 +522,6 @@ export function SettingsSection({ t, call }) {
     >
       <header>
         <h2 style={{ margin: 0, ...T.h2, color: C.text }}>{tr('settingsTitle')}</h2>
-        <p style={{ margin: '6px 0 0', ...T.body, color: C.textSecondary }}>{tr('settingsIntro')}</p>
       </header>
 
       {statusErrorText !== null ? (
@@ -536,7 +530,7 @@ export function SettingsSection({ t, call }) {
             <div>
               {tr('serviceUnavailable')} — {statusErrorText}
             </div>
-            <div style={{ marginTop: 4, ...T.micro, color: C.textSecondary, lineHeight: '17px' }}>
+            <div style={{ marginTop: 4, ...T.caption, color: C.textMuted }}>
               {tr('serviceUnavailableHint')}
             </div>
           </div>
@@ -594,12 +588,7 @@ export function SettingsSection({ t, call }) {
             />
           ) : (
             <>
-              <div>
-                <div style={{ ...T.h3, color: C.text }}>{tr('notConnectedTitle')}</div>
-                <p style={{ margin: '4px 0 0', ...T.caption, color: C.textSecondary, lineHeight: '19px' }}>
-                  {tr('notConnectedHint')}
-                </p>
-              </div>
+              <div style={{ ...T.h3, color: C.text }}>{tr('notConnectedTitle')}</div>
               <ConnectForm
                 tr={tr}
                 instanceUrl={flow.instanceUrl}

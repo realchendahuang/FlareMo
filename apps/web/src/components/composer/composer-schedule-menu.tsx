@@ -3,6 +3,7 @@ import { CalendarClockIcon, FolderIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { listProjects } from "@/api";
 import { ToolButton } from "@/components/composer/tool-button";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -105,7 +106,7 @@ export function ComposerScheduleMenu({
               {quickPicks.map((pick) => (
                 <DropdownMenuRadioItem key={pick.value} value={pick.value}>
                   <span className="flex-1">{pick.label}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
+                  <span className="text-xs text-tone-ink-muted tone-tabular">
                     {formatScheduleDay(pick.value, locale)}
                   </span>
                 </DropdownMenuRadioItem>
@@ -159,7 +160,7 @@ export function ComposerScheduleMenu({
               </DropdownMenuItem>
             </>
           )}
-          <p className="px-2 pt-1 pb-1.5 text-xs leading-5 text-muted-foreground">
+          <p className="px-2 pt-1 pb-1.5 text-sm leading-5 text-tone-ink-muted">
             {t("composer.schedule.hint")}
           </p>
         </DropdownMenuContent>
@@ -201,7 +202,7 @@ export function ComposerScheduleChip({
     <div className="flex px-3 pb-2">
       <span
         className={cn(
-          "inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/50 py-0.5 ps-2.5 pe-1 text-xs text-foreground",
+          "inline-flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-pill)] border border-tone-border bg-tone-subtle py-0.5 ps-2.5 pe-1 text-xs text-tone-ink",
         )}
       >
         {schedule.due && (
@@ -219,20 +220,22 @@ export function ComposerScheduleChip({
             </span>
           </span>
         )}
-        <span className="shrink-0 text-muted-foreground">
+        <span className="shrink-0 text-tone-ink-muted">
           {taskCount > 0
             ? t("composer.schedule.taskCount", { count: taskCount })
             : t("composer.schedule.noTasks")}
         </span>
-        <button
+        <Button
           aria-label={t("composer.schedule.clear")}
-          className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background/60 hover:text-foreground disabled:pointer-events-none"
+          className="size-5 rounded-[var(--tone-radius-pill)] text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink"
           disabled={disabled}
+          size="icon-xs"
           type="button"
+          variant="ghost"
           onClick={onClear}
         >
           <XIcon className="size-3" />
-        </button>
+        </Button>
       </span>
     </div>
   );

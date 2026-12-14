@@ -5,19 +5,20 @@ import type { Memo, ShowcaseDevice } from "./fixtures";
 
 const CARD_CLASS: Record<ShowcaseDevice, string> = {
   desktop:
-    "rounded-2xl border bg-surface p-4 sm:p-5 space-y-2.5 transition-all duration-300 relative",
+    "tone-card rounded-[var(--tone-radius-lg)] bg-tone-surface p-4 sm:p-5 space-y-2.5 transition-[box-shadow,background-color] duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)] relative",
   mobile:
-    "rounded-2xl border bg-surface p-3 space-y-2 text-xs transition-all duration-300",
+    "tone-card rounded-[var(--tone-radius-lg)] bg-tone-surface p-3 space-y-2 transition-[box-shadow,background-color] duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)]",
 };
 
 const HIGHLIGHT_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "border-signal/60 ring-2 ring-signal/20 bg-signal/5 shadow-md",
-  mobile: "border-signal/60 ring-2 ring-signal/20 bg-signal/5",
+  desktop:
+    "ring-2 ring-tone-ring shadow-[var(--tone-shadow-border),var(--tone-shadow-md)]",
+  mobile: "ring-2 ring-tone-ring",
 };
 
 const REST_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "border-line/70 shadow-2xs hover:border-line",
-  mobile: "border-line/70 shadow-2xs",
+  desktop: "shadow-[var(--tone-shadow-border),var(--tone-shadow-xs)]",
+  mobile: "shadow-[var(--tone-shadow-border),var(--tone-shadow-xs)]",
 };
 
 const META_GROUP_CLASS: Record<ShowcaseDevice, string> = {
@@ -27,36 +28,40 @@ const META_GROUP_CLASS: Record<ShowcaseDevice, string> = {
 
 const DOT_CLASS: Record<ShowcaseDevice, string> = {
   desktop:
-    "size-4.5 rounded-full border-2 border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 shrink-0",
+    "size-4 rounded-[var(--tone-radius-pill)] border border-tone-border-strong bg-tone-subtle shrink-0",
   mobile:
-    "size-3.5 rounded-full border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 shrink-0",
+    "size-3.5 rounded-[var(--tone-radius-pill)] border border-tone-border-strong bg-tone-subtle shrink-0",
 };
 
 const TIME_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "text-xs text-mist font-medium",
-  mobile: "text-xs text-mist",
+  desktop: "text-[length:var(--tone-text-xs)] text-tone-ink-muted font-medium",
+  mobile: "text-[length:var(--tone-text-xs)] text-tone-ink-muted font-normal",
 };
 
 const MENU_ICON_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "size-3.5 text-fog",
-  mobile: "size-3 text-fog",
+  desktop: "size-3.5 text-tone-ink-faint",
+  mobile: "size-3 text-tone-ink-faint",
 };
 
 const TITLE_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "text-sm sm:text-base font-bold text-ink tracking-tight",
-  mobile: "font-bold text-ink text-xs line-clamp-1",
+  desktop:
+    "text-[length:var(--tone-text-base)] font-semibold text-tone-ink tracking-[var(--tone-tracking-heading)]",
+  mobile:
+    "font-semibold text-tone-ink text-[length:var(--tone-text-sm)] line-clamp-1",
 };
 
 const CONTENT_CLASS: Record<ShowcaseDevice, string> = {
-  desktop: "text-xs sm:text-sm text-ink leading-relaxed whitespace-pre-line",
-  mobile: "text-xs text-mist line-clamp-2 leading-relaxed",
+  desktop:
+    "text-[length:var(--tone-text-caption)] text-tone-ink leading-[var(--tone-leading-normal)] whitespace-pre-line",
+  mobile:
+    "text-[length:var(--tone-text-sm)] text-tone-ink-secondary line-clamp-2 leading-[var(--tone-leading-normal)]",
 };
 
 const QUOTE_CLASS: Record<ShowcaseDevice, string> = {
   desktop:
-    "rounded-r-xl border-l-2 border-signal bg-signal/10 p-3 text-xs text-ink leading-relaxed",
+    "rounded-e-[var(--tone-radius-md)] border-s-2 border-tone-primary bg-tone-subtle p-3 text-[length:var(--tone-text-sm)] text-tone-ink-secondary leading-[var(--tone-leading-normal)]",
   mobile:
-    "border-l-2 border-signal/70 pl-2 text-xs text-ink/80 bg-wash/60 py-1 rounded-r-md",
+    "rounded-e-[var(--tone-radius-sm)] border-s-2 border-tone-primary bg-tone-subtle ps-2.5 pe-2 py-1.5 text-[length:var(--tone-text-xs)] text-tone-ink-secondary",
 };
 
 type MemoCardProps = {
@@ -80,20 +85,19 @@ export function MemoCard({
       layout
       initial={
         isMobile
-          ? { opacity: 0, y: -16, scale: 0.97 }
-          : { opacity: 0, y: -20, scale: 0.96 }
+          ? { opacity: 0, y: -12, scale: 0.98 }
+          : { opacity: 0, y: -14, scale: 0.98 }
       }
       animate={{
         opacity: 1,
         y: 0,
         scale: 1,
         transition: {
-          type: "spring",
-          stiffness: 350,
-          damping: 25,
+          duration: 0.2,
+          ease: [0.23, 1, 0.32, 1],
         },
       }}
-      exit={{ opacity: 0, scale: 0.9 }}
+      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
       className={cn(
         CARD_CLASS[variant],
         isHighlighted ? HIGHLIGHT_CLASS[variant] : REST_CLASS[variant],
@@ -105,27 +109,14 @@ export function MemoCard({
           <span className={DOT_CLASS[variant]} />
           <span className={TIME_CLASS[variant]}>{memo.timeLabel}</span>
         </div>
-        {isMobile ? (
-          <MoreHorizontal
-            aria-hidden="true"
-            className={MENU_ICON_CLASS.mobile}
-          />
-        ) : (
-          <div className="flex items-center gap-2">
-            <MoreHorizontal
-              aria-hidden="true"
-              className={MENU_ICON_CLASS.desktop}
-            />
-          </div>
-        )}
+        <MoreHorizontal
+          aria-hidden="true"
+          className={MENU_ICON_CLASS[variant]}
+        />
       </div>
 
       {/* 笔记标题 */}
-      {isMobile ? (
-        <div className={TITLE_CLASS.mobile}>{memo.title}</div>
-      ) : (
-        <div className={TITLE_CLASS.desktop}>{memo.title}</div>
-      )}
+      <div className={TITLE_CLASS[variant]}>{memo.title}</div>
 
       {/* 笔记内容 */}
       <p className={CONTENT_CLASS[variant]}>{memo.content}</p>
@@ -138,25 +129,25 @@ export function MemoCard({
       {/* 标签行 */}
       {memo.tags.length > 0 &&
         (isMobile ? (
-          <div className="flex flex-wrap gap-1 pt-1 border-t border-line/40">
+          <div className="flex flex-wrap gap-1 border-t border-tone-border pt-1.5">
             {memo.tags.map((t) => (
               <span
                 key={t}
-                className="rounded-full bg-flame-50 dark:bg-flame-950/50 px-2 py-0.5 text-xs text-flame-600 dark:text-flame-400 font-medium"
+                className="tone-badge rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary"
               >
                 #{t}
               </span>
             ))}
           </div>
         ) : (
-          <div className="text-xs text-signal-ink font-medium">
+          <div className="text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary">
             {memo.tags.map((t) => `#${t}`).join(" ")}
           </div>
         ))}
 
       {/* 卡片底部操作栏（仅桌面端） */}
       {!isMobile && (
-        <div className="flex items-center justify-between pt-1 border-t border-line/40 text-xs text-fog font-mono">
+        <div className="flex items-center justify-between border-t border-tone-border pt-2 font-sans tone-tabular text-[length:var(--tone-text-xs)] text-tone-ink-muted">
           <span>
             {recordPrefix} {memo.orderNumber}
           </span>
@@ -164,7 +155,7 @@ export function MemoCard({
             {memo.tags.map((t) => (
               <span
                 key={t}
-                className="rounded-full bg-soft-surface px-2 py-0.5 text-xs text-mist"
+                className="tone-badge rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] text-tone-ink-secondary"
               >
                 #{t}
               </span>

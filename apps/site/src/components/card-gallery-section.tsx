@@ -19,29 +19,32 @@ export function CardGallerySection({ locale }: { locale: SupportedLocale }) {
   return (
     <section id="cards" className="container-x space-y-8 scroll-mt-20">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl space-y-3">
+        <div className="max-w-2xl space-y-2.5">
           <Badge variant="secondary">{content.badge}</Badge>
-          <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl md:text-4xl">
+          <h2 className="text-[length:var(--tone-text-2xl)] font-semibold tracking-[var(--tone-tracking-display)] text-tone-ink sm:text-[length:var(--tone-text-3xl)]">
             {content.heading}
           </h2>
-          <p className="text-sm leading-relaxed text-mist">
+          <p className="text-[length:var(--tone-text-base)] leading-[var(--tone-leading-normal)] text-tone-ink-secondary">
             {content.subtitle}
           </p>
         </div>
         <Button
-          className="shrink-0 self-start sm:self-auto"
+          className="shrink-0 self-start rounded-[var(--tone-radius-pill)] sm:self-auto"
           variant="outline"
           render={<a href={getLocalizedPath(content.ctaHref, locale)} />}
         >
-          {content.cta}
-          <ArrowRight data-icon="inline-end" />
+          <span>{content.cta}</span>
+          <ArrowRight
+            data-icon="inline-end"
+            className="tone-rtl-flip size-4 rtl:-rotate-180"
+          />
         </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {content.cards.map((card, index) => (
           <figure key={card.name} className="flex flex-col gap-3">
-            <div className="overflow-hidden rounded-xl border border-line bg-paper/40 shadow-sm">
+            <div className="tone-card overflow-hidden rounded-[var(--tone-radius-lg)] bg-tone-surface shadow-[var(--tone-shadow-border),var(--tone-shadow-card)]">
               <img
                 alt={card.name}
                 className="aspect-[17/21] w-full object-cover"
@@ -56,8 +59,10 @@ export function CardGallerySection({ locale }: { locale: SupportedLocale }) {
               />
             </div>
             <figcaption className="space-y-0.5">
-              <p className="text-sm font-semibold text-ink">{card.name}</p>
-              <p className="text-xs leading-relaxed text-mist">
+              <p className="text-[length:var(--tone-text-caption)] font-semibold text-tone-ink">
+                {card.name}
+              </p>
+              <p className="text-[length:var(--tone-text-caption)] leading-[var(--tone-leading-normal)] text-tone-ink-secondary">
                 {card.caption}
               </p>
             </figcaption>

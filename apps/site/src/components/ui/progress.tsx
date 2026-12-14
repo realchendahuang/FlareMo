@@ -12,7 +12,7 @@ function Progress({
       data-slot="progress"
       value={value}
       className={cn(
-        "relative h-2 w-full overflow-hidden rounded-full bg-soft-surface",
+        "relative h-2 w-full overflow-hidden rounded-[var(--tone-radius-pill)] bg-tone-subtle",
         className,
       )}
       {...props}
@@ -20,7 +20,7 @@ function Progress({
       <ProgressPrimitive.Track className="h-full w-full">
         <ProgressPrimitive.Indicator
           data-slot="progress-indicator"
-          className="h-full w-full bg-signal transition-[width] duration-300"
+          className="h-full w-full bg-tone-primary transition-[width] duration-[var(--tone-dur-surface)] ease-[var(--tone-ease-out)]"
         />
       </ProgressPrimitive.Track>
     </ProgressPrimitive.Root>

@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { queryKeys } from "@/lib/query-keys";
 import { uploadAndInsertImages } from "@/lib/rich-editor-upload";
@@ -384,8 +385,10 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
           grain, so the pinned band reads as the same sheet, not a strip. */}
       <header
         className={cn(
-          "sticky top-0 z-20 border-b bg-background/90 bg-(image:--paper-grain) backdrop-blur-sm motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200",
-          headerScrolled ? "border-border/70 shadow-xs" : "border-transparent",
+          "sticky top-0 z-[var(--tone-z-header)] border-b bg-tone-bg motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200",
+          headerScrolled
+            ? "border-tone-border shadow-[var(--tone-shadow-xs)]"
+            : "border-transparent",
         )}
       >
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 px-4">
@@ -399,7 +402,7 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
             <ArrowLeftIcon className="rtl:rotate-180" />
           </Button>
           <span
-            className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums"
+            className="tone-tabular min-w-0 flex-1 truncate text-xs text-tone-ink-muted"
             data-article-save-state={saveState}
           >
             {saveState === "saving"
@@ -495,15 +498,15 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
         </div>
       </header>
       <div className={`${containerClass} pt-3`}>
-        <textarea
+        <Textarea
           aria-label={t("article.titleLabel")}
           className={cn(
-            "field-sizing-content mt-2 w-full resize-none bg-transparent leading-tight font-semibold tracking-tight outline-none placeholder:text-foreground/30",
+            "mt-2 min-h-0 resize-none rounded-[var(--tone-radius-sm)] border-0 bg-transparent px-0 py-0 leading-tight font-semibold tracking-tight text-tone-ink shadow-none placeholder:text-tone-ink-faint focus-visible:border-transparent",
             // Preview sets the title the way the public page does: same
-            // serif, size and measure as the body below it.
+            // size and measure as the body below it.
             previewMode
-              ? "article-paper mb-[0.6em] text-[1.85rem] leading-[1.3] tracking-[-0.01em]"
-              : "font-heading text-3xl",
+              ? "article-paper mb-[0.6em] text-[1.85rem] leading-[1.3] tracking-[-0.01em] md:text-[1.85rem]"
+              : "font-heading text-3xl md:text-3xl",
           )}
           rows={1}
           readOnly={previewMode}
@@ -759,13 +762,13 @@ function ArticleToolbar({
   return (
     // Pinned under the header so formatting stays a glance away on long
     // articles; one scrollable line instead of wrapping into two on phones.
-    <div className="no-scrollbar sticky top-14 z-10 flex items-center gap-0.5 overflow-x-auto rounded-lg border border-border/60 bg-background/90 p-1 backdrop-blur-sm">
+    <div className="tone-toolbar no-scrollbar sticky top-14 z-[var(--tone-z-sticky)] flex items-center gap-0.5 overflow-x-auto rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface p-1 shadow-[var(--tone-shadow-xs)]">
       {tools.map((tool) => (
         <Fragment key={tool.label}>
           <Button
             aria-label={tool.label}
             aria-pressed={tool.state ? Boolean(active[tool.state]) : undefined}
-            className="shrink-0 aria-pressed:bg-muted aria-pressed:text-foreground"
+            className="shrink-0 aria-pressed:bg-tone-selected aria-pressed:text-tone-ink"
             // Keep the editor's selection: a toolbar click must not blur it
             // first, or the pressed state flickers off before the toggle.
             onMouseDown={(event) => event.preventDefault()}
@@ -780,7 +783,7 @@ function ArticleToolbar({
           {groupEnds.has(tool.label) && (
             <span
               aria-hidden="true"
-              className="mx-1 h-5 w-px shrink-0 bg-border"
+              className="mx-1 h-5 w-px shrink-0 bg-tone-border"
             />
           )}
         </Fragment>

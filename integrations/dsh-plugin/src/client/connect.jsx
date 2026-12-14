@@ -237,7 +237,7 @@ export function ConnectForm({ tr, instanceUrl, onChange, busy, onStart, disabled
   }
   return (
     <form
-      className="fm-card"
+      className="fm-card tone-card"
       onSubmit={(event) => {
         event.preventDefault()
         submit()
@@ -245,15 +245,16 @@ export function ConnectForm({ tr, instanceUrl, onChange, busy, onStart, disabled
       style={{ gap: 12 }}
     >
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ ...T.caption, fontWeight: 500, color: C.text }}>{tr('instanceLabel')}</span>
+        <span style={{ ...T.caption, fontWeight: 500, color: C.textSecondary }}>{tr('instanceLabel')}</span>
         <input
-          className="fm-input"
+          className="fm-input tone-input tone-focus"
           type="url"
           value={instanceUrl}
           placeholder={tr('instancePlaceholder')}
           aria-label={tr('instanceLabel')}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
+            if (event.nativeEvent?.isComposing) return
             if (event.key === 'Enter') {
               event.preventDefault()
               submit()
@@ -264,8 +265,8 @@ export function ConnectForm({ tr, instanceUrl, onChange, busy, onStart, disabled
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button
           type="submit"
-          className="fm-btn"
-          data-variant={canSubmit ? 'brand' : 'outline'}
+          className="fm-btn tone-btn tone-focus"
+          data-variant={canSubmit ? 'default' : 'outline'}
           data-size="sm"
           disabled={!canSubmit}
         >
@@ -289,7 +290,7 @@ export function PairingCard({ tr, pending, now, polling, onPoll, onCancel }) {
   const expired = remaining <= 0
   const countdown = expired ? tr('pairExpired') : tr('pairExpires', { seconds: remaining })
   return (
-    <div className="fm-card" style={{ gap: 14 }}>
+    <div className="fm-card tone-card" style={{ gap: 14 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ ...T.h3, color: C.text }}>{tr('pairTitle')}</div>
         <p style={{ margin: 0, ...T.caption, color: C.textSecondary, lineHeight: '19px' }}>{tr('pairHint')}</p>
@@ -303,28 +304,28 @@ export function PairingCard({ tr, pending, now, polling, onPoll, onCancel }) {
             justifyContent: 'center',
             minWidth: 220,
             padding: '10px 18px',
-            border: `1px solid ${C.border}`,
-            borderRadius: C.radiusLg,
-            background: C.bgBase,
+            borderRadius: C.radiusMd,
+            background: C.bgLayer1,
             color: C.text,
             fontFamily: C.mono,
             fontSize: 22,
             lineHeight: '26px',
-            letterSpacing: '0.3em',
-            textTransform: 'uppercase',
-            textIndent: '0.3em',
+            letterSpacing: '0.24em',
+            textIndent: '0.24em',
           }}
         >
           {pending.userCode}
         </code>
-        <span style={{ ...T.caption, color: expired ? C.danger : C.textSecondary }}>{countdown}</span>
+        <span style={{ ...T.caption, fontVariantNumeric: 'tabular-nums', color: expired ? C.danger : C.textMuted }}>
+          {countdown}
+        </span>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <button
           type="button"
-          className="fm-btn"
-          data-variant="brand"
+          className="fm-btn tone-btn tone-focus"
+          data-variant="default"
           data-size="sm"
           onClick={onPoll}
           disabled={polling}
@@ -333,7 +334,7 @@ export function PairingCard({ tr, pending, now, polling, onPoll, onCancel }) {
         </button>
         {pending.verificationUriComplete ? (
           <a
-            className="fm-btn"
+            className="fm-btn tone-btn tone-focus"
             data-variant="outline"
             data-size="sm"
             href={pending.verificationUriComplete}
@@ -346,7 +347,7 @@ export function PairingCard({ tr, pending, now, polling, onPoll, onCancel }) {
         ) : null}
         <button
           type="button"
-          className="fm-btn"
+          className="fm-btn tone-btn tone-focus"
           data-variant="ghost"
           data-size="sm"
           onClick={onCancel}
@@ -357,9 +358,9 @@ export function PairingCard({ tr, pending, now, polling, onPoll, onCancel }) {
       </div>
 
       {polling ? (
-        <span style={{ ...T.micro, color: C.textSecondary, lineHeight: '17px' }}>{tr('pairWaiting')}</span>
+        <span style={{ ...T.caption, color: C.textMuted }}>{tr('pairWaiting')}</span>
       ) : expired ? (
-        <span style={{ ...T.micro, color: C.danger, lineHeight: '17px' }}>{tr('pairExpired')}</span>
+        <span style={{ ...T.caption, color: C.danger }}>{tr('pairExpired')}</span>
       ) : null}
     </div>
   )

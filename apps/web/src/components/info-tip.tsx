@@ -21,7 +21,7 @@ export function InfoTip({
     <Tooltip>
       <TooltipTrigger
         aria-label={text}
-        className="inline-flex shrink-0 cursor-help items-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="tone-focus inline-flex shrink-0 cursor-help items-center rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:text-tone-ink"
         onClick={(e) => e.stopPropagation()}
         // biome-ignore lint/a11y/useSemanticElements: nested button is invalid HTML inside interactive settings rows
         render={<span tabIndex={0} role="button" />}

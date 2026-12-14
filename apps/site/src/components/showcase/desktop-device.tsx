@@ -26,7 +26,7 @@ type DesktopDeviceProps = {
   onPublish: () => void;
 };
 
-/** 电脑端设备：高对比 MacBook 视窗底座 */
+/** 电脑端设备：桌面视窗交互模型 */
 export function DesktopDevice({
   showcase,
   totalCount,
@@ -47,46 +47,42 @@ export function DesktopDevice({
   onPublish,
 }: DesktopDeviceProps) {
   return (
-    <div className="relative rounded-2xl border-2 border-zinc-300/90 dark:border-zinc-700/80 bg-paper shadow-[0_20px_50px_-15px_rgba(0,0,0,0.3)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] ring-1 ring-black/10 dark:ring-white/10 overflow-hidden">
+    <div className="relative overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-bg shadow-[var(--tone-shadow-border),var(--tone-shadow-popover)]">
       {/* 桌面端浏览器顶栏 */}
-      <div className="flex h-9.5 items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/90 dark:bg-zinc-900/90 px-4">
-        {/* macOS 三色交通灯按键 */}
-        <div className="flex items-center gap-2">
-          <span className="size-3 rounded-full bg-[#ff5f56] border border-[#e0443e]/40 shadow-xs" />
-          <span className="size-3 rounded-full bg-[#ffbd2e] border border-[#dea123]/40 shadow-xs" />
-          <span className="size-3 rounded-full bg-[#27c93f] border border-[#1aab29]/40 shadow-xs" />
+      <div className="flex h-10 items-center justify-between border-b border-tone-border bg-tone-subtle px-4">
+        <div className="flex items-center gap-2" aria-hidden="true">
+          <span className="size-2.5 rounded-[var(--tone-radius-pill)] bg-tone-border-strong" />
+          <span className="size-2.5 rounded-[var(--tone-radius-pill)] bg-tone-border-strong" />
+          <span className="size-2.5 rounded-[var(--tone-radius-pill)] bg-tone-border-strong" />
         </div>
 
-        {/* 居中真实网址栏 */}
-        <div className="flex h-6 w-64 sm:w-80 items-center justify-center gap-1.5 rounded-md border border-zinc-200 dark:border-zinc-700/70 bg-white/90 dark:bg-zinc-800/90 px-3 text-[11px] text-zinc-600 dark:text-zinc-300 shadow-2xs">
-          <Lock className="size-3 text-signal" />
-          <span className="font-mono tracking-tight">
-            https://app.flaremo.app
-          </span>
+        {/* 居中网址栏（无嵌套描边，采用表面层级区分） */}
+        <div className="flex h-6.5 w-64 items-center justify-center gap-1.5 rounded-[var(--tone-radius-sm)] bg-tone-surface px-3 text-[length:var(--tone-text-xs)] text-tone-ink-secondary shadow-[var(--tone-shadow-xs)] sm:w-80">
+          <Lock className="size-3 text-tone-ink-muted" />
+          <span className="font-mono">https://app.flaremo.app</span>
         </div>
 
-        <div className="text-[11px] font-mono text-fog flex items-center gap-1.5">
+        <div className="hidden items-center gap-1.5 font-mono text-[length:var(--tone-text-xs)] text-tone-ink-muted sm:flex">
           <span>Cloudflare Workers</span>
         </div>
       </div>
 
       {/* 电脑端内部结构：左侧资源管理器 + 右侧时间线 */}
-      <div className="grid grid-cols-1 md:grid-cols-[210px_1fr] lg:grid-cols-[220px_1fr] min-h-[580px] bg-paper">
+      <div className="grid min-h-[580px] grid-cols-1 bg-tone-bg md:grid-cols-[215px_1fr] lg:grid-cols-[228px_1fr]">
         {/* 左侧边栏 (FlareMo Explorer) */}
-        <aside className="border-r border-line/60 bg-surface/40 p-4 space-y-4 hidden md:block select-none overflow-y-auto max-h-[620px] no-scrollbar">
-          {/* 边栏顶部 Header */}
-          <div className="flex items-center justify-between">
+        <aside className="tone-no-scrollbar hidden max-h-[620px] select-none space-y-4 overflow-y-auto border-e border-tone-border bg-tone-sidebar p-4 md:block">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <BrandMark />
             </div>
 
-            <div className="flex items-center gap-1 text-mist">
-              <Bell aria-hidden="true" className="size-3.5 text-mist" />
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-soft-surface px-1.5 py-0.5 text-[9px] font-mono border border-line/60">
-                <RefreshCw className="size-2 text-signal" />
+            <div className="flex items-center gap-1.5 text-tone-ink-secondary">
+              <Bell aria-hidden="true" className="size-3.5" />
+              <span className="inline-flex items-center gap-1 rounded-[var(--tone-radius-pill)] bg-tone-subtle px-1.5 py-0.5 font-mono text-[length:var(--tone-text-xs)] text-tone-ink-muted">
+                <RefreshCw className="size-2.5 text-tone-ink-secondary" />
                 v0.20
               </span>
-              <Settings aria-hidden="true" className="size-3.5 text-mist" />
+              <Settings aria-hidden="true" className="size-3.5" />
             </div>
           </div>
 
@@ -105,27 +101,26 @@ export function DesktopDevice({
         </aside>
 
         {/* 右侧主工作区 (时间线 + 发送器) */}
-        <div className="p-4 sm:p-5 space-y-4 max-h-[620px] overflow-y-auto thin-scrollbar">
+        <div className="tone-scrollbar max-h-[620px] space-y-4 overflow-y-auto p-4 sm:p-5">
           {/* 顶部标题栏与搜索条 */}
-          <div className="flex items-center justify-between gap-3 pb-1 border-b border-line/60">
-            <div className="flex items-center gap-1.5 text-sm font-bold text-ink">
-              <span className="text-fog">/</span>
+          <div className="flex items-center justify-between gap-3 border-b border-tone-border pb-2.5">
+            <div className="flex items-center gap-1.5 text-[length:var(--tone-text-caption)] font-semibold text-tone-ink">
+              <span className="text-tone-ink-faint">/</span>
               <span>{activeTag ? `#${activeTag}` : showcase.ui.timeline}</span>
             </div>
 
             <div className="relative w-44 sm:w-56">
-              <Search className="size-3.5 text-fog absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-tone-ink-faint" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={showcase.ui.searchPlaceholder}
-                className="w-full h-8 pl-8 pr-3 rounded-full border border-line/70 bg-surface text-xs text-ink placeholder:text-fog focus:outline-none focus:border-signal/70 transition-colors"
+                className="tone-input tone-input-focus h-8 w-full rounded-[var(--tone-radius-pill)] border border-[var(--tone-border-control)] bg-tone-input ps-8 pe-3 text-[length:var(--tone-text-sm)] text-tone-ink placeholder:text-tone-ink-faint transition-colors duration-[var(--tone-dur-micro)]"
               />
             </div>
           </div>
 
-          {/* 真实桌面端 Composer 发送器 */}
           <ShowcaseComposer
             variant="desktop"
             value={composerValue}
@@ -136,7 +131,6 @@ export function DesktopDevice({
             sendLabel={showcase.ui.send}
           />
 
-          {/* 真实笔记卡片流 (MemoCard List) */}
           <MemoCardList
             memos={filteredMemos}
             variant="desktop"

@@ -48,7 +48,7 @@ export function PluginCardsManager({
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="truncate text-sm font-medium">
+                <p className="truncate text-sm font-medium text-tone-ink">
                   {localized(row.name, locale, row.id)}
                 </p>
                 <Badge variant="outline">
@@ -62,10 +62,10 @@ export function PluginCardsManager({
                   <Badge>{t("admin.plugins.defaultBadge")}</Badge>
                 )}
               </div>
-              <p className="truncate text-xs text-muted-foreground">
+              <div className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
                 {row.pluginName}
                 {!row.reachable && ` · ${t("admin.plugins.pluginOff")}`}
-              </p>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <Button
@@ -118,7 +118,7 @@ export function PluginCardsManager({
             </div>
           </div>
           {row.optionSpecs.length > 0 && (
-            <div className="flex flex-col gap-2 border-t border-border/40 pt-3">
+            <div className="flex flex-col gap-2 border-t border-tone-border-subtle pt-3">
               {row.optionSpecs.map((spec) => {
                 const value = row.options[spec.key];
                 return (
@@ -126,7 +126,7 @@ export function PluginCardsManager({
                     className="flex items-center justify-between gap-3"
                     key={spec.key}
                   >
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-[13px] text-tone-ink-muted">
                       {localized(spec.label, locale, spec.key)}
                     </span>
                     {spec.type === "boolean" && (
@@ -150,8 +150,8 @@ export function PluginCardsManager({
                       />
                     )}
                     {spec.type === "color" && (
-                      <input
-                        className="size-7 cursor-pointer rounded border bg-transparent"
+                      <Input
+                        className="size-7 cursor-pointer bg-transparent p-0.5"
                         disabled={busy}
                         type="color"
                         value={typeof value === "string" ? value : "#000000"}
@@ -181,7 +181,7 @@ export function PluginCardsManager({
                     {spec.type === "enum" && (
                       <div className="shrink-0">
                         <Select
-                          className="h-7 w-auto min-w-28 py-0 text-xs"
+                          className="h-7 w-auto min-w-28 py-0 text-[13px]"
                           disabled={busy}
                           value={typeof value === "string" ? value : ""}
                           onChange={(event) =>

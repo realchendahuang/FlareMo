@@ -1,4 +1,5 @@
 import { BRANDING_ACCENT_CHOICES, type BrandingAccent } from "@/branding";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/key";
 
@@ -51,13 +52,14 @@ export function AccentPicker({
       {BRANDING_ACCENT_CHOICES.map((accent) => {
         if (accent === "custom") {
           return (
-            <button
+            <Button
               key={accent}
               aria-label={t("admin.branding.accentCustom")}
               aria-pressed={isCustom}
-              className="size-6 shrink-0 rounded-full border transition-all focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50 data-[active=true]:ring-[2px] data-[active=true]:ring-ring data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-background"
+              className="size-6 shrink-0 rounded-full border border-tone-border p-0 hover:scale-105 data-[active=true]:ring-2 data-[active=true]:ring-tone-ink data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-tone-card"
               data-active={isCustom}
               disabled={disabled}
+              size="icon-xs"
               style={{
                 background:
                   isCustom && customHex
@@ -66,22 +68,25 @@ export function AccentPicker({
               }}
               title={t("admin.branding.accentCustom")}
               type="button"
+              variant="ghost"
               onClick={() => onSelect(accent)}
             />
           );
         }
         const active = accent === value;
         return (
-          <button
+          <Button
             key={accent}
             aria-label={t(`admin.branding.accent_${accent}`)}
             aria-pressed={active}
-            className="size-6 shrink-0 rounded-full border transition-all focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50 data-[active=true]:ring-[2px] data-[active=true]:ring-ring data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-background"
+            className="size-6 shrink-0 rounded-full border border-tone-border p-0 hover:scale-105 data-[active=true]:ring-2 data-[active=true]:ring-tone-ink data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-tone-card"
             data-active={active}
             disabled={disabled}
+            size="icon-xs"
             style={{ backgroundColor: ACCENT_SWATCH_HEX[accent] }}
             title={t(`admin.branding.accent_${accent}`)}
             type="button"
+            variant="ghost"
             onClick={() => onSelect(accent)}
           />
         );

@@ -49,11 +49,11 @@ export function MemoSnapshotCard({
     [memo.attachments],
   );
   return (
-    <Card className="motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-border hover:shadow-xs">
+    <Card className="motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150 hover:border-tone-border-strong hover:shadow-[var(--tone-shadow-xs)]">
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <Link
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="tone-focus rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
             params={{ memoId: memo.id || id }}
             to="/memo/$memoId"
           >

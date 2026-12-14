@@ -26,10 +26,10 @@ export function QueryErrorState({
 }) {
   const { t } = useI18n();
   return (
-    <Empty className={className ?? "min-h-64 text-muted-foreground"}>
+    <Empty className={className ?? "min-h-64 text-tone-ink-muted"}>
       <EmptyHeader>
         <EmptyMedia
-          className="bg-destructive/10 text-destructive"
+          className="border-[var(--tone-danger-border)] bg-tone-danger-soft text-[var(--tone-danger-ink)]"
           variant="icon"
         >
           <CircleAlertIcon />

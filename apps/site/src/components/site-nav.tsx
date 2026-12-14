@@ -138,17 +138,19 @@ function ThemeToggle({ className }: { className?: string }) {
         type="button"
         aria-label="切换主题 / Switch theme"
         className={cn(
-          "inline-flex size-8 items-center justify-center text-mist transition-colors hover:bg-wash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper cursor-pointer",
+          "tone-icon-btn tone-focus tone-touch-target inline-flex size-8 items-center justify-center text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink cursor-pointer",
           className,
         )}
       >
-        {mode === "light" && <Sun className="size-3.5 text-amber-500" />}
-        {mode === "dark" && <Moon className="size-3.5 text-signal" />}
-        {mode === "system" && <Monitor className="size-3.5 text-mist" />}
+        {mode === "light" && <Sun className="size-3.5 text-tone-ink" />}
+        {mode === "dark" && <Moon className="size-3.5 text-tone-ink" />}
+        {mode === "system" && (
+          <Monitor className="size-3.5 text-tone-ink-secondary" />
+        )}
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-40 p-1.5">
-        <DropdownMenuLabel className="px-2 py-1 text-xs text-fog font-medium">
+        <DropdownMenuLabel className="px-2 py-1 text-[length:var(--tone-text-xs)] text-tone-ink-muted font-medium">
           外观 / Theme
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -159,27 +161,27 @@ function ThemeToggle({ className }: { className?: string }) {
             <DropdownMenuItem
               key={opt.mode}
               onClick={() => setMode(opt.mode)}
-              className="flex items-center justify-between px-2.5 py-1.5 text-xs cursor-pointer rounded-lg hover:bg-wash focus:bg-wash"
+              className="flex items-center justify-between px-2.5 py-1.5 text-[length:var(--tone-text-sm)]"
             >
               <div className="flex items-center gap-2">
                 <Icon
                   className={cn(
                     "size-3.5",
-                    opt.mode === "light" && "text-amber-500",
-                    opt.mode === "dark" && "text-signal",
-                    opt.mode === "system" && "text-mist",
+                    isSelected ? "text-tone-ink" : "text-tone-ink-secondary",
                   )}
                 />
                 <span
                   className={
-                    isSelected ? "font-bold text-signal-ink" : "text-ink"
+                    isSelected
+                      ? "font-medium text-tone-ink"
+                      : "font-normal text-tone-ink-secondary"
                   }
                 >
                   {opt.label.split(" / ")[0]}
                 </span>
               </div>
               {isSelected && (
-                <Check className="size-3.5 text-signal shrink-0" />
+                <Check className="size-3.5 text-tone-ink shrink-0" />
               )}
             </DropdownMenuItem>
           );
@@ -246,33 +248,33 @@ export function SiteNav({ locale, currentPath }: SiteNavProps) {
 
   return (
     <>
-      {/* 顶栏常驻；移动端二级导航跟随内容滚动，避免吃掉首屏高度 */}
-      <div className="sticky top-0 z-40 border-b border-line/60 bg-paper/85 backdrop-blur-md transition-colors duration-200">
+      {/* 顶栏常驻；采用浮层纯 CSS 玻璃（.tone-glass-bar），移动端二级导航随内容滚动 */}
+      <header className="tone-glass-bar tone-vt-persist-header sticky top-0 z-[var(--tone-z-header)] border-b border-tone-border transition-colors duration-[var(--tone-dur-control)]">
         <div className="container-x relative flex h-14 items-center justify-between gap-4">
           {/* 左翼：品牌 Logo */}
           <div className="flex items-center justify-start shrink-0">
             <Link
               aria-label="FlareMo home"
-              className="flex items-center gap-2 text-ink transition-opacity hover:opacity-85"
+              className="tone-focus flex items-center gap-2 rounded-[var(--tone-radius-sm)] text-tone-ink transition-opacity duration-[var(--tone-dur-micro)] hover:opacity-85"
               to={homePath}
             >
               <SiteMark iconSize="size-6" />
             </Link>
           </div>
 
-          {/* 中翼：绝对 50% 物理居中，无论左右宽度如何，永远死死居中于视口中心 */}
+          {/* 中翼：视口中心导航槽 */}
           <div className="hidden lg:flex absolute left-1/2 -translate-x-1/2 pointer-events-auto">
-            <nav className="flex items-center justify-center gap-0.5 rounded-full border border-line/60 bg-soft-surface/80 p-1 shadow-2xs">
+            <nav className="flex items-center justify-center gap-0.5 rounded-[var(--tone-radius-pill)] bg-tone-subtle p-1">
               {items.map((item, index) => {
                 const active = index === activeIndex;
                 return (
                   <a
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rounded-full px-3 py-1 text-xs font-semibold transition-all duration-150 whitespace-nowrap",
+                      "tone-nav-item tone-focus rounded-[var(--tone-radius-pill)] px-3 py-1 text-[length:var(--tone-text-sm)] transition-[background-color,color,box-shadow] duration-[var(--tone-dur-micro)] whitespace-nowrap",
                       active
-                        ? "bg-surface text-ink shadow-[var(--panel-elev)] font-bold"
-                        : "text-mist hover:text-ink hover:bg-wash",
+                        ? "bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-border),var(--tone-shadow-xs)] font-medium"
+                        : "font-normal text-tone-ink-secondary hover:text-tone-ink hover:bg-tone-hover",
                     )}
                     key={item.to}
                     href={item.to}
@@ -284,73 +286,67 @@ export function SiteNav({ locale, currentPath }: SiteNavProps) {
             </nav>
           </div>
 
-          {/* 右翼：统一右对齐工具集群与动作 */}
+          {/* 右翼：工具胶囊与主 CTA */}
           <div className="flex items-center justify-end gap-2 shrink-0">
-            {/* 联锁工具胶囊：GitHub + 语言切换 + 主题外观，紧凑防溢出 */}
-            <div className="inline-flex h-8 items-center rounded-full border border-line/70 bg-surface/90 shadow-2xs divide-x divide-line/60">
-              {/* GitHub 按钮 */}
+            <div className="inline-flex h-8 items-center rounded-[var(--tone-radius-pill)] border border-tone-border bg-tone-surface shadow-[var(--tone-shadow-xs)] divide-x divide-tone-border">
               <a
                 aria-label="GitHub source repository"
-                className="inline-flex h-full items-center justify-center px-2.5 text-xs font-medium text-ink transition-colors hover:bg-wash first:rounded-s-full"
+                className="tone-focus tone-touch-target inline-flex h-full items-center justify-center px-2.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover first:rounded-s-[var(--tone-radius-pill)]"
                 href="https://github.com/realchendahuang/FlareMo"
                 rel="noopener noreferrer"
                 target="_blank"
-                title="GitHub 源码仓库 (realchendahuang/FlareMo)"
+                title="GitHub (realchendahuang/FlareMo)"
               >
                 <GithubIcon className="size-3.5" />
               </a>
 
-              {/* 国际化语言切换 (使用 short 简短标签) */}
               <LocaleSwitcher
                 locale={norm}
                 path={currentPath}
                 short={true}
-                className="inline-flex h-full items-center gap-1 border-none rounded-none bg-transparent px-2.5 text-xs font-medium text-ink shadow-none transition-colors hover:bg-wash hover:border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper cursor-pointer"
+                className="inline-flex h-full items-center gap-1 border-none rounded-none bg-transparent px-2.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink shadow-none hover:bg-tone-hover"
               />
 
-              {/* 外观模式切换 (嵌入胶囊) */}
-              <ThemeToggle className="inline-flex h-full w-8 items-center justify-center border-none rounded-none text-mist transition-colors hover:bg-wash hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper last:rounded-e-full cursor-pointer" />
+              <ThemeToggle className="inline-flex h-full w-8 items-center justify-center border-none rounded-none last:rounded-e-[var(--tone-radius-pill)]" />
             </div>
 
-            {/* Cloudflare 注册快捷外链 (超宽屏幕 2xl 上显示，小桌面优雅隐藏防止挤压) */}
             <a
-              className="hidden 2xl:inline-flex h-8 items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 dark:border-amber-400/30 dark:bg-amber-400/10 px-2.5 text-xs font-semibold text-amber-600 dark:text-amber-400 shadow-2xs transition-colors hover:bg-amber-500/20 hover:border-amber-500/50 shrink-0"
+              className="tone-focus hidden 2xl:inline-flex h-8 items-center gap-1.5 rounded-[var(--tone-radius-pill)] border border-tone-border bg-tone-surface px-3 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary shadow-[var(--tone-shadow-xs)] transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink shrink-0"
               href="https://dash.cloudflare.com/sign-up?utm_source=flaremo"
               rel="noopener noreferrer"
               target="_blank"
-              title="Cloudflare 官方免费注册 / Sign up for free Cloudflare account"
+              title="Cloudflare"
             >
-              <CloudflareIcon className="size-3.5 text-amber-500" />
+              <CloudflareIcon className="size-3.5 text-tone-ink-secondary" />
               <span>{labels.cloudflare}</span>
             </a>
 
-            {/* 快速进入应用主 CTA */}
             <Button
               render={
                 <a href="https://app.flaremo.app" rel="noopener noreferrer" />
               }
               size="xs"
-              variant="flame"
-              className="h-8 px-3.5 rounded-full shadow-xs shrink-0 font-semibold text-xs"
+              variant="default"
+              className="h-8 rounded-[var(--tone-radius-pill)] px-3.5 shrink-0 font-medium text-[length:var(--tone-text-sm)]"
             >
               {labels.signIn}
             </Button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* 移动端与平板快捷导航横向滚动条（跟随内容滚动，不常驻） */}
-      <div className="container-x flex gap-1.5 overflow-x-auto border-b border-line/50 bg-paper/70 py-1.5 lg:hidden no-scrollbar">
+      {/* 移动端与平板快捷导航横向滚动条 */}
+      <div className="tone-no-scrollbar container-x flex gap-1.5 overflow-x-auto border-b border-tone-border bg-tone-bg py-1.5 lg:hidden">
         {items.map((item, index) => {
           const active = index === activeIndex;
           return (
             <a
               aria-current={active ? "page" : undefined}
               className={cn(
-                "shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold transition-colors",
+                "tone-nav-item tone-focus shrink-0 rounded-[var(--tone-radius-pill)] px-3 py-1 text-[length:var(--tone-text-sm)] transition-colors duration-[var(--tone-dur-micro)]",
                 active
-                  ? "bg-surface text-ink shadow-xs border border-line/60"
-                  : "text-mist hover:bg-soft-surface hover:text-ink",
+                  ? "bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-border),var(--tone-shadow-xs)] font-medium"
+                  : "font-normal text-tone-ink-secondary hover:bg-tone-subtle hover:text-tone-ink",
               )}
               key={item.to}
               href={item.to}

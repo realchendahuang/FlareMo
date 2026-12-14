@@ -1,6 +1,7 @@
 import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { SettingsSectionGroup } from "@/components/settings-section";
 import { type Theme, useTheme } from "@/components/theme-provider";
+import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import type { TranslationKey, TranslationParams } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -39,52 +40,47 @@ export function AppearancePanel({ t }: AppearancePanelProps) {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
         {themes.map((item) => {
           const active = theme === item.id;
           const Icon = item.icon;
           return (
-            <button
+            <Button
               aria-pressed={active}
               key={item.id}
               type="button"
+              variant="ghost"
               onClick={() => setTheme(item.id)}
               className={cn(
-                "group relative flex cursor-pointer flex-col items-center rounded-xl border p-2.5 text-center outline-none transition-[border-color,background-color,box-shadow] focus-visible:ring-3 focus-visible:ring-ring/25 sm:p-4",
+                "tone-card tone-press-card group relative flex h-auto flex-col items-center rounded-[var(--tone-radius-lg)] border p-2.5 text-center font-normal whitespace-normal sm:p-4",
                 active
-                  ? "border-primary bg-card ring-1 ring-primary/30 shadow-xs"
-                  : "border-border/60 bg-card hover:border-border hover:bg-accent/40",
+                  ? "border-tone-accent bg-tone-card ring-1 ring-tone-accent-border shadow-[var(--tone-shadow-card)] hover:bg-tone-card"
+                  : "border-tone-border bg-tone-card hover:border-tone-border-strong hover:bg-tone-hover",
               )}
             >
               {/* Preview Box */}
               <div
                 className={cn(
-                  "relative mb-2.5 flex h-14 w-full items-center justify-center overflow-hidden rounded-lg border text-xs shadow-2xs sm:mb-3 sm:h-20",
+                  "relative mb-2.5 flex h-14 w-full items-center justify-center overflow-hidden rounded-[var(--tone-radius-md)] ring-1 ring-inset ring-tone-border-subtle sm:mb-3 sm:h-20",
                   item.id === "light" &&
-                    "border-border/80 bg-[#faf9f7] text-[#1f1d1a]",
+                    "bg-swatch-radix-sand-light-ground text-swatch-pure-ink-monochrome-light",
                   item.id === "dark" &&
-                    "border-border/40 bg-[#0d0c0b] text-[#edece9]",
+                    "bg-swatch-radix-sand-dark-ground text-swatch-pure-ink-monochrome-dark",
                   item.id === "system" &&
-                    "border-border/60 bg-gradient-to-r from-[#faf9f7] from-50% to-[#0d0c0b] to-50%",
+                    "bg-gradient-to-r from-swatch-radix-sand-light-ground from-50% to-swatch-radix-sand-dark-ground to-50%",
                 )}
               >
                 {/* Visual miniature layout */}
-                <div
-                  className={cn(
-                    "flex flex-col items-center gap-1.5",
-                    item.id === "system" && "drop-shadow-sm",
-                  )}
-                >
+                <div className="flex flex-col items-center gap-1.5">
                   <div
                     className={cn(
-                      "flex size-8 items-center justify-center rounded-full border shadow-2xs",
+                      "flex size-8 items-center justify-center rounded-full shadow-[var(--tone-shadow-xs)]",
                       item.id === "light" &&
-                        "border-amber-200 bg-amber-50 text-amber-600",
+                        "bg-swatch-radix-sand-stage text-swatch-pure-ink-monochrome-light",
                       item.id === "dark" &&
-                        "border-slate-700 bg-slate-800 text-slate-200",
-                      item.id === "system" &&
-                        "border-border/60 bg-background/90 text-foreground backdrop-blur-xs",
+                        "bg-swatch-radix-sand-dark-stage text-swatch-pure-ink-monochrome-dark",
+                      item.id === "system" && "bg-tone-surface text-tone-ink",
                     )}
                   >
                     <Icon className="size-4" />
@@ -92,19 +88,19 @@ export function AppearancePanel({ t }: AppearancePanelProps) {
                 </div>
 
                 {active && (
-                  <div className="absolute top-2 end-2 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xs">
+                  <div className="absolute top-2 end-2 flex size-5 items-center justify-center rounded-full bg-tone-accent text-[var(--tone-ink-on-accent)] shadow-[var(--tone-shadow-xs)]">
                     <CheckIcon className="size-3 stroke-[2.5]" />
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 font-medium text-xs text-foreground">
+              <div className="flex items-center gap-1.5 text-sm font-medium text-tone-ink">
                 <span>{item.label}</span>
               </div>
-              <span className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
+              <span className="mt-0.5 hidden text-[13px] text-tone-ink-muted sm:block">
                 {item.description}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -114,10 +110,8 @@ export function AppearancePanel({ t }: AppearancePanelProps) {
         className="hidden sm:flex"
         title={t("theme.previewDetails")}
       >
-        <div className="flex items-center justify-between px-4 py-3 text-xs">
-          <span className="text-muted-foreground">
-            {t("theme.shortcutTip")}
-          </span>
+        <div className="flex items-center justify-between px-4 py-3 text-[13px]">
+          <span className="text-tone-ink-muted">{t("theme.shortcutTip")}</span>
           <Kbd>D</Kbd>
         </div>
       </SettingsSectionGroup>

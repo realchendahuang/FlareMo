@@ -21,11 +21,11 @@ export function UsagePanel({
   cfUsageQuery,
 }: UsagePanelProps) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <SettingsSectionGroup
         title={t("usage.vectorTitle")}
         footer={
-          <span className="flex items-start gap-1.5 pt-1 text-xs text-muted-foreground">
+          <span className="flex items-start gap-1.5 pt-1 text-[13px] text-tone-ink-muted">
             <InfoIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             <span>{t("usage.disclaimer")}</span>
           </span>
@@ -36,7 +36,7 @@ export function UsagePanel({
             <Skeleton className="h-24 w-full" />
           </div>
         ) : vectorUsageQuery.isError || !vectorUsageQuery.data ? (
-          <div className="p-4 text-sm text-muted-foreground">
+          <div className="p-4 text-sm text-tone-ink-muted">
             {t("usage.vectorUnavailable")}
           </div>
         ) : (
@@ -50,7 +50,7 @@ export function UsagePanel({
         <SettingsSectionGroup
           title={t("usage.cfTitle")}
           footer={
-            <span className="flex items-start gap-1.5 pt-1 text-xs text-muted-foreground">
+            <span className="flex items-start gap-1.5 pt-1 text-[13px] text-tone-ink-muted">
               <InfoIcon
                 aria-hidden="true"
                 className="mt-0.5 size-3.5 shrink-0"
@@ -83,7 +83,7 @@ function VectorUsageContent({
   );
 
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-tone-border-subtle">
       <SettingsRow label={t("usage.model")} value={report.model} />
       <SettingsRow
         label={t("usage.vectors")}
@@ -116,7 +116,7 @@ function CloudflareUsageContent({
 }) {
   const locale = (value: number) => value.toLocaleString();
   return (
-    <div className="flex flex-col divide-y divide-border/40">
+    <div className="flex flex-col divide-y divide-tone-border-subtle">
       <SettingsRow
         label={t("usage.cfPeriod")}
         value={`${report.window.since.slice(0, 10)} ~ ${report.window.until.slice(0, 10)} (UTC)`}
@@ -168,7 +168,7 @@ function CloudflareUsageContent({
         </>
       )}
       {report.errors.length > 0 && (
-        <div className="p-4 text-xs text-muted-foreground">
+        <div className="p-4 text-[13px] text-tone-ink-muted">
           {t("usage.cfPartial")} ({report.errors.join("; ")})
         </div>
       )}
@@ -252,10 +252,12 @@ function PlanQuotaBars({
 
   if (userLimited.length === 0 && deploymentLimited.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3 border-t pt-4">
+    <div className="flex flex-col gap-3 border-t border-tone-border-subtle pt-4">
       {userLimited.length > 0 && (
         <>
-          <p className="text-sm font-medium">{t("usage.planUserTitle")}</p>
+          <p className="text-sm font-medium text-tone-ink">
+            {t("usage.planUserTitle")}
+          </p>
           {userLimited.map((row) => (
             <UsageBar
               key={`user-${row.key}`}
@@ -269,7 +271,9 @@ function PlanQuotaBars({
       )}
       {deploymentLimited.length > 0 && (
         <>
-          <p className="text-sm font-medium">{t("usage.planTitle")}</p>
+          <p className="text-sm font-medium text-tone-ink">
+            {t("usage.planTitle")}
+          </p>
           {deploymentLimited.map((row) => (
             <UsageBar
               key={`deployment-${row.key}`}
@@ -304,19 +308,19 @@ function UsageBar({
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
         <span className="flex items-baseline gap-2">
-          <span>{label}</span>
+          <span className="text-tone-ink">{label}</span>
           {hint ? (
-            <span className="text-xs text-muted-foreground">{hint}</span>
+            <span className="text-[13px] text-tone-ink-muted">{hint}</span>
           ) : null}
         </span>
-        <span className="ms-auto text-muted-foreground tabular-nums">
+        <span className="tone-tabular ms-auto text-tone-ink-muted">
           {format(used)} / {format(limit)}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-tone-subtle">
         {percent > 0 ? (
           <div
-            className="h-full min-w-4 rounded-full bg-primary transition-[width]"
+            className="h-full min-w-4 rounded-full bg-tone-accent transition-[width]"
             style={{ width: `${percent}%` }}
           />
         ) : null}

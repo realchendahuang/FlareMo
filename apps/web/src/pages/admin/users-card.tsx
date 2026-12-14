@@ -170,7 +170,7 @@ export function AdminPanel() {
   }, [allUsers, memberSearch]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="tone-stack flex flex-col gap-5">
       <UsersTable
         allUsers={allUsers}
         filteredMembers={filteredMembers}

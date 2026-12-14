@@ -10,8 +10,8 @@ export function Field({
 }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-medium" htmlFor={id}>
+    <div className="tone-field flex flex-col gap-1.5">
+      <label className="text-sm font-medium text-tone-ink-secondary" htmlFor={id}>
         {label}
       </label>
       {isValidElement(children)

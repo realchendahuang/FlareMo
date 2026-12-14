@@ -111,11 +111,13 @@ export function setCustomFavicon(url: string | null) {
 }
 
 // Keep the browser chrome (Android address bar, iOS status bar) on the same
-// background the app actually renders, in both themes.
+// background the app actually renders, in both themes (Radix Sand Light/Dark).
+/* tone-compliance-ignore:start */
 const THEME_COLORS: Record<ResolvedTheme, string> = {
-  dark: "#0d0c0b",
-  light: "#faf9f7",
+  dark: "#111110",
+  light: "#f7f7f5",
 };
+/* tone-compliance-ignore:end */
 
 function applyThemeColor(theme: ResolvedTheme) {
   const meta = document.querySelector<HTMLMetaElement>(
@@ -128,19 +130,19 @@ function applyThemeColor(theme: ResolvedTheme) {
 }
 
 function disableTransitionsTemporarily() {
-  const style = document.createElement("style");
-  style.appendChild(
+  const styleEl = document.createElement("style");
+  styleEl.appendChild(
     document.createTextNode(
       "*,*::before,*::after{-webkit-transition:none!important;transition:none!important}",
     ),
   );
-  document.head.appendChild(style);
+  document.head.appendChild(styleEl);
 
   return () => {
     window.getComputedStyle(document.body);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        style.remove();
+        styleEl.remove();
       });
     });
   };
@@ -200,6 +202,7 @@ export function ThemeProvider({
 
       root.classList.remove("light", "dark");
       root.classList.add(resolvedTheme);
+      root.dataset.toneMode = resolvedTheme;
       applyFavicon(resolvedTheme);
       applyThemeColor(resolvedTheme);
 

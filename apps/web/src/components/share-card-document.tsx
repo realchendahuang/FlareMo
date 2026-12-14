@@ -23,19 +23,23 @@ import { isHanLocale } from "@/lib/han-locale";
  */
 
 /** Maps the plugin-facing DocumentFontFamily onto the app's token tiers, so a
- *  card inherits the same language-scoped stacks the UI uses. */
+ *  card inherits the same language-scoped stacks the UI uses. The `serif` tier
+ *  is part of the Share-Card Plugin API (`@flaremo/plugins`) strictly for
+ *  exported share-card rasterization, never product UI. */
 const FONT_STACKS: Record<string, string> = {
-  sans: "var(--font-sans)",
-  heading: "var(--font-heading)",
-  mono: "var(--font-mono)",
+  sans: "var(--tone-font-sans)",
+  heading: "var(--tone-font-display)",
+  mono: "var(--tone-font-mono)",
+  /* tone-compliance-ignore:start */
   serif: "var(--font-serif)",
+  /* tone-compliance-ignore:end */
 };
 
 const SHADOWS: Record<string, string> = {
   none: "none",
-  sm: "var(--shadow-sm)",
-  md: "var(--shadow-md)",
-  lg: "var(--shadow-lg)",
+  sm: "var(--tone-shadow-sm)",
+  md: "var(--tone-shadow-md)",
+  lg: "var(--tone-shadow-lg)",
 };
 
 const ALIGN_ITEMS: Record<string, CSSProperties["alignItems"]> = {

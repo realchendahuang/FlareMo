@@ -317,10 +317,10 @@ export function DailyReviewPage() {
       <div className="flex flex-col gap-4 py-2">
         <div className="flex items-start gap-3 px-1">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 className="font-heading text-xl font-semibold tracking-tight">
+            <h2 className="font-heading text-xl font-semibold tracking-tight text-tone-ink">
               {formatFullDayHeader(today, locale)}
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-tone-ink-muted">
               {!ready
                 ? "\u00a0"
                 : items.length === 0
@@ -355,14 +355,14 @@ export function DailyReviewPage() {
         )}
         {reviewQuery.isError && (
           <QueryErrorState
-            className="min-h-56 border text-muted-foreground"
+            className="min-h-56 border border-tone-border text-tone-ink-muted"
             isRetrying={reviewQuery.isFetching}
             onRetry={() => void reviewQuery.refetch()}
           />
         )}
 
         {ready && items.length === 0 && (
-          <Empty className="min-h-64 border border-border/60 bg-card/50 motion-safe:animate-rise">
+          <Empty className="min-h-64 border border-tone-border bg-tone-card motion-safe:animate-rise">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <CalendarDaysIcon />
@@ -526,13 +526,13 @@ function ReviewCardStack({
       {layers >= 2 && (
         <div
           aria-hidden="true"
-          className="paper pointer-events-none absolute inset-x-4 top-2.5 bottom-0 rounded-xl border border-border/50 bg-card/70 shadow-2xs"
+          className="pointer-events-none absolute inset-x-4 top-2.5 bottom-0 rounded-[var(--tone-radius-lg)] border border-tone-border-subtle bg-tone-subtle shadow-[var(--tone-shadow-xs)]"
         />
       )}
       {layers >= 1 && (
         <div
           aria-hidden="true"
-          className="paper pointer-events-none absolute inset-x-2 top-1.5 bottom-1 rounded-xl border border-border/60 bg-card/90 shadow-2xs"
+          className="pointer-events-none absolute inset-x-2 top-1.5 bottom-1 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card/90 shadow-[var(--tone-shadow-xs)]"
         />
       )}
       <div className="relative">{children}</div>
@@ -559,8 +559,8 @@ function CardAction({
       aria-label={label}
       aria-pressed={active || undefined}
       className={cn(
-        "text-muted-foreground hover:text-foreground",
-        active && "bg-muted text-foreground",
+        "text-tone-ink-muted hover:text-tone-ink",
+        active && "bg-tone-selected text-tone-ink",
       )}
       disabled={disabled}
       size="sm"
@@ -598,25 +598,25 @@ function DeckProgress({
               current: index + 1,
               total,
             })}
-            className="group/seg flex h-4 flex-1 items-center outline-none"
+            className="tone-focus group/seg flex h-4 flex-1 cursor-pointer items-center rounded-[var(--tone-radius-pill)]"
             key={entry.memo.name}
             type="button"
             onClick={() => onJump(index)}
           >
             <span
               className={cn(
-                "h-1 w-full rounded-full motion-safe:transition-colors motion-safe:duration-200 group-hover/seg:bg-foreground/50 group-focus-visible/seg:ring-2 group-focus-visible/seg:ring-ring/40",
+                "h-1 w-full rounded-[var(--tone-radius-pill)] motion-safe:transition-colors motion-safe:duration-200 group-hover/seg:bg-tone-ink/50",
                 !finished && index === current
-                  ? "bg-foreground"
+                  ? "bg-tone-ink"
                   : entry.reviewed
-                    ? "bg-foreground/35"
-                    : "bg-border",
+                    ? "bg-tone-ink/35"
+                    : "bg-tone-border-strong",
               )}
             />
           </button>
         ))}
       </div>
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+      <span className="tone-tabular shrink-0 text-xs text-tone-ink-muted">
         {t("review.deckProgress", {
           current: finished ? total : current + 1,
           total,
@@ -663,20 +663,20 @@ function DoneCard({
   }, [statsQuery.data, today]);
 
   return (
-    <Card className="paper motion-safe:animate-rise">
+    <Card className="motion-safe:animate-rise">
       <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
         <EmptyMedia className="mb-0" variant="icon">
           <CheckIcon />
         </EmptyMedia>
         <div className="flex flex-col gap-1">
-          <p className="font-heading text-lg font-semibold">
+          <p className="font-heading text-lg font-semibold text-tone-ink">
             {t("review.doneTitle")}
           </p>
-          <p className="text-sm text-muted-foreground tabular-nums">
+          <p className="tone-tabular text-sm text-tone-ink-muted">
             {t("review.doneDescription", { count })}
           </p>
           {statsQuery.isSuccess && (
-            <p className="text-sm text-muted-foreground tabular-nums">
+            <p className="tone-tabular text-sm text-tone-ink-muted">
               {weekCount > 0
                 ? t("review.doneWeek", { count: weekCount })
                 : t("review.doneWeekEmpty")}

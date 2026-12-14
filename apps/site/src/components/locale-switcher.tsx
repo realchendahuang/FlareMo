@@ -62,19 +62,19 @@ export function LocaleSwitcher({
         type="button"
         aria-label="选择语言 / Select language"
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-full border border-line/70 bg-surface/90 px-2.5 text-xs font-medium text-ink shadow-2xs transition-colors hover:bg-wash hover:border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper cursor-pointer",
+          "tone-control tone-focus tone-touch-target inline-flex h-8 items-center gap-1.5 rounded-[var(--tone-radius-pill)] border border-tone-border bg-tone-surface px-2.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover cursor-pointer",
           className,
         )}
       >
-        <Globe className="size-3.5 text-mist shrink-0" />
+        <Globe className="size-3.5 text-tone-ink-secondary shrink-0" />
         <span className="truncate">
           {short ? LOCALE_SHORT_LABELS[current] : LOCALE_LABELS[current]}
         </span>
-        <ChevronDown className="size-3 text-fog shrink-0 opacity-70" />
+        <ChevronDown className="size-3 text-tone-ink-faint shrink-0" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-44 p-1.5">
-        <DropdownMenuLabel className="px-2 py-1 text-xs text-fog font-medium">
+        <DropdownMenuLabel className="px-2 py-1 text-[length:var(--tone-text-xs)] text-tone-ink-muted font-medium">
           语言 / Language
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -84,17 +84,19 @@ export function LocaleSwitcher({
             <DropdownMenuItem
               key={loc}
               onClick={() => handleSelect(loc)}
-              className="flex items-center justify-between px-2.5 py-1.5 text-xs cursor-pointer rounded-lg hover:bg-wash focus:bg-wash"
+              className="flex items-center justify-between px-2.5 py-1.5 text-[length:var(--tone-text-sm)]"
             >
               <span
                 className={
-                  isSelected ? "font-bold text-signal-ink" : "text-ink"
+                  isSelected
+                    ? "font-medium text-tone-ink"
+                    : "font-normal text-tone-ink-secondary"
                 }
               >
                 {LOCALE_LABELS[loc]}
               </span>
               {isSelected && (
-                <Check className="size-3.5 text-signal shrink-0" />
+                <Check className="size-3.5 text-tone-ink shrink-0" />
               )}
             </DropdownMenuItem>
           );

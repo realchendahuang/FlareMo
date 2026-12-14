@@ -49,7 +49,7 @@ function SuggestionListShell({
     <div
       aria-label={label}
       className={cn(
-        "absolute z-30 max-h-56 w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-border/60 bg-popover p-1 shadow-lg motion-safe:animate-rise",
+        "tone-glass-floating tone-scrollbar absolute z-[var(--tone-z-popover)] max-h-56 w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-popover p-1 shadow-[var(--tone-shadow-popover)] motion-safe:animate-rise",
         !anchor && "inset-x-4 bottom-12 w-auto max-w-none",
       )}
       data-testid={testId}
@@ -64,8 +64,8 @@ function SuggestionListShell({
 
 function rowClassName(active: boolean) {
   return cn(
-    "flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-start text-sm text-muted-foreground motion-safe:transition-colors",
-    active && "bg-muted text-foreground",
+    "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--tone-radius-sm)] px-2.5 py-1.5 text-start text-sm text-tone-ink-secondary motion-safe:transition-colors",
+    active && "bg-tone-hover text-tone-ink",
   );
 }
 
@@ -115,10 +115,10 @@ export function ComposerTagSuggestions({
           }}
         >
           <span className="truncate">
-            <span className="text-muted-foreground">#</span>
+            <span className="text-tone-ink-muted">#</span>
             {suggestion.name}
           </span>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          <span className="shrink-0 text-xs text-tone-ink-muted tone-tabular">
             {suggestion.count}
           </span>
         </div>
@@ -172,12 +172,12 @@ export function ComposerWikiSuggestions({
           }}
         >
           <span className="flex min-w-0 items-center gap-2">
-            <Link2Icon className="size-3.5 shrink-0 text-primary" />
-            <span className="truncate text-foreground">
+            <Link2Icon className="size-3.5 shrink-0 text-tone-accent-ink" />
+            <span className="truncate text-tone-ink">
               {wikiLinkTitle(memo)}
             </span>
           </span>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          <span className="shrink-0 text-xs text-tone-ink-muted tone-tabular">
             {(memo.display_time ?? memo.create_time)?.slice(0, 10)}
           </span>
         </div>
@@ -227,8 +227,8 @@ export function ComposerMentionSuggestions({
             if (index !== activeIndex) onHighlight(index);
           }}
         >
-          <span className="truncate text-foreground">{person.displayName}</span>
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <span className="truncate text-tone-ink">{person.displayName}</span>
+          <span className="shrink-0 text-xs text-tone-ink-muted">
             @{person.username}
           </span>
         </div>

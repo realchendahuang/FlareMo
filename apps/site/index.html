@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-tone-font="system">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#17191d" />
+    <meta name="theme-color" content="#f7f7f5" />
     <meta name="color-scheme" content="light dark" />
     <link
       rel="icon"
@@ -26,13 +26,14 @@
           var r = document.documentElement;
           r.classList.toggle("dark", d);
           r.dataset.themeMode = m;
+          r.dataset.toneMode = d ? "dark" : "light";
           var t = document.querySelector('meta[name="theme-color"]');
-          if (t) t.setAttribute("content", d ? "#0a0a0a" : "#f5f6f7");
+          if (t) t.setAttribute("content", d ? "#111110" : "#f7f7f5");
         } catch (e) {}
       })();
     </script>
   </head>
-  <body>
+  <body class="tone-app">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

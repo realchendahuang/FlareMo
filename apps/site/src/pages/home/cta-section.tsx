@@ -1,8 +1,9 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getLocalizedPath, type SupportedLocale } from "@/lib/seo";
+
 /* ============================================================
-   7. 底部高光 CTA 横幅
+   7. 底部行动召唤区
    ============================================================ */
 
 export function CtaSection({
@@ -20,29 +21,23 @@ export function CtaSection({
 }) {
   return (
     <section className="container-x">
-      <div className="relative overflow-hidden rounded-3xl border border-signal/30 bg-surface p-8 sm:p-12 md:p-16 text-center shadow-pop-xl">
-        {/* 背景径向余烬光晕 */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-96 rounded-full bg-signal/20 blur-3xl"
-        />
-
+      <div className="tone-card relative overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface p-8 text-center shadow-[var(--tone-shadow-border),var(--tone-shadow-card)] sm:p-12 md:p-16">
         <div className="relative z-10 mx-auto max-w-2xl space-y-5">
-          <h2 className="text-balance text-3xl font-extrabold tracking-tight text-ink sm:text-4xl md:text-5xl">
+          <h2 className="text-balance text-[length:var(--tone-text-3xl)] font-semibold tracking-[var(--tone-tracking-display)] text-tone-ink sm:text-[length:var(--tone-text-display-sm)]">
             {heading}
           </h2>
-          <p className="text-pretty text-sm sm:text-base text-mist max-w-xl mx-auto leading-relaxed">
+          <p className="mx-auto max-w-xl text-pretty text-[length:var(--tone-text-base)] leading-[var(--tone-leading-normal)] text-tone-ink-secondary">
             {subtitle}
           </p>
-          <div className="pt-4 flex flex-wrap justify-center gap-3">
+          <div className="flex flex-wrap justify-center gap-3 pt-4">
             <Button
               render={<a href={getLocalizedPath("/docs/deploy", locale)} />}
               size="lg"
-              variant="flame"
-              className="shadow-pop"
+              variant="default"
+              className="rounded-[var(--tone-radius-pill)]"
             >
               <span>{buttonText}</span>
-              <ArrowRight className="size-4 rtl:-rotate-180" />
+              <ArrowRight className="tone-rtl-flip size-4 rtl:-rotate-180" />
             </Button>
             <Button
               render={
@@ -54,9 +49,10 @@ export function CtaSection({
               }
               size="lg"
               variant="secondary"
+              className="rounded-[var(--tone-radius-pill)]"
             >
               <span>{secondaryCta}</span>
-              <ExternalLink className="size-3.5 text-mist" />
+              <ExternalLink className="size-3.5 text-tone-ink-muted" />
             </Button>
           </div>
         </div>

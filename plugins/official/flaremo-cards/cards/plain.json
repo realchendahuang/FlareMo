@@ -5,11 +5,11 @@
     "style": {
       "minHeight": "100%",
       "padding": 32,
-      "background": { "light": "#faf9f6", "dark": "#18181b" },
-      "color": { "light": "#27272a", "dark": "#f4f4f5" },
+      "background": { "light": "#ffffff", "dark": "#191918" },
+      "color": { "light": "#1a1a17", "dark": "#f0f0ec" },
       "borderWidth": 1,
-      "borderColor": { "light": "#e8e5df", "dark": "#27272a" },
-      "borderRadius": 8
+      "borderColor": { "light": "#e6e6e1", "dark": "#252522" },
+      "borderRadius": 16
     },
     "children": [
       {
@@ -25,8 +25,8 @@
             "text": "{date}",
             "style": {
               "font": {
-                "size": 11,
-                "color": { "light": "#a1a1aa", "dark": "#71717a" }
+                "size": 12,
+                "color": { "light": "#504f4a", "dark": "#b3b1a9" }
               }
             }
           }
@@ -40,7 +40,7 @@
           "marginTop": 24,
           "font": {
             "size": 15,
-            "lineHeight": 1.8
+            "lineHeight": 1.75
           }
         }
       },
@@ -57,7 +57,7 @@
             "style": {
               "width": 20,
               "height": 1,
-              "background": { "light": "#d4d4d8", "dark": "#3f3f46" },
+              "background": { "light": "#d2d1cb", "dark": "#43423d" },
               "opacity": 0.8
             }
           }

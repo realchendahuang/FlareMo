@@ -108,11 +108,11 @@ export function SetupPage() {
             void handleSubmit();
           }}
         >
-          <p className="rounded-lg bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">
+          <p className="rounded-[var(--tone-radius-md)] bg-tone-subtle px-3 py-2 text-[13px] leading-5 text-tone-ink-muted">
             {t("auth.setupSecretNotice")}
           </p>
           <label
-            className="flex flex-col gap-1.5 text-sm font-medium"
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="setup-bootstrap-secret"
           >
             {t("auth.bootstrapSecret")}
@@ -127,7 +127,7 @@ export function SetupPage() {
             />
           </label>
           <label
-            className="flex flex-col gap-1.5 text-sm font-medium"
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="setup-name"
           >
             {t("auth.displayName")}
@@ -143,7 +143,7 @@ export function SetupPage() {
             />
           </label>
           <label
-            className="flex flex-col gap-1.5 text-sm font-medium"
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="setup-email"
           >
             {t("auth.email")}
@@ -161,7 +161,7 @@ export function SetupPage() {
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="setup-password"
             >
               {t("auth.password")}
@@ -177,7 +177,7 @@ export function SetupPage() {
               />
             </label>
             <label
-              className="flex flex-col gap-1.5 text-sm font-medium"
+              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
               htmlFor="setup-password-confirmation"
             >
               {t("auth.confirmPassword")}
