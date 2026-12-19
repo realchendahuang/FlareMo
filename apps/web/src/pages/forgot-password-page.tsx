@@ -6,6 +6,7 @@ import { AuthPageFrame } from "@/components/auth-page-frame";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
 import { queryKeys } from "@/lib/query-keys";
@@ -64,8 +65,15 @@ export function ForgotPasswordPage() {
       description={t("auth.forgotPasswordDescription")}
       title={t("auth.forgotPasswordTitle")}
     >
+      {statusQuery.isPending && (
+        <div aria-hidden="true" className="flex flex-col gap-4">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+      )}
       {statusQuery.isError && (
-        <Alert className="mb-4" variant="destructive">
+        <Alert variant="destructive">
           <div className="flex flex-col gap-2">
             <span>{t("auth.statusUnavailable")}</span>
             <Button
@@ -99,12 +107,11 @@ export function ForgotPasswordPage() {
           </p>
         </div>
       )}
-      {!(statusQuery.isSuccess && !emailProviderEnabled) && (
+      {statusQuery.isSuccess && emailProviderEnabled && (
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!emailProviderEnabled) return;
             void handleSubmit();
           }}
         >
@@ -115,7 +122,7 @@ export function ForgotPasswordPage() {
             {t("auth.email")}
             <Input
               autoComplete="email"
-              disabled={isSubmitting || !emailProviderEnabled}
+              disabled={isSubmitting}
               id="forgot-password-email"
               required
               type="email"
@@ -124,12 +131,7 @@ export function ForgotPasswordPage() {
             />
           </label>
           {formError && <Alert variant="destructive">{formError}</Alert>}
-          <Button
-            disabled={!emailProviderEnabled}
-            loading={isSubmitting}
-            type="submit"
-            variant="brand"
-          >
+          <Button loading={isSubmitting} type="submit" variant="brand">
             {t("auth.forgotPasswordSubmit")}
           </Button>
           <p className="text-center text-sm">

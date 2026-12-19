@@ -107,7 +107,6 @@ export function MemoCardMenu({
           <DropdownMenuContent align="end" className="min-w-[140px]">
             {isTrashed ? (
               <DropdownMenuGroup>
-                {canManage && canGovern && <DropdownMenuSeparator />}
                 {canGovern && (
                   <DropdownMenuItem onClick={() => onRestore(id)}>
                     <RotateCcwIcon />

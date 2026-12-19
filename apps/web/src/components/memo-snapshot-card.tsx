@@ -53,7 +53,7 @@ export function MemoSnapshotCard({
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <Link
-            className="tone-focus rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
+            className="tone-focus relative inline-flex items-center rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-x-1 [@media(pointer:coarse)]:after:-inset-y-3"
             params={{ memoId: memo.id || id }}
             to="/memo/$memoId"
           >
@@ -72,9 +72,11 @@ export function MemoSnapshotCard({
           </div>
           {isCollapsible && (
             <Button
+              aria-expanded={!collapsed}
               className="mt-1.5 -ms-2.5"
               onClick={() => setExpanded((value) => !value)}
               size="sm"
+              type="button"
               variant="ghost"
             >
               {collapsed ? t("reading.expand") : t("reading.collapse")}

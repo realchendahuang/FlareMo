@@ -126,12 +126,17 @@ export function PluginStoreCard({
           <StoreIcon className="size-4 shrink-0 text-tone-ink-muted" />
           {(storeQuery.data?.sources ?? []).map((source) => (
             <Badge
+              className="max-w-full truncate"
               key={source.id}
-              title={source.url}
+              title={
+                source.error ? `${source.name}: ${source.error}` : source.url
+              }
               variant={source.error ? "destructive" : "secondary"}
             >
-              {source.name}
-              {source.error ? ` · ${source.error}` : ""}
+              <span className="truncate">
+                {source.name}
+                {source.error ? ` · ${source.error}` : ""}
+              </span>
             </Badge>
           ))}
         </div>

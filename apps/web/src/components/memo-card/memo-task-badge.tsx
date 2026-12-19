@@ -67,7 +67,7 @@ export function MemoTaskBadge({ tasks }: { tasks: Task[] }) {
   return (
     <Link
       className={cn(
-        "tone-focus inline-flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-sm)] border border-tone-border bg-tone-subtle px-2 py-0.5 text-xs text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink motion-safe:transition-colors",
+        "tone-focus inline-flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2 py-0.5 text-xs text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink motion-safe:transition-colors",
       )}
       search={search}
       title={t("memo.tasks.open")}

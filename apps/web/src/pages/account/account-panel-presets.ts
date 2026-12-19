@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { TranslationKey } from "@/i18n";
 
 /**
  * The account panel's leaf bits: the password floor the password dialog and
@@ -23,40 +24,44 @@ export function useCloseOnSuccess(
   }, [isPending, hasError, close]);
 }
 
-export const CUTE_AVATAR_PRESETS = [
+export const CUTE_AVATAR_PRESETS: {
+  id: string;
+  labelKey: TranslationKey;
+  getUrl: (seed: string) => string;
+}[] = [
   {
     id: "bottts",
-    name: "机器人",
+    labelKey: "account.avatarPreset.bottts",
     getUrl: (seed: string) =>
       `https://api.dicebear.com/9.x/bottts/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`,
   },
   {
     id: "lorelei",
-    name: "二次元",
+    labelKey: "account.avatarPreset.lorelei",
     getUrl: (seed: string) =>
       `https://api.dicebear.com/9.x/lorelei/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`,
   },
   {
     id: "thumbs",
-    name: "大拇指",
+    labelKey: "account.avatarPreset.thumbs",
     getUrl: (seed: string) =>
       `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`,
   },
   {
     id: "adventurer",
-    name: "冒险家",
+    labelKey: "account.avatarPreset.adventurer",
     getUrl: (seed: string) =>
       `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`,
   },
   {
     id: "pixel-art",
-    name: "像素小人",
+    labelKey: "account.avatarPreset.pixelArt",
     getUrl: (seed: string) =>
       `https://api.dicebear.com/9.x/pixel-art/svg?seed=${encodeURIComponent(seed)}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`,
   },
   {
     id: "notionists",
-    name: "极简手绘",
+    labelKey: "account.avatarPreset.notionists",
     getUrl: (seed: string) =>
       `https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(seed)}&backgroundColor=e5e7eb,f3f4f6,fee2e2,fef3c7,ecfdf5`,
   },

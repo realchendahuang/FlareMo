@@ -9,7 +9,7 @@ import { type DisplayMode, parseDayKey } from "./shared";
 export function WeekHorizonPureView({
   days,
   hourlyData,
-  isLoading,
+  isLoading: _isLoading,
   today,
   selectedDay,
   displayMode,
@@ -161,7 +161,6 @@ export function WeekHorizonPureView({
                       heatmapColor(count),
                       count > 0 && "hover:brightness-110",
                       count <= 0 && "hover:bg-tone-hover",
-                      isLoading && "opacity-50",
                     )}
                     key={`${d.key}_${h}`}
                     onMouseEnter={() => onHoverTip(tip)}

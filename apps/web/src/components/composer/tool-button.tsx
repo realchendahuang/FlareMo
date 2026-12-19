@@ -54,7 +54,7 @@ export function ToolButton({
       <TooltipContent>
         {label}
         {shortcut && (
-          <span className="ms-2 font-mono text-tone-primary-fg/80">
+          <span className="ms-2 font-mono text-tone-primary-fg">
             {shortcut}
           </span>
         )}

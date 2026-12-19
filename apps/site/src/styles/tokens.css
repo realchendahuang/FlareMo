@@ -15,6 +15,7 @@
 
 :root {
   --radius: var(--tone-radius-lg);
+  --tone-ease-exit: cubic-bezier(0.32, 0, 0.67, 0);
   color-scheme: light;
 
   /* Bridge bundled self-hosted Latin + script-scoped CJK + Arabic stacks into Tone UI */

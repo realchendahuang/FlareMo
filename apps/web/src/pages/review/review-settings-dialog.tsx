@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   getReviewSettings,
@@ -10,6 +10,16 @@ import {
   updateReviewSettings,
 } from "@/api";
 import { QueryErrorState } from "@/components/query-error-state";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,6 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
 import { queryKeys } from "@/lib/query-keys";
@@ -59,6 +70,11 @@ export function ReviewSettingsDialog({
     retry: false,
   });
   const excluded = settingsQuery.data?.excluded_tags ?? EMPTY_TAGS;
+  const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
+  const queuedExcludedRef = useRef<string[] | null>(null);
+  const inFlightRef = useRef(false);
+  const excludedRef = useRef<string[]>(excluded);
+  excludedRef.current = excluded;
   const tags = useMemo(() => {
     const all = flattenTags(tagsQuery.data?.tags ?? []);
     // An excluded tag that no longer exists still shows, so it can be removed.
@@ -94,19 +110,42 @@ export function ReviewSettingsDialog({
     },
   });
 
+  // Serialize whole-list tag writes so rapid toggles apply immediately and
+  // never get silently dropped or overwrite one another.
+  const flushTagQueue = () => {
+    if (inFlightRef.current) return;
+    const next = queuedExcludedRef.current;
+    if (!next) return;
+    queuedExcludedRef.current = null;
+    inFlightRef.current = true;
+    void mutation
+      .mutateAsync({ excludedTags: next })
+      .catch(() => {
+        // Error toast and rollback are handled in mutation.onError.
+        queuedExcludedRef.current = null;
+      })
+      .finally(() => {
+        inFlightRef.current = false;
+        if (queuedExcludedRef.current) flushTagQueue();
+      });
+  };
+
   const toggle = (tag: string) => {
-    // Each request sends the whole tag list; a second toggle while the first
-    // is in flight would race its snapshot and could restore the wrong set.
-    if (mutation.isPending) return;
-    const covered = excluded.some(
+    const base = queuedExcludedRef.current ?? excludedRef.current;
+    const covered = base.some(
       (item) => item !== tag && tag.startsWith(`${item}/`),
     );
     if (covered) return;
-    mutation.mutate({
-      excludedTags: excluded.includes(tag)
-        ? excluded.filter((item) => item !== tag)
-        : [...excluded, tag],
-    });
+    const next = base.includes(tag)
+      ? base.filter((item) => item !== tag)
+      : [...base, tag];
+    excludedRef.current = next;
+    queuedExcludedRef.current = next;
+    queryClient.setQueryData<ReviewSettingsResponse>(
+      queryKeys.review.settings,
+      (current) => (current ? { ...current, excluded_tags: next } : current),
+    );
+    flushTagQueue();
   };
 
   const close = (next: boolean) => {
@@ -209,14 +248,7 @@ export function ReviewSettingsDialog({
                 disabled={loading || mutedCount === 0 || mutation.isPending}
                 size="sm"
                 variant="outline"
-                onClick={() =>
-                  mutation.mutate(
-                    { restoreMuted: true },
-                    {
-                      onSuccess: () => toast.success(t("review.mutedRestored")),
-                    },
-                  )
-                }
+                onClick={() => setConfirmRestoreOpen(true)}
               >
                 {t("review.mutedRestore")}
               </Button>
@@ -224,6 +256,45 @@ export function ReviewSettingsDialog({
           </>
         )}
       </DialogContent>
+      <AlertDialog
+        open={confirmRestoreOpen}
+        onOpenChange={(next) => {
+          if (!mutation.isPending) setConfirmRestoreOpen(next);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("review.mutedRestore")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("review.mutedTitle")} (
+              {t("review.mutedCount", { count: mutedCount })})
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={mutation.isPending}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={mutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                mutation.mutate(
+                  { restoreMuted: true },
+                  {
+                    onSuccess: () => {
+                      setConfirmRestoreOpen(false);
+                      toast.success(t("review.mutedRestored"));
+                    },
+                  },
+                );
+              }}
+            >
+              {mutation.isPending && <Spinner data-icon="inline-start" />}
+              {t("review.mutedRestore")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

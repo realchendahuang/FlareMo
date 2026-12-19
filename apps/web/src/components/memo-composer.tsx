@@ -84,6 +84,8 @@ export function MemoComposer({
   const dragDepthRef = useRef(0);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
+  // Latch mount so closing the focus canvas keeps Base UI's exit animation.
+  const [fullscreenMounted, setFullscreenMounted] = useState(false);
   // Toolbar highlight for the selection; only re-renders when a flag flips.
   const [activeFormats, setActiveFormats] =
     useState<ActiveFormats>(NO_ACTIVE_FORMATS);
@@ -368,7 +370,10 @@ export function MemoComposer({
           schedule={draft.schedule}
           onScheduleChange={(schedule) => commitDraft({ schedule })}
           onStartVoice={() => void captureController.start()}
-          onExpand={() => setIsFullscreenOpen(true)}
+          onExpand={() => {
+            setFullscreenMounted(true);
+            setIsFullscreenOpen(true);
+          }}
         />
         <ComposerVisibilityMenu
           showVisibility={showVisibility}
@@ -383,7 +388,7 @@ export function MemoComposer({
           }}
         />
       </div>
-      {isFullscreenOpen && (
+      {fullscreenMounted && (
         <Suspense fallback={null}>
           <ComposerFocusCanvas
             open={isFullscreenOpen}
@@ -393,6 +398,7 @@ export function MemoComposer({
             showVisibility={showVisibility}
             tags={tags}
             captureAvailable={captureAvailable}
+            voice={{ capture, captureController, voiceActive, now }}
             onDraftChange={onDraftChange}
             onSubmitMemo={onSubmit}
             onVisibilityChange={onVisibilityChange}

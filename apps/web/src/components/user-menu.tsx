@@ -72,6 +72,13 @@ export function UserMenu({
   const label = user
     ? user.name || user.username || user.email
     : t("auth.accountTitle");
+  const triggerAriaLabel = [
+    label,
+    unreadCount > 0 ? `${t("notifications.title")} ${unreadCount}` : null,
+    updateAvailable ? t("pwa.updateAvailable") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const handleSignOut = useSignOut();
 
@@ -81,7 +88,7 @@ export function UserMenu({
         <DropdownMenuTrigger
           render={
             <Button
-              aria-label={label}
+              aria-label={triggerAriaLabel}
               className="relative h-7 max-w-full gap-1.5 px-1.5 sm:max-w-[14rem]"
               size="sm"
               variant="ghost"
@@ -242,10 +249,13 @@ export function UserMenu({
             <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-tone-ink-muted">
               {appInfo ? `v${appInfo.version}` : null}
               {updateAvailable && (
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-[var(--tone-radius-pill)] bg-tone-accent"
-                />
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-[var(--tone-radius-pill)] bg-tone-accent"
+                  />
+                  <span className="sr-only">{t("pwa.updateAvailable")}</span>
+                </>
               )}
             </span>
           </DropdownMenuItem>

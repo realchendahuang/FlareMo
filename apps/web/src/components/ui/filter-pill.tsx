@@ -30,6 +30,7 @@ export function FilterPill({
   return (
     <button
       aria-pressed={active}
+      data-slot="filter-pill"
       type="button"
       onClick={onClick}
       className={cn(

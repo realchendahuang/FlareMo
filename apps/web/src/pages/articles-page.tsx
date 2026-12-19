@@ -169,6 +169,7 @@ export function ArticlesPage() {
         <WorkspacePageHeader
           actions={
             <Button
+              className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
               disabled={createMutation.isPending}
               loading={createMutation.isPending}
               onClick={() => createMutation.mutate()}
@@ -192,19 +193,26 @@ export function ArticlesPage() {
     >
       <div className="flex flex-col gap-5 py-2">
         {articlesQuery.isLoading && (
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
+          <div className="flex flex-col gap-5">
+            <div className="flex gap-2">
+              <Skeleton className="h-7 w-14 rounded-[var(--tone-radius-pill)]" />
+              <Skeleton className="h-7 w-16 rounded-[var(--tone-radius-pill)]" />
+              <Skeleton className="h-7 w-18 rounded-[var(--tone-radius-pill)]" />
+            </div>
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-20 w-full" />
+            </div>
           </div>
         )}
-        {articlesQuery.isError && (
+        {articlesQuery.isError && !articlesQuery.data && (
           <QueryErrorState
             isRetrying={articlesQuery.isFetching}
             onRetry={() => void articlesQuery.refetch()}
           />
         )}
         {articlesQuery.data && articles.length === 0 && (
-          <Empty className="min-h-72 border border-tone-border bg-tone-card motion-safe:animate-rise">
+          <Empty className="min-h-72 bg-transparent">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon className="size-5" />
@@ -216,6 +224,7 @@ export function ArticlesPage() {
             </EmptyHeader>
             <EmptyContent>
               <Button
+                className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
                 disabled={createMutation.isPending}
                 loading={createMutation.isPending}
                 size="sm"
@@ -236,6 +245,7 @@ export function ArticlesPage() {
               filter !== "trash" ? null : (
                 <FilterPill
                   active={filter === key}
+                  className="relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
                   count={buckets[key].length}
                   key={key}
                   label={t(FILTER_LABELS[key])}
@@ -246,7 +256,7 @@ export function ArticlesPage() {
           </div>
         )}
         {articles.length > 0 && visible.length === 0 && (
-          <Empty className="min-h-48 border border-tone-border bg-tone-card">
+          <Empty className="min-h-48 bg-transparent">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon />
@@ -255,6 +265,7 @@ export function ArticlesPage() {
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center">
               <Button
+                className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
                 size="sm"
                 variant="outline"
                 onClick={() => setFilter("all")}
@@ -262,6 +273,7 @@ export function ArticlesPage() {
                 {t("article.filterAll")}
               </Button>
               <Button
+                className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
                 loading={createMutation.isPending}
                 size="sm"
                 variant="ghost"
@@ -308,11 +320,7 @@ export function ArticlesPage() {
                   <div className="flex shrink-0 items-center gap-2 text-xs text-tone-ink-muted">
                     {!trashed &&
                       (published ? (
-                        <span className="inline-flex items-center gap-1.5 text-[var(--tone-success-ink)]">
-                          <span
-                            aria-hidden="true"
-                            className="size-1.5 rounded-full bg-tone-success"
-                          />
+                        <span className="text-[var(--tone-success-ink)]">
                           {t("article.publishedBadge")}
                         </span>
                       ) : (
@@ -331,6 +339,7 @@ export function ArticlesPage() {
                   <div className="relative z-10 -me-2 flex shrink-0 items-center">
                     {trashed ? (
                       <Button
+                        className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
                         loading={
                           restoreMutation.isPending &&
                           restoreMutation.variables === article.id
@@ -348,7 +357,7 @@ export function ArticlesPage() {
                           render={
                             <Button
                               aria-label={t("common.more")}
-                              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100 [@media(hover:none)]:opacity-100"
+                              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
                               size="icon-sm"
                               type="button"
                               variant="ghost"

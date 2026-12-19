@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -12,6 +13,7 @@ import {
   saveOauthSettings,
   testEmailSettings,
 } from "@/api";
+import { useClipboard } from "@/hooks/use-clipboard";
 import { QueryErrorState } from "@/components/query-error-state";
 import {
   SettingsRow,
@@ -93,6 +95,7 @@ export function EmailSettingsCard() {
       setFields({ apiKey: "", from: "", fromName: "" });
       toast.success(t(successKey));
       if (action === "save") setDialogOpen(false);
+      if (action === "delete") setConfirmDelete(false);
     } catch (error) {
       onErrorRollback?.();
       toast.error(errorMessage(error, t("admin.integrations.emailError")));
@@ -221,7 +224,13 @@ export function EmailSettingsCard() {
       )}
 
       {/* Progressive Disclosure: Email Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setFields({ apiKey: "", from: "", fromName: "" });
+          setDialogOpen(nextOpen);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("admin.integrations.emailConfigure")}</DialogTitle>
@@ -322,7 +331,13 @@ export function EmailSettingsCard() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog onOpenChange={setConfirmDelete} open={confirmDelete}>
+      <AlertDialog
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && pendingAction === "delete") return;
+          setConfirmDelete(nextOpen);
+        }}
+        open={confirmDelete}
+      >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -333,10 +348,14 @@ export function EmailSettingsCard() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pendingAction === "delete"}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
+              disabled={pendingAction === "delete"}
               variant="destructive"
-              onClick={() => {
+              onClick={(event) => {
+                event.preventDefault();
                 if (config)
                   void run(
                     "delete",
@@ -371,6 +390,10 @@ export function OauthSettingsCard() {
   const [activeDialog, setActiveDialog] = useState<OauthProviderKey | null>(
     null,
   );
+  const { copied: copiedCallback, copy: copyCallback } = useClipboard({
+    successMessage: null,
+    errorMessage: t("auth.copyFailed"),
+  });
 
   const settingsQuery = useQuery({
     queryKey: queryKeys.oauthSettings,
@@ -405,6 +428,7 @@ export function OauthSettingsCard() {
       });
       toast.success(t(successKey));
       setActiveDialog(null);
+      setConfirmDelete(false);
     } catch (error) {
       toast.error(errorMessage(error, t("admin.integrations.oauthError")));
     } finally {
@@ -512,7 +536,15 @@ export function OauthSettingsCard() {
       <Dialog
         open={activeDialog !== null}
         onOpenChange={(open) => {
-          if (!open) setActiveDialog(null);
+          if (!open) {
+            setFields({
+              googleClientId: "",
+              googleClientSecret: "",
+              githubClientId: "",
+              githubClientSecret: "",
+            });
+            setActiveDialog(null);
+          }
         }}
       >
         <DialogContent className="sm:max-w-md">
@@ -522,14 +554,36 @@ export function OauthSettingsCard() {
                 ? t("admin.integrations.googleConfigure")
                 : t("admin.integrations.githubConfigure")}
             </DialogTitle>
-            <DialogDescription>
-              {t("admin.integrations.oauthCallbackPrefix")}{" "}
-              <code className="tone-code-literal rounded-[var(--tone-radius-sm)] bg-tone-subtle px-1.5 py-0.5 font-mono text-xs text-tone-ink">
+            <DialogDescription className="flex flex-wrap items-center gap-1.5">
+              <span>{t("admin.integrations.oauthCallbackPrefix")}</span>
+              <code className="tone-code-literal select-all rounded-[var(--tone-radius-sm)] bg-tone-subtle px-1.5 py-0.5 font-mono text-xs text-tone-ink">
                 {typeof window !== "undefined"
                   ? window.location.origin
                   : "https://your-instance"}
                 /api/auth/callback/{activeDialog}
               </code>
+              <Button
+                aria-label={t("auth.copyToken")}
+                className="size-6 shrink-0 text-tone-ink-muted hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5 [@media(pointer:coarse)]:after:content-['']"
+                size="icon-xs"
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  const origin =
+                    typeof window !== "undefined"
+                      ? window.location.origin
+                      : "https://your-instance";
+                  void copyCallback(
+                    `${origin}/api/auth/callback/${activeDialog}`,
+                  );
+                }}
+              >
+                {copiedCallback ? (
+                  <CheckIcon className="size-3.5" />
+                ) : (
+                  <CopyIcon className="size-3.5" />
+                )}
+              </Button>
             </DialogDescription>
           </DialogHeader>
 
@@ -642,7 +696,13 @@ export function OauthSettingsCard() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog onOpenChange={setConfirmDelete} open={confirmDelete}>
+      <AlertDialog
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && busy) return;
+          setConfirmDelete(nextOpen);
+        }}
+        open={confirmDelete}
+      >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -653,10 +713,14 @@ export function OauthSettingsCard() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
+              disabled={busy}
               variant="destructive"
-              onClick={() => {
+              onClick={(event) => {
+                event.preventDefault();
                 if (config)
                   void run(
                     () => deleteOauthSettings(config.revision),

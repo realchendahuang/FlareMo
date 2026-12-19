@@ -33,7 +33,7 @@ const emptyMediaVariants = cva(
         default: "bg-transparent",
         /* A small raised sheet (the same paper chip as the active nav row),
            icon in muted ink. Error states override with a destructive tint. */
-        icon: "flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-lg)] border border-tone-border-subtle bg-tone-subtle text-tone-ink-muted shadow-[var(--tone-shadow-xs)] [&_svg:not([class*='size-'])]:size-[18px] [&_svg]:size-[18px]!",
+        icon: "flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-lg)] bg-tone-subtle text-tone-ink-muted [&_svg:not([class*='size-'])]:size-[18px] [&_svg]:size-[18px]!",
       },
     },
     defaultVariants: {

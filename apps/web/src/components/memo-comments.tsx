@@ -72,7 +72,7 @@ function CommentRow({
           {onDelete && (
             <Button
               aria-label={t("comments.delete")}
-              className="ms-auto opacity-0 group-hover/comment:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+              className="relative ms-auto opacity-0 group-hover/comment:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5"
               disabled={isDeleting}
               size="icon-xs"
               type="button"
@@ -177,7 +177,7 @@ function CommentComposer({
 
   return (
     <form onSubmit={submit}>
-      <div className="flex items-end gap-2 rounded-[var(--tone-radius-lg)] border border-[var(--tone-border-control)] bg-tone-input py-1 ps-3 pe-1 shadow-[var(--tone-input-trough)] transition-[border-color,box-shadow] focus-within:border-tone-ink focus-within:shadow-[var(--tone-shadow-focus)]">
+      <div className="flex items-end gap-2 rounded-[var(--tone-radius-lg)] border border-[var(--tone-border-control)] bg-tone-input py-1 ps-3 pe-1 shadow-[var(--tone-input-trough)] motion-safe:transition-[border-color,box-shadow] focus-within:border-tone-ink focus-within:shadow-[var(--tone-shadow-focus)]">
         <Textarea
           aria-autocomplete={mentions ? "list" : undefined}
           aria-label={t("comments.placeholder")}
@@ -406,7 +406,9 @@ export function MemoComments({
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <CircleAlertIcon className="size-3.5 shrink-0 text-[var(--tone-danger-ink)]" />
-            <span className="truncate">{t("toast.requestFailed")}</span>
+            <span className="truncate">
+              {errorMessage(commentsQuery.error, t("toast.requestFailed"))}
+            </span>
           </span>
           <Button
             disabled={commentsQuery.isFetching}

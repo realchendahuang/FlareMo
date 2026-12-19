@@ -46,10 +46,18 @@ export function UsagePanel({
           <VectorUsageContent report={vectorUsageQuery.data} t={t} />
         )}
       </SettingsSectionGroup>
-      {cfUsageQuery.data?.available &&
-      (cfUsageQuery.data.workers ||
-        cfUsageQuery.data.d1 ||
-        cfUsageQuery.data.r2) ? (
+      {cfUsageQuery.isError ? (
+        <SettingsSectionGroup title={t("usage.cfTitle")}>
+          <QueryErrorState
+            className="min-h-36 py-6 text-tone-ink-muted"
+            isRetrying={cfUsageQuery.isFetching}
+            onRetry={() => void cfUsageQuery.refetch()}
+          />
+        </SettingsSectionGroup>
+      ) : cfUsageQuery.data?.available &&
+        (cfUsageQuery.data.workers ||
+          cfUsageQuery.data.d1 ||
+          cfUsageQuery.data.r2) ? (
         <SettingsSectionGroup
           title={t("usage.cfTitle")}
           footer={
@@ -349,8 +357,8 @@ function UsageBar({
       <div className="h-2 w-full overflow-hidden rounded-full bg-tone-subtle">
         {percent > 0 ? (
           <div
-            className="h-full min-w-4 rounded-full bg-tone-accent transition-[width]"
-            style={{ width: `${percent}%` }}
+            className="h-full w-full origin-start rounded-full bg-tone-accent motion-safe:transition-transform"
+            style={{ transform: `scaleX(${percent / 100})` }}
           />
         ) : null}
       </div>

@@ -1,4 +1,5 @@
-import { ClipboardIcon, Link2Icon, UnlinkIcon } from "lucide-react";
+import { ClipboardIcon, Link2Icon, Link2OffIcon } from "lucide-react";
+import { useState } from "react";
 import type { MemoContext } from "@/api";
 import {
   AlertDialog,
@@ -34,7 +35,7 @@ export function SharingTab({
   sharePending: boolean;
   revokePending: boolean;
   onCreateShare: () => void;
-  onRevoke: (share: string) => void;
+  onRevoke: (share: string) => Promise<void> | void;
 }) {
   const { t } = useI18n();
   const { copy } = useClipboard({
@@ -42,19 +43,20 @@ export function SharingTab({
     errorMessage: t("toast.copyFailed"),
   });
   return (
-    <TabsContent className="flex flex-col gap-3 pt-4" value="sharing">
+    <TabsContent
+      className="flex flex-col gap-3 pt-4"
+      keepMounted
+      value="sharing"
+    >
       <div>
         <Button
           disabled={sharePending}
+          loading={sharePending}
           size="sm"
           variant={context.shares.length > 0 ? "outline" : "default"}
           onClick={onCreateShare}
         >
-          {sharePending ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <Link2Icon data-icon="inline-start" />
-          )}
+          <Link2Icon data-icon="inline-start" />
           {t("detail.createShare")}
         </Button>
       </div>
@@ -68,65 +70,107 @@ export function SharingTab({
           </EmptyHeader>
         </Empty>
       )}
-      {context.shares.map((share) => {
-        const url = `${globalThis.location.origin}/share/${share.token}`;
-        return (
-          <div
-            className="flex items-center gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle py-1.5 ps-3 pe-1.5"
-            key={share.name}
-          >
-            <a
-              className="tone-focus min-w-0 flex-1 truncate rounded-[var(--tone-radius-sm)] font-mono text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
-              rel="noopener"
-              target="_blank"
-              href={url}
-            >
-              {url}
-            </a>
-            <Button
-              aria-label={t("common.copy")}
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => void copy(url)}
-            >
-              <ClipboardIcon />
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger
-                render={
-                  <Button
-                    aria-label={t("detail.revokeShare")}
-                    disabled={revokePending}
-                    size="icon-sm"
-                    variant="ghost"
-                  >
-                    <UnlinkIcon />
-                  </Button>
-                }
-              />
-              <AlertDialogContent size="sm">
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    {t("detail.revokeShareTitle")}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t("detail.revokeShareDescription")}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={() => onRevoke(share.id)}
-                  >
-                    {t("detail.revokeShare")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-        );
-      })}
+      {context.shares.map((share) => (
+        <ShareRow
+          key={share.name}
+          revokePending={revokePending}
+          token={share.token}
+          onCopy={(url) => void copy(url)}
+          onRevoke={() => onRevoke(share.id)}
+        />
+      ))}
     </TabsContent>
+  );
+}
+
+function ShareRow({
+  token,
+  revokePending,
+  onCopy,
+  onRevoke,
+}: {
+  token: string;
+  revokePending: boolean;
+  onCopy: (url: string) => void;
+  onRevoke: () => Promise<void> | void;
+}) {
+  const { t } = useI18n();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const url = `${globalThis.location.origin}/share/${token}`;
+
+  const handleConfirm = async () => {
+    if (revokePending) return;
+    try {
+      await onRevoke();
+      setConfirmOpen(false);
+    } catch {
+      // Mutation toast reports the error; keep dialog open to retry.
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle py-1.5 ps-3 pe-1.5">
+      <a
+        className="tone-focus inline-flex min-w-0 flex-1 items-center truncate rounded-[var(--tone-radius-sm)] font-mono text-xs text-tone-ink-muted transition-colors hover:text-tone-ink [@media(any-pointer:coarse)]:min-h-11"
+        href={url}
+        rel="noopener"
+        target="_blank"
+      >
+        <span className="truncate">{url}</span>
+      </a>
+      <Button
+        aria-label={t("common.copy")}
+        size="icon-sm"
+        title={t("common.copy")}
+        variant="ghost"
+        onClick={() => onCopy(url)}
+      >
+        <ClipboardIcon />
+      </Button>
+      <AlertDialog
+        open={confirmOpen}
+        onOpenChange={(next) => {
+          if (!revokePending) setConfirmOpen(next);
+        }}
+      >
+        <AlertDialogTrigger
+          render={
+            <Button
+              aria-label={t("detail.revokeShare")}
+              disabled={revokePending}
+              size="icon-sm"
+              title={t("detail.revokeShare")}
+              variant="ghost"
+            >
+              <Link2OffIcon />
+            </Button>
+          }
+        />
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("detail.revokeShareTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("detail.revokeShareDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={revokePending}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={revokePending}
+              variant="destructive"
+              onClick={(event) => {
+                event.preventDefault();
+                void handleConfirm();
+              }}
+            >
+              {revokePending && <Spinner data-icon="inline-start" />}
+              {t("detail.revokeShare")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }

@@ -89,6 +89,8 @@ type MemoListProps = {
   emptyTitle?: string;
   /** Live cards open their comment thread in place. */
   commentsEnabled?: boolean;
+  /** Whether the viewer belongs to a shared team (controls visibility picker). */
+  hasTeam?: boolean;
   onClearFilters?: () => void;
   onArchive: (id: string) => void;
   onPin: (id: string, pinned: boolean) => void;
@@ -113,6 +115,7 @@ type VirtualizedCardsProps = {
   commentsEnabled: boolean;
   editingMemoNames: Set<string>;
   focusedMemoId?: string | null;
+  hasTeam?: boolean;
   isUpdating: boolean;
   listRef: RefObject<HTMLDivElement | null>;
   memos: Memo[];
@@ -157,6 +160,7 @@ function VirtualizedCards({
   commentsEnabled,
   editingMemoNames,
   focusedMemoId,
+  hasTeam,
   isUpdating,
   listRef,
   memos,
@@ -287,6 +291,7 @@ function VirtualizedCards({
               canManage={memo.can_manage === true}
               canGovern={memo.can_govern === true}
               commentsEnabled={commentsEnabled}
+              hasTeam={hasTeam}
               index={item.index}
               isFocused={focusedMemoId === (memo.id || memo.name)}
               memo={memo}
@@ -343,6 +348,7 @@ export const MemoList = memo(function MemoList({
   emptyIcon,
   emptyTitle,
   commentsEnabled = false,
+  hasTeam,
   onClearFilters,
   isUpdating = false,
   isRetrying = false,
@@ -382,10 +388,31 @@ export const MemoList = memo(function MemoList({
     [],
   );
 
-  // Singleton dialog states to prevent hundreds of dialog DOM instances in long lists
-  const [deleteTargetMemo, setDeleteTargetMemo] = useState<Memo | null>(null);
-  const [shareImageMemo, setShareImageMemo] = useState<Memo | null>(null);
-  const [visibilityMemo, setVisibilityMemo] = useState<Memo | null>(null);
+  // Singleton dialog states (latched so Base UI exit animations finish cleanly).
+  const [deleteDialog, setDeleteDialog] = useState<{
+    memo: Memo;
+    open: boolean;
+  } | null>(null);
+  const [shareImageDialog, setShareImageDialog] = useState<{
+    memo: Memo;
+    open: boolean;
+  } | null>(null);
+  const [visibilityDialog, setVisibilityDialog] = useState<{
+    memo: Memo;
+    open: boolean;
+  } | null>(null);
+  const openDeleteDialog = useCallback(
+    (memo: Memo) => setDeleteDialog({ memo, open: true }),
+    [],
+  );
+  const openShareImageDialog = useCallback(
+    (memo: Memo) => setShareImageDialog({ memo, open: true }),
+    [],
+  );
+  const openVisibilityDialog = useCallback(
+    (memo: Memo) => setVisibilityDialog({ memo, open: true }),
+    [],
+  );
   const memoIds = useMemo(() => memos.map((memo) => memo.name), [memos]);
 
   useEffect(() => {
@@ -493,6 +520,7 @@ export const MemoList = memo(function MemoList({
           commentsEnabled={commentsEnabled}
           editingMemoNames={editingMemoNames}
           focusedMemoId={focusedMemoId}
+          hasTeam={hasTeam}
           isUpdating={isUpdating}
           listRef={listRef}
           memos={memos}
@@ -500,9 +528,9 @@ export const MemoList = memo(function MemoList({
           onEditingChange={handleEditingChange}
           onHardDelete={onHardDelete}
           onPin={onPin}
-          onRequestDelete={setDeleteTargetMemo}
-          onRequestShareImage={setShareImageMemo}
-          onRequestVisibility={setVisibilityMemo}
+          onRequestDelete={openDeleteDialog}
+          onRequestShareImage={openShareImageDialog}
+          onRequestVisibility={openVisibilityDialog}
           onRestore={onRestore}
           onRevokeShare={onRevokeShare}
           onShare={onShare}
@@ -525,14 +553,15 @@ export const MemoList = memo(function MemoList({
               canManage={memo.can_manage === true}
               canGovern={memo.can_govern === true}
               commentsEnabled={commentsEnabled}
+              hasTeam={hasTeam}
               index={index}
               isFocused={focusedMemoId === (memo.id || memo.name)}
               key={memo.name}
               memo={memo}
               onEditingChange={handleEditingChange}
-              onRequestDelete={setDeleteTargetMemo}
-              onRequestShareImage={setShareImageMemo}
-              onRequestVisibility={setVisibilityMemo}
+              onRequestDelete={openDeleteDialog}
+              onRequestShareImage={openShareImageDialog}
+              onRequestVisibility={openVisibilityDialog}
               searchQuery={searchQuery}
               share={sharesByMemo.get(memo.name)}
               onArchive={onArchive}
@@ -566,11 +595,15 @@ export const MemoList = memo(function MemoList({
           </Button>
         </div>
       )}
-      {deleteTargetMemo && (
+      {deleteDialog && (
         <AlertDialog
-          open={Boolean(deleteTargetMemo)}
+          open={deleteDialog.open}
           onOpenChange={(open) => {
-            if (!open) setDeleteTargetMemo(null);
+            if (!open) {
+              setDeleteDialog((current) =>
+                current ? { ...current, open: false } : current,
+              );
+            }
           }}
         >
           <AlertDialogContent size="sm">
@@ -587,9 +620,11 @@ export const MemoList = memo(function MemoList({
               <AlertDialogAction
                 variant="destructive"
                 onClick={() => {
-                  const id = getMemoResourceId(deleteTargetMemo);
+                  const id = getMemoResourceId(deleteDialog.memo);
                   void onHardDelete(id);
-                  setDeleteTargetMemo(null);
+                  setDeleteDialog((current) =>
+                    current ? { ...current, open: false } : current,
+                  );
                 }}
               >
                 {t("memo.deleteForever")}
@@ -598,44 +633,64 @@ export const MemoList = memo(function MemoList({
           </AlertDialogContent>
         </AlertDialog>
       )}
-      {shareImageMemo && (
+      {shareImageDialog && (
         <Suspense fallback={null}>
           <ShareImageDialog
-            memo={shareImageMemo}
-            open={Boolean(shareImageMemo)}
+            memo={shareImageDialog.memo}
+            open={shareImageDialog.open}
             onOpenChange={(open) => {
-              if (!open) setShareImageMemo(null);
+              if (!open) {
+                setShareImageDialog((current) =>
+                  current ? { ...current, open: false } : current,
+                );
+              }
             }}
           />
         </Suspense>
       )}
-      {visibilityMemo && (
+      {visibilityDialog && (
         <MemoVisibilityDialog
-          memo={visibilityMemo}
-          open={Boolean(visibilityMemo)}
+          hasTeam={hasTeam}
+          memo={visibilityDialog.memo}
+          open={visibilityDialog.open}
           onOpenChange={(open) => {
-            if (!open) setVisibilityMemo(null);
+            if (!open) {
+              setVisibilityDialog((current) =>
+                current ? { ...current, open: false } : current,
+              );
+            }
           }}
           onRevokeShare={onRevokeShare}
           onShare={onShare}
           onUpdateVisibility={async (visibility) => {
-            const id = getMemoResourceId(visibilityMemo);
+            const target = visibilityDialog.memo;
+            const id = getMemoResourceId(target);
             await onUpdate(id, {
-              content: visibilityMemo.content,
+              content: target.content,
               visibility,
             });
             if (visibility === "public") {
               // Public provisioning creates the share link in the next step;
               // keep the dialog open so it can be copied, and reflect the new
               // visibility in the pressed option.
-              setVisibilityMemo((current) =>
-                current ? { ...current, visibility } : current,
+              setVisibilityDialog((current) =>
+                current
+                  ? { ...current, memo: { ...current.memo, visibility } }
+                  : current,
               );
             } else {
-              setVisibilityMemo(null);
+              setVisibilityDialog((current) =>
+                current
+                  ? {
+                      ...current,
+                      memo: { ...current.memo, visibility },
+                      open: false,
+                    }
+                  : current,
+              );
             }
           }}
-          share={sharesByMemo.get(visibilityMemo.name)}
+          share={sharesByMemo.get(visibilityDialog.memo.name)}
         />
       )}
     </MemoTaskProvider>

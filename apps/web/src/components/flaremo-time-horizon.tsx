@@ -70,7 +70,7 @@ function ScopedActivityFallback({
 }) {
   const { t } = useI18n();
   return (
-    <div className="flex min-h-[190px] flex-col items-center justify-center gap-2 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-4 py-5 text-center">
+    <div className="flex min-h-[190px] flex-col items-center justify-center gap-2 px-4 py-5 text-center">
       <p className="max-w-[15rem] text-sm leading-relaxed text-tone-ink-muted">
         {t("explorer.hourlyScopeFallback", { count, period })}
       </p>
@@ -82,7 +82,9 @@ function HorizonQueryError({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
   return (
     <div className="flex min-h-[190px] flex-col items-center justify-center gap-2 px-4 py-5 text-center">
-      <p className="text-sm text-tone-ink-muted">{t("list.errorTitle")}</p>
+      <p className="text-sm text-tone-ink-muted">
+        {t("list.errorDescription")}
+      </p>
       <Button onClick={onRetry} size="sm" type="button" variant="outline">
         {t("common.retry")}
       </Button>
@@ -335,7 +337,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
             they swap which calendar body renders — so `role="tab"` promised a
             panel association that did not exist. `aria-pressed` says the same
             thing on a real button without inventing the relationship. */}
-        <div className={cn(SEGMENT_TRACK_CLASS, "bg-tone-subtle")}>
+        <div className={SEGMENT_TRACK_CLASS}>
           {(
             [
               ["year", t("explorer.tab.year")],
@@ -365,6 +367,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
         {isAwayFromToday ? (
           <Button
             aria-label={t("explorer.backToToday")}
+            className="relative [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
             onClick={handleJumpToday}
             size="xs"
             type="button"
@@ -379,7 +382,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
       <div className="flex items-center justify-between px-1">
         <Button
           aria-label={t("explorer.previousPeriod")}
-          className="text-tone-ink-muted rtl:rotate-180"
+          className="relative text-tone-ink-muted rtl:rotate-180 [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
           onClick={handlePrev}
           size="icon-xs"
           type="button"
@@ -401,7 +404,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
         </span>
         <Button
           aria-label={t("explorer.nextPeriod")}
-          className="text-tone-ink-muted rtl:rotate-180"
+          className="relative text-tone-ink-muted rtl:rotate-180 [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
           onClick={handleNext}
           size="icon-xs"
           type="button"

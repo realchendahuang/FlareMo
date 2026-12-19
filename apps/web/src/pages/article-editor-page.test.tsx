@@ -8,16 +8,23 @@ import type { Article } from "@/api";
 const getArticleMock = vi.fn();
 const updateArticleMock = vi.fn();
 const deleteArticleMock = vi.fn();
+const restoreArticleMock = vi.fn();
 const uploadAttachmentMock = vi.fn();
 
 vi.mock("@/api", () => ({
   getArticle: (...args: unknown[]) => getArticleMock(...args),
   updateArticle: (...args: unknown[]) => updateArticleMock(...args),
   deleteArticle: (...args: unknown[]) => deleteArticleMock(...args),
+  restoreArticle: (...args: unknown[]) => restoreArticleMock(...args),
   uploadAttachment: (...args: unknown[]) => uploadAttachmentMock(...args),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
+  useBlocker: () => ({
+    status: "idle",
+    proceed: undefined,
+    reset: undefined,
+  }),
   useNavigate: () => vi.fn(),
 }));
 

@@ -5,8 +5,8 @@ import {
   CircleAlertIcon,
   FileTextIcon,
   PlusIcon,
+  ScanSearchIcon,
   SearchIcon,
-  SparklesIcon,
   SunMoonIcon,
   XIcon,
 } from "lucide-react";
@@ -18,6 +18,7 @@ import {
   useState,
 } from "react";
 import { listMemos, type Memo, type Task } from "@/api";
+import { formatScheduleDay } from "@/components/composer/composer-schedule-menu";
 import { IS_APPLE } from "@/components/composer/format-actions";
 import { HEADER_SEARCH_FIELD_CLASS } from "@/components/search-field-styles";
 import { useTheme } from "@/components/theme-provider";
@@ -84,10 +85,6 @@ export function SpotlightSearch({
     if (!open) return;
     setDraft(query);
     setSelectedIndex(0);
-    // Focus lands after the dialog's open animation; the timer is cleared on
-    // close/unmount so it can never steal focus back to a hidden input.
-    const timer = setTimeout(() => inputRef.current?.focus(), 50);
-    return () => clearTimeout(timer);
   }, [open, query]);
 
   const trimmedDraft = draft.trim();
@@ -155,7 +152,6 @@ export function SpotlightSearch({
         id: "apply-filter",
         type: "action",
         title: t("search.viewInTimeline", { query: q }),
-        subtitle: t("search.pressEnterHint"),
         icon: SearchIcon,
         onExecute: () => {
           onQueryChange(draft);
@@ -170,7 +166,7 @@ export function SpotlightSearch({
           type: "task",
           title: task.title,
           subtitle: task.due_at
-            ? `${t("projects.field.dueDate")}: ${task.due_at}`
+            ? `${t("projects.field.dueDate")}: ${formatScheduleDay(task.due_at.slice(0, 10), locale)}`
             : undefined,
           icon: CheckSquareIcon,
           onExecute: () => {
@@ -310,6 +306,7 @@ export function SpotlightSearch({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        initialFocus={inputRef}
         showCloseButton={false}
         // gap-0: the dialog's own gap-4 stacked 16px of dead air above and
         // below the result list.
@@ -324,7 +321,7 @@ export function SpotlightSearch({
           <InputGroup className="h-11 border-none bg-transparent shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:shadow-none">
             <InputGroupAddon className="ps-1 text-tone-ink-muted">
               {isSearching || remoteMemosQuery.isFetching ? (
-                <Spinner className="size-4.5 text-tone-accent-ink" />
+                <Spinner className="size-4.5 text-tone-ink-muted" />
               ) : (
                 <SearchIcon className="size-4.5" />
               )}
@@ -357,6 +354,7 @@ export function SpotlightSearch({
               {draft && (
                 <InputGroupButton
                   aria-label={t("search.clear")}
+                  className="relative [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
                   size="icon-xs"
                   variant="ghost"
                   onClick={() => {
@@ -378,13 +376,12 @@ export function SpotlightSearch({
                   onClick={onToggleSemantic}
                   loading={semanticPending}
                   className={cn(
-                    "h-7 gap-1 rounded-[var(--tone-radius-sm)] px-2 text-xs",
-                    semanticMode &&
-                      "bg-tone-accent-soft font-medium text-tone-accent-ink",
+                    "relative h-7 gap-1 rounded-[var(--tone-radius-sm)] px-2 text-xs [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-y-2 [@media(any-pointer:coarse)]:after:inset-x-0",
+                    semanticMode && "font-medium text-tone-ink",
                   )}
                   title={t("search.semanticToggle")}
                 >
-                  <SparklesIcon className="size-3.5" />
+                  <ScanSearchIcon className="size-3.5" />
                   <span className="hidden sm:inline">
                     {t("search.semanticToggleShort")}
                   </span>
@@ -396,7 +393,7 @@ export function SpotlightSearch({
 
         {remoteMemosQuery.isError && (
           <div
-            className="mx-2.5 mt-2 flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-[var(--tone-danger-border)] bg-tone-danger-soft px-2.5 py-2 text-xs text-[var(--tone-danger-ink)]"
+            className="mx-2.5 mt-2 flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-2.5 py-2 text-xs text-[var(--tone-danger-ink)]"
             role="alert"
           >
             <CircleAlertIcon className="size-3.5 shrink-0" />
@@ -404,7 +401,7 @@ export function SpotlightSearch({
               {t("search.remoteUnavailable")}
             </span>
             <Button
-              className="h-6 px-1.5 text-xs text-[var(--tone-danger-ink)] hover:bg-tone-danger/12 hover:text-[var(--tone-danger-ink)]"
+              className="relative h-6 px-1.5 text-xs text-[var(--tone-danger-ink)] hover:bg-tone-hover hover:text-[var(--tone-danger-ink)] [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
               loading={remoteMemosQuery.isFetching}
               onClick={() => void remoteMemosQuery.refetch()}
               size="xs"
@@ -579,7 +576,7 @@ export function SpotlightSearchTrigger({
       {activeQuery && onClear ? (
         <button
           aria-label={t("search.clear")}
-          className="tone-icon-btn tone-focus me-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:bg-tone-hover hover:text-tone-ink"
+          className="tone-icon-btn tone-focus relative me-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--tone-radius-sm)] text-tone-ink-muted motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
           title={t("search.clear")}
           type="button"
           onClick={onClear}

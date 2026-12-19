@@ -40,56 +40,55 @@ export function AppearancePanel({ t }: AppearancePanelProps) {
 
   return (
     <div className="tone-stack flex flex-col gap-5">
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <div
+        aria-label={t("theme.title")}
+        className="grid grid-cols-3 gap-2.5 sm:gap-3"
+        role="radiogroup"
+      >
         {themes.map((item) => {
           const active = theme === item.id;
           const Icon = item.icon;
           return (
             <Button
-              aria-pressed={active}
+              aria-checked={active}
               key={item.id}
+              role="radio"
               type="button"
               variant="ghost"
               onClick={() => setTheme(item.id)}
               className={cn(
-                "tone-card tone-press-card group relative flex h-auto flex-col items-center rounded-[var(--tone-radius-lg)] border p-2.5 text-center font-normal whitespace-normal sm:p-4",
+                "tone-card tone-press-card group relative flex h-auto flex-col items-center rounded-[var(--tone-radius-lg)] border p-2.5 text-center font-normal whitespace-normal sm:p-3.5",
                 active
                   ? "border-tone-accent bg-tone-card ring-1 ring-tone-accent-border shadow-[var(--tone-shadow-card)] hover:bg-tone-card"
                   : "border-tone-border bg-tone-card hover:border-tone-border-strong hover:bg-tone-hover",
               )}
             >
-              {/* Preview Box */}
+              {/* Flat paper preview block without nested rings or icon circles */}
               <div
                 className={cn(
-                  "relative mb-2.5 flex h-14 w-full items-center justify-center overflow-hidden rounded-[var(--tone-radius-md)] ring-1 ring-inset ring-tone-border-subtle sm:mb-3 sm:h-20",
+                  "relative mb-2.5 flex h-14 w-full items-center justify-center overflow-hidden rounded-[var(--tone-radius-md)] sm:mb-3 sm:h-20",
                   item.id === "light" &&
                     "bg-swatch-radix-sand-light-ground text-swatch-pure-ink-monochrome-light",
                   item.id === "dark" &&
                     "bg-swatch-radix-sand-dark-ground text-swatch-pure-ink-monochrome-dark",
                   item.id === "system" &&
-                    "bg-gradient-to-r from-swatch-radix-sand-light-ground from-50% to-swatch-radix-sand-dark-ground to-50%",
+                    "bg-gradient-to-r from-swatch-radix-sand-light-ground from-50% to-swatch-radix-sand-dark-ground to-50% text-tone-ink",
                 )}
               >
-                {/* Visual miniature layout */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div
-                    className={cn(
-                      "flex size-8 items-center justify-center rounded-full shadow-[var(--tone-shadow-xs)]",
-                      item.id === "light" &&
-                        "bg-swatch-radix-sand-stage text-swatch-pure-ink-monochrome-light",
-                      item.id === "dark" &&
-                        "bg-swatch-radix-sand-dark-stage text-swatch-pure-ink-monochrome-dark",
-                      item.id === "system" && "bg-tone-surface text-tone-ink",
-                    )}
-                  >
-                    <Icon className="size-4" />
-                  </div>
-                </div>
+                <Icon
+                  aria-hidden="true"
+                  className={cn(
+                    "size-5",
+                    item.id === "system" &&
+                      "mix-blend-difference text-swatch-pure-ink-monochrome-dark",
+                  )}
+                />
 
                 {active && (
-                  <div className="absolute top-2 end-2 flex size-5 items-center justify-center rounded-full bg-tone-accent text-[var(--tone-ink-on-accent)] shadow-[var(--tone-shadow-xs)]">
-                    <CheckIcon className="size-3 stroke-[2.5]" />
-                  </div>
+                  <CheckIcon
+                    aria-hidden="true"
+                    className="absolute top-2 end-2 size-4 text-tone-accent-ink"
+                  />
                 )}
               </div>
 

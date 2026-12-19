@@ -17,6 +17,7 @@ import {
 } from "@/components/composer/composer-canvas-toolbar";
 import { ComposerFileChips } from "@/components/composer/composer-file-chips";
 import {
+  ComposerMentionSuggestions,
   ComposerTagSuggestions,
   ComposerWikiSuggestions,
 } from "@/components/composer/composer-suggestion-lists";
@@ -24,7 +25,7 @@ import { VoiceCaptureBar } from "@/components/composer/voice-capture-bar";
 import { RichComposerEditor } from "@/components/rich-composer-editor";
 import { Dialog, DialogPortal } from "@/components/ui/dialog";
 import { useComposerSuggestions } from "@/hooks/use-composer-suggestions";
-import { useComposerVoice } from "@/hooks/use-composer-voice";
+import type { UseComposerVoiceResult } from "@/hooks/use-composer-voice";
 import { useInlineImageUploads } from "@/hooks/use-inline-image-uploads";
 import { useI18n } from "@/i18n";
 import type { MemoCaptureInput } from "@/lib/local-memo-capture";
@@ -40,6 +41,8 @@ export type ComposerFocusCanvasProps = {
   showVisibility?: boolean;
   tags?: TagSuggestion[];
   captureAvailable?: boolean;
+  /** Shared voice session owned by MemoComposer so closing never disposes it. */
+  voice: UseComposerVoiceResult;
   onDraftChange: (draft: MemoCaptureInput) => void;
   onSubmitMemo: (input: MemoCaptureInput) => Promise<void>;
   onVisibilityChange?: (visibility: MemoVisibility) => void;
@@ -59,6 +62,7 @@ export function ComposerFocusCanvas({
   showVisibility = false,
   tags,
   captureAvailable = false,
+  voice,
   onDraftChange,
   onSubmitMemo,
   onVisibilityChange,
@@ -176,6 +180,7 @@ export function ComposerFocusCanvas({
   const {
     setActiveTagToken,
     setActiveWikiToken,
+    setActiveMentionToken,
     handleSuggestionKeyDown,
     activeIndex: suggestionIndex,
     setActiveIndex: setSuggestionIndex,
@@ -186,17 +191,18 @@ export function ComposerFocusCanvas({
     wikiSuggestions,
     showWikiSuggestions,
     acceptWikiSuggestion,
+    mentionSuggestions,
+    showMentionSuggestions,
+    acceptMentionSuggestion,
   } = useComposerSuggestions({
     editorRef: canvasEditorRef,
     containerRef: editorBoxRef,
     isPending,
     tags,
+    mentions: showVisibility,
   });
 
-  const { capture, captureController, voiceActive, now } = useComposerVoice({
-    draftRef,
-    updateContentRef,
-  });
+  const { capture, captureController, voiceActive, now } = voice;
 
   const submit = async () => {
     if (isPending || isUploadingImages || voiceActive) return;
@@ -236,11 +242,11 @@ export function ComposerFocusCanvas({
       <DialogPortal>
         <DialogPrimitive.Backdrop
           data-slot="composer-canvas-backdrop"
-          className="fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-bg/92 duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
+          className="fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-bg/92 duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:duration-120 data-closed:ease-[var(--tone-ease-exit)] data-closed:fade-out-0 data-closed:fill-mode-forwards motion-reduce:animate-none"
         />
         <DialogPrimitive.Popup
           data-slot="composer-canvas-popup"
-          className="tone-focus fixed inset-0 isolate z-[var(--tone-z-modal)] flex flex-col bg-tone-bg text-tone-ink will-change-transform will-change-opacity duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:fill-mode-forwards"
+          className="tone-focus fixed inset-0 isolate z-[var(--tone-z-modal)] flex flex-col bg-tone-bg text-tone-ink will-change-transform will-change-opacity duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-open:zoom-in-98 data-closed:animate-out data-closed:duration-120 data-closed:ease-[var(--tone-ease-exit)] data-closed:fade-out-0 data-closed:zoom-out-98 data-closed:fill-mode-forwards motion-reduce:animate-none"
         >
           <form
             className="flex h-full flex-col"
@@ -316,6 +322,9 @@ export function ComposerFocusCanvas({
                     onImageFiles={handleInlineImageFiles}
                     onTagTokenChange={tags ? setActiveTagToken : undefined}
                     onWikiLinkTokenChange={setActiveWikiToken}
+                    onMentionTokenChange={
+                      showVisibility ? setActiveMentionToken : undefined
+                    }
                     onSuggestionKeyDown={handleSuggestionKeyDown}
                     onSubmitRequest={() => {
                       if (!isUploadingImages && !voiceActive) void submit();
@@ -340,6 +349,14 @@ export function ComposerFocusCanvas({
                   activeIndex={suggestionIndex}
                   anchor={suggestionAnchor}
                   onAccept={acceptTagSuggestion}
+                  onHighlight={setSuggestionIndex}
+                />
+                <ComposerMentionSuggestions
+                  visible={showMentionSuggestions}
+                  suggestions={mentionSuggestions}
+                  activeIndex={suggestionIndex}
+                  anchor={suggestionAnchor}
+                  onAccept={acceptMentionSuggestion}
                   onHighlight={setSuggestionIndex}
                 />
                 <ComposerWikiSuggestions

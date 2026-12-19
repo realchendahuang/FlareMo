@@ -113,12 +113,7 @@ export function ComposerToolbar({
       <ToolButton
         disabled={isPending}
         label={t("composer.addAttachment")}
-        render={
-          <label
-            aria-label={t("composer.addAttachment")}
-            htmlFor={resolvedInputId}
-          />
-        }
+        render={<label htmlFor={resolvedInputId} />}
       >
         <ImagePlusIcon />
         <Input

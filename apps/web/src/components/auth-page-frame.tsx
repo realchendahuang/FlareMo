@@ -58,7 +58,7 @@ export function AuthPageFrame({
           </Link>
           <LocaleSwitcher />
         </header>
-        <div className="flex flex-1 items-center justify-center px-4 pb-8 pt-2 lg:py-8">
+        <div className="flex flex-1 items-start justify-center px-4 pb-8 pt-6 lg:pt-[14vh]">
           <Card className="w-full max-w-[400px] gap-5 py-6 shadow-[var(--tone-shadow-card)] [--card-spacing:--spacing(6)]">
             <CardHeader className="gap-2">
               {eyebrow ? (

@@ -81,7 +81,7 @@ export function WorkspaceFilterChips({
       )}
       {hasFilters && stacked && (
         <button
-          className="tone-focus h-7 rounded-[var(--tone-radius-sm)] px-2 text-tone-ink-muted motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink"
+          className="tone-focus relative h-7 rounded-[var(--tone-radius-sm)] px-2 text-tone-ink-muted motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-y-2 [@media(any-pointer:coarse)]:after:inset-x-0"
           type="button"
           onClick={clearFilters}
         >
@@ -93,4 +93,4 @@ export function WorkspaceFilterChips({
 }
 
 const CHIP_CLASS =
-  "tone-chip tone-focus flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] bg-tone-subtle ps-2 pe-1.5 text-tone-ink-secondary motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink [&>svg:last-child]:text-tone-ink-muted";
+  "tone-chip tone-focus relative flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] bg-tone-subtle ps-2 pe-1.5 text-tone-ink-secondary motion-safe:transition-colors hover:bg-tone-hover hover:text-tone-ink [&>svg:last-child]:text-tone-ink-muted [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-y-2 [@media(any-pointer:coarse)]:after:inset-x-0";

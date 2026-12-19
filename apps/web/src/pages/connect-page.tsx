@@ -159,9 +159,10 @@ function ApprovedCard({
     <Card className="motion-safe:animate-rise">
       <CardHeader>
         <div className="flex items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-[var(--tone-radius-pill)] bg-tone-success-soft text-[var(--tone-success-ink)]">
-            <CircleCheckIcon className="size-5" />
-          </div>
+          <CircleCheckIcon
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-[var(--tone-success-ink)]"
+          />
           <div className="flex min-w-0 flex-col gap-1">
             <CardTitle className="text-lg">
               {t("connect.approvedTitle")}

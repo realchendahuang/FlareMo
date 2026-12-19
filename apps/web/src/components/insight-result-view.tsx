@@ -91,7 +91,7 @@ function JsonFallback({ value }: { value: unknown }) {
     text = String(value);
   }
   return (
-    <pre className="tone-scrollbar max-h-64 overflow-auto rounded-[var(--tone-radius-sm)] border border-tone-border-subtle bg-tone-surface p-2 font-mono text-xs text-tone-ink break-words whitespace-pre-wrap">
+    <pre className="tone-scrollbar max-h-64 overflow-auto rounded-[var(--tone-radius-sm)] bg-tone-surface p-2 font-mono text-xs text-tone-ink break-words whitespace-pre-wrap">
       {text}
     </pre>
   );

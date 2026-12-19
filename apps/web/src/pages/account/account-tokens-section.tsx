@@ -55,6 +55,8 @@ type AccountTokensSectionProps = {
   setTokenExpiryDays: (value: string) => void;
   setTokenName: (value: string) => void;
   setTokenScopes: (value: MemosPatScope[]) => void;
+  tokenCopyError: string | null;
+  tokenCreateError: string | null;
   tokenError: string | null;
   tokenExpiryDays: string;
   tokenName: string;
@@ -82,6 +84,8 @@ export function AccountTokensSection({
   setTokenExpiryDays,
   setTokenName,
   setTokenScopes,
+  tokenCopyError,
+  tokenCreateError,
   tokenError,
   tokenExpiryDays,
   tokenName,
@@ -101,7 +105,7 @@ export function AccountTokensSection({
     tokenExpiryDays === String(PERMANENT_MEMOS_PAT_EXPIRES_IN_DAYS);
 
   // Auto-close dialogs on mutation success
-  useCloseOnSuccess(createTokenIsPending, tokenError !== null, () =>
+  useCloseOnSuccess(createTokenIsPending, tokenCreateError !== null, () =>
     setCreateTokenOpen(false),
   );
 
@@ -257,7 +261,9 @@ export function AccountTokensSection({
                 />
               </label>
             )}
-            {tokenError && <Alert variant="destructive">{tokenError}</Alert>}
+            {tokenCreateError && (
+              <Alert variant="destructive">{tokenCreateError}</Alert>
+            )}
             <DialogFooter className="mt-2">
               <Button
                 disabled={createTokenIsPending}
@@ -279,6 +285,7 @@ export function AccountTokensSection({
       <SecretRevealDialog
         closeLabelKey="auth.hideToken"
         copied={copied}
+        copyError={tokenCopyError}
         copyLabelKey="auth.copyToken"
         description={t("auth.tokenShownOnceDescription")}
         onCopy={() => void onCopyToken()}

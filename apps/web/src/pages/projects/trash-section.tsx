@@ -49,7 +49,7 @@ export function TrashSection({ onMutated }: { onMutated: () => void }) {
     <div className="mt-2 flex flex-col gap-1 border-t border-tone-border pt-2">
       <Button
         aria-expanded={open}
-        className="h-8 w-full justify-start gap-2 rounded-[var(--tone-radius-md)] px-3 text-xs font-normal text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink"
+        className="h-8 w-full justify-start gap-2 rounded-[var(--tone-radius-md)] px-3 text-xs font-normal text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink [@media(pointer:coarse)]:min-h-11"
         type="button"
         variant="ghost"
         onClick={() => setOpen((value) => !value)}
@@ -145,7 +145,7 @@ function TrashRow({
       {icon}
       <span className="min-w-0 flex-1 truncate line-through">{label}</span>
       <Button
-        className={`opacity-0 group-hover:opacity-100 focus:opacity-100 ${COARSE_VISIBLE}`}
+        className={`opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5 [@media(pointer:coarse)]:after:content-[''] ${COARSE_VISIBLE}`}
         disabled={pending}
         size="xs"
         type="button"

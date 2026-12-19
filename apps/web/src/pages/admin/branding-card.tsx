@@ -17,6 +17,16 @@ import {
 import { type BrandingAccent, setAccentAttribute } from "@/branding";
 import { QueryErrorState } from "@/components/query-error-state";
 import { SettingsSectionGroup } from "@/components/settings-section";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -116,7 +126,7 @@ function CustomAccentDialog({
               aria-label={t("admin.branding.accentHex")}
               autoComplete="off"
               className="font-mono"
-              placeholder="#7c3aed"
+              placeholder="#8c857c"
               spellCheck={false}
               value={draft}
               aria-invalid={draft.length > 0 && !valid}
@@ -152,6 +162,10 @@ export function BrandingCard() {
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const [productName, setProductName] = useState("");
+  const [confirmRemove, setConfirmRemove] = useState<{
+    kind: BrandingAssetKind;
+    label: string;
+  } | null>(null);
   const lightInputRef = useRef<HTMLInputElement>(null);
   const darkInputRef = useRef<HTMLInputElement>(null);
   const faviconInputRef = useRef<HTMLInputElement>(null);
@@ -322,14 +336,16 @@ export function BrandingCard() {
                   ? clearFaviconMutation.isPending
                   : clearMarkMutation.isPending
               }
+              loading={
+                kind === "favicon"
+                  ? clearFaviconMutation.isPending
+                  : clearMarkMutation.isPending &&
+                    clearMarkMutation.variables === kind
+              }
               size="sm"
               type="button"
               variant="ghost"
-              onClick={() =>
-                kind === "favicon"
-                  ? void clearFaviconMutation.mutateAsync()
-                  : void clearMarkMutation.mutateAsync(kind)
-              }
+              onClick={() => setConfirmRemove({ kind, label })}
             >
               <Trash2Icon data-icon="inline-start" />
               {t("admin.branding.remove")}
@@ -520,6 +536,59 @@ export function BrandingCard() {
           saveAccentMutation.mutateAsync({ accent: "custom", accentHex: hex })
         }
       />
+      <AlertDialog
+        open={confirmRemove !== null}
+        onOpenChange={(nextOpen) => {
+          if (
+            !nextOpen &&
+            (clearFaviconMutation.isPending || clearMarkMutation.isPending)
+          ) {
+            return;
+          }
+          if (!nextOpen) setConfirmRemove(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("admin.branding.remove")} · {confirmRemove?.label ?? ""}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("admin.branding.statusDefault")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={
+                clearFaviconMutation.isPending || clearMarkMutation.isPending
+              }
+            >
+              {t("common.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={
+                clearFaviconMutation.isPending || clearMarkMutation.isPending
+              }
+              variant="destructive"
+              onClick={(event) => {
+                event.preventDefault();
+                if (!confirmRemove) return;
+                const target = confirmRemove.kind;
+                const action =
+                  target === "favicon"
+                    ? clearFaviconMutation.mutateAsync()
+                    : clearMarkMutation.mutateAsync(target);
+                void action.then(
+                  () => setConfirmRemove(null),
+                  () => undefined,
+                );
+              }}
+            >
+              {t("admin.branding.remove")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

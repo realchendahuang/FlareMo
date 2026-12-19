@@ -50,7 +50,7 @@ function DropdownMenuContent({
         <DropdownMenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "tone-glass-floating tone-focus z-[var(--tone-z-popover)] max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-[var(--tone-radius-md)] border border-tone-border p-1 text-tone-ink shadow-[var(--tone-shadow-popover)] duration-150 ease-signal data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-closed:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97",
+            "tone-glass-floating tone-focus z-[var(--tone-z-popover)] max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-[var(--tone-radius-md)] border border-tone-border p-1 text-tone-ink shadow-[var(--tone-shadow-popover)] motion-safe:duration-150 motion-safe:ease-signal motion-safe:data-closed:duration-100 motion-safe:data-closed:ease-[var(--tone-ease-exit)] data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-closed:overflow-hidden motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:zoom-in-97 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:zoom-out-97",
             className,
           )}
           {...props}
@@ -273,7 +273,7 @@ function DropdownMenuSubContent({
         <DropdownMenuPrimitive.Popup
           data-slot="dropdown-menu-sub-content"
           className={cn(
-            "tone-glass-floating tone-focus z-[var(--tone-z-popover)] min-w-[96px] origin-(--transform-origin) overflow-hidden rounded-[var(--tone-radius-md)] border border-tone-border p-1 text-tone-ink shadow-[var(--tone-shadow-popover)] duration-150 ease-signal data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97",
+            "tone-glass-floating tone-focus z-[var(--tone-z-popover)] min-w-[96px] origin-(--transform-origin) overflow-hidden rounded-[var(--tone-radius-md)] border border-tone-border p-1 text-tone-ink shadow-[var(--tone-shadow-popover)] motion-safe:duration-150 motion-safe:ease-signal motion-safe:data-closed:duration-100 motion-safe:data-closed:ease-[var(--tone-ease-exit)] data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:zoom-in-97 motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-closed:zoom-out-97",
             className,
           )}
           {...props}

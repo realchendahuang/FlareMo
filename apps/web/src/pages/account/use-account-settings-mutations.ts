@@ -54,6 +54,8 @@ export function useAccountSettingsMutations({
   setNewPassword,
   setNewPasswordConfirmation,
   setPasswordError,
+  setTokenCopyError,
+  setTokenCreateError,
   setTokenError,
   setTokenExpiryDays,
   setTokenName,
@@ -92,6 +94,8 @@ export function useAccountSettingsMutations({
   setEmailVerificationPending: (value: boolean) => void;
   setDeleteError: (value: string | null) => void;
   setDeletePassword: (value: string) => void;
+  setTokenCopyError: (value: string | null) => void;
+  setTokenCreateError: (value: string | null) => void;
   setTokenError: (value: string | null) => void;
   setCreatedToken: (value: string | null) => void;
   copyToken: (text: string) => Promise<boolean>;
@@ -204,6 +208,7 @@ export function useAccountSettingsMutations({
     mutationFn: createPersonalAccessToken,
     onSuccess: async (result) => {
       setCreatedToken(result.token);
+      setTokenCopyError(null);
       resetCopied();
       setTokenName("");
       setTokenExpiryDays("");
@@ -334,10 +339,10 @@ export function useAccountSettingsMutations({
           expiresInDays < 1 ||
           expiresInDays > 365))
     ) {
-      setTokenError(t("auth.tokenValidation"));
+      setTokenCreateError(t("auth.tokenValidation"));
       return;
     }
-    setTokenError(null);
+    setTokenCreateError(null);
     try {
       await createTokenMutation.mutateAsync({
         expires_in_days: normalizedDays ? expiresInDays : undefined,
@@ -345,14 +350,15 @@ export function useAccountSettingsMutations({
         scopes: tokenScopes,
       });
     } catch (error) {
-      setTokenError(errorMessage(error, t("auth.tokenCreateFailed")));
+      setTokenCreateError(errorMessage(error, t("auth.tokenCreateFailed")));
     }
   };
 
   const handleCopyToken = async () => {
     if (!createdToken) return;
+    setTokenCopyError(null);
     const ok = await copyToken(createdToken);
-    if (!ok) setTokenError(t("auth.copyFailed"));
+    if (!ok) setTokenCopyError(t("auth.copyFailed"));
   };
 
   const handleRevokeToken = async (id: string) => {

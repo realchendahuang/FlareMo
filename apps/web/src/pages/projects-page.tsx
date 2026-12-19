@@ -6,12 +6,17 @@ import {
   ListTodoIcon,
   SunIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  type KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { listAllTasks, listProjects } from "@/api";
 import {
   SEGMENT_ACTIVE_CLASS,
   SEGMENT_CLASS,
-  SEGMENT_TRACK_CLASS,
 } from "@/components/nav-item-styles";
 import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
 import { WorkspacePageHeader } from "@/components/workspace/workspace-page-header";
@@ -89,22 +94,53 @@ function ViewTabs({
   onChange: (view: TaskView) => void;
 }) {
   const { t } = useI18n();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const currentIndex = VIEW_ORDER.indexOf(view);
+    if (currentIndex < 0) return;
+    const isRtl =
+      typeof window !== "undefined" &&
+      window.getComputedStyle(event.currentTarget).direction === "rtl";
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") {
+      nextIndex =
+        (currentIndex + (isRtl ? -1 : 1) + VIEW_ORDER.length) %
+        VIEW_ORDER.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex =
+        (currentIndex + (isRtl ? 1 : -1) + VIEW_ORDER.length) %
+        VIEW_ORDER.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = VIEW_ORDER.length - 1;
+    }
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    onChange(VIEW_ORDER[nextIndex]);
+    tabRefs.current[nextIndex]?.focus();
+  };
   return (
     <div
       aria-label={t("projects.viewsLabel")}
-      className={cn("tone-segmented", SEGMENT_TRACK_CLASS)}
+      className="tone-segmented"
       role="tablist"
+      onKeyDown={handleKeyDown}
     >
-      {VIEW_ORDER.map((item) => (
+      {VIEW_ORDER.map((item, index) => (
         <button
           aria-selected={view === item}
           className={cn(
-            "tone-focus",
+            "tone-focus relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']",
             SEGMENT_CLASS,
             view === item && SEGMENT_ACTIVE_CLASS,
           )}
           key={item}
+          ref={(node) => {
+            tabRefs.current[index] = node;
+          }}
           role="tab"
+          tabIndex={view === item ? 0 : -1}
           type="button"
           onClick={() => onChange(item)}
         >
@@ -139,6 +175,7 @@ export function ProjectsPage() {
     title: string;
     dueAt?: string;
   } | null>(null);
+  const [quickAddResetKey, setQuickAddResetKey] = useState(0);
 
   const projectsQuery = useQuery({
     queryKey: queryKeys.projects.all,
@@ -283,6 +320,7 @@ export function ProjectsPage() {
 
         <QuickAddTask
           project={selectedProject}
+          resetKey={quickAddResetKey}
           view={view}
           onCreated={invalidate}
           onExpand={setCreatingTask}
@@ -331,7 +369,10 @@ export function ProjectsPage() {
           onOpenChange={(open) => {
             if (!open) setCreatingTask(null);
           }}
-          onSaved={invalidate}
+          onSaved={() => {
+            setQuickAddResetKey((value) => value + 1);
+            invalidate();
+          }}
         />
       </div>
     </WorkspaceLayout>

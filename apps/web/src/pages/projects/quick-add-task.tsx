@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Maximize2Icon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createTask, type Project } from "@/api";
 import {
@@ -9,7 +9,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { Kbd } from "@/components/ui/kbd";
 import { useI18n } from "@/i18n";
 import { addDays, todayKey } from "@/lib/calendar-date";
 import { errorMessage } from "@/lib/error";
@@ -23,17 +22,23 @@ import type { TaskView } from "@/lib/task-views";
 export function QuickAddTask({
   project,
   view,
+  resetKey = 0,
   onCreated,
   onExpand,
 }: {
   project: Project | null;
   view: TaskView;
+  /** Bumped after the expanded task form saves, clearing the retained draft. */
+  resetKey?: number;
   onCreated: () => void;
   /** Open the full task form (notes, priority, project) with what was typed. */
   onExpand: (draft: { title: string; dueAt?: string }) => void;
 }) {
   const { t } = useI18n();
   const [title, setTitle] = useState("");
+  useEffect(() => {
+    if (resetKey > 0) setTitle("");
+  }, [resetKey]);
   const due =
     project || view === "all"
       ? undefined
@@ -98,21 +103,17 @@ export function QuickAddTask({
           <span className="hidden shrink-0 text-xs font-normal text-tone-ink-muted sm:inline">
             {hint}
           </span>
-          <Kbd aria-hidden="true" className="hidden sm:inline-flex">
-            ↵
-          </Kbd>
           {/* The page's only "new task" entry besides this line: the full form,
               for notes, priority or another project. */}
           <InputGroupButton
             aria-label={t("projects.newTask")}
-            className="size-7 text-tone-ink-muted hover:text-tone-ink"
+            className="size-7 text-tone-ink-muted hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
             size="icon-sm"
             title={t("projects.newTask")}
             type="button"
             variant="ghost"
             onClick={() => {
               onExpand({ title: title.trim(), dueAt: due });
-              setTitle("");
             }}
           >
             <Maximize2Icon className="size-3.5" />

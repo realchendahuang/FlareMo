@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 
 /**
@@ -31,11 +32,13 @@ import { useI18n } from "@/i18n";
 
 function DeleteUserDialog({
   deleteTarget,
+  deleteUserPending,
   handleDeleteUser,
   setDeleteTarget,
 }: {
   deleteTarget: AdminUser | null;
-  handleDeleteUser: (user: AdminUser) => Promise<void>;
+  deleteUserPending: boolean;
+  handleDeleteUser: (user: AdminUser) => Promise<boolean>;
   setDeleteTarget: (user: AdminUser | null) => void;
 }) {
   const { t } = useI18n();
@@ -43,6 +46,7 @@ function DeleteUserDialog({
     <AlertDialog
       open={deleteTarget !== null}
       onOpenChange={(open) => {
+        if (!open && deleteUserPending) return;
         if (!open) setDeleteTarget(null);
       }}
     >
@@ -60,13 +64,21 @@ function DeleteUserDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleteUserPending}>
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
+            disabled={deleteUserPending}
             variant="destructive"
-            onClick={() => {
-              if (deleteTarget) void handleDeleteUser(deleteTarget);
+            onClick={(event) => {
+              event.preventDefault();
+              if (!deleteTarget) return;
+              void handleDeleteUser(deleteTarget).then((deleted) => {
+                if (deleted) setDeleteTarget(null);
+              });
             }}
           >
+            {deleteUserPending && <Spinner data-icon="inline-start" />}
             {t("admin.deleteUser")}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -236,9 +248,10 @@ export function UsersDialogs(props: {
   createdLink: string | null;
   resetLink: string | null;
   deleteTarget: AdminUser | null;
+  deleteUserPending: boolean;
   handleCopyResetLink: (link: string) => void;
   handleCreateUser: () => Promise<void>;
-  handleDeleteUser: (user: AdminUser) => Promise<void>;
+  handleDeleteUser: (user: AdminUser) => Promise<boolean>;
   setCreateError: (error: string | null) => void;
   setCreateOpen: (open: boolean) => void;
   setCreatedLink: (link: string | null) => void;
@@ -254,6 +267,7 @@ export function UsersDialogs(props: {
     <>
       <DeleteUserDialog
         deleteTarget={props.deleteTarget}
+        deleteUserPending={props.deleteUserPending}
         handleDeleteUser={props.handleDeleteUser}
         setDeleteTarget={props.setDeleteTarget}
       />

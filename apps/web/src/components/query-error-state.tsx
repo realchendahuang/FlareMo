@@ -28,7 +28,7 @@ export function QueryErrorState({
     <Empty className={className ?? "min-h-64 text-tone-ink-muted"}>
       <EmptyHeader>
         <EmptyMedia
-          className="border-[var(--tone-danger-border)] bg-tone-danger-soft text-[var(--tone-danger-ink)]"
+          className="border-transparent bg-tone-danger-soft text-[var(--tone-danger-ink)]"
           variant="icon"
         >
           <CircleAlertIcon />

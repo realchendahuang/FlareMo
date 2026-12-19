@@ -36,6 +36,10 @@ export function SetupPage() {
   }
 
   const handleSubmit = async () => {
+    if (!bootstrapSecret.trim() || !name.trim() || !email.trim()) {
+      setFormError(t("auth.setupFailed"));
+      return;
+    }
     if (password.length < MIN_PASSWORD_LENGTH) {
       setFormError(t("auth.passwordLength"));
       return;
@@ -116,6 +120,7 @@ export function SetupPage() {
       {setupAvailable && (
         <form
           className="flex flex-col gap-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void handleSubmit();
@@ -175,10 +180,14 @@ export function SetupPage() {
           >
             {t("auth.password")}
             <PasswordInput
+              aria-invalid={
+                password.length > 0 && password.length < MIN_PASSWORD_LENGTH
+                  ? true
+                  : undefined
+              }
               autoComplete="new-password"
               disabled={isSubmitting}
               id="setup-password"
-              minLength={MIN_PASSWORD_LENGTH}
               name="password"
               required
               value={password}
@@ -191,10 +200,15 @@ export function SetupPage() {
           >
             {t("auth.confirmPassword")}
             <PasswordInput
+              aria-invalid={
+                passwordConfirmation.length > 0 &&
+                password !== passwordConfirmation
+                  ? true
+                  : undefined
+              }
               autoComplete="new-password"
               disabled={isSubmitting}
               id="setup-password-confirmation"
-              minLength={MIN_PASSWORD_LENGTH}
               name="password-confirmation"
               required
               value={passwordConfirmation}

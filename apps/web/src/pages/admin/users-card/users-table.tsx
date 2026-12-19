@@ -129,7 +129,7 @@ export function UsersTable({
               type="button"
               aria-label={t("search.clear")}
               onClick={() => setMemberSearch("")}
-              className="absolute top-1/2 end-1.5 -translate-y-1/2 text-tone-ink-muted hover:text-tone-ink"
+              className="absolute top-1/2 end-1.5 -translate-y-1/2 text-tone-ink-muted hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5 [@media(pointer:coarse)]:after:content-['']"
               size="icon-xs"
               variant="ghost"
             >
@@ -256,7 +256,7 @@ export function UsersTable({
                                 size="icon-sm"
                                 type="button"
                                 variant="ghost"
-                                className="size-7 cursor-pointer text-tone-ink-muted hover:text-tone-ink"
+                                className="size-7 cursor-pointer text-tone-ink-muted hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
                               >
                                 <MoreHorizontalIcon className="size-4" />
                               </Button>

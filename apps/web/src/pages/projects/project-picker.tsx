@@ -77,7 +77,7 @@ export function ProjectPicker({
         render={
           <Button
             aria-label={t("projects.pickerLabel")}
-            className="max-w-full min-w-0 justify-start"
+            className="max-w-full min-w-0 shrink justify-start [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-y-2 [@media(pointer:coarse)]:after:inset-x-0 [@media(pointer:coarse)]:after:content-['']"
             size="sm"
             variant="outline"
           >

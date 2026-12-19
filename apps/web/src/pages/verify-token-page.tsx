@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { AuthPageFrame } from "@/components/auth-page-frame";
 import { Spinner } from "@/components/ui/spinner";
 import { type TranslationKey, useI18n } from "@/i18n";
@@ -29,7 +28,6 @@ export function VerifyTokenPage({
   errorAction?: { label: TranslationKey; to: string };
 }) {
   const { t } = useI18n();
-  const [result, setResult] = useState<"pending" | "ok" | "error">("pending");
 
   const verifyQuery = useQuery({
     queryKey: [queryKey, token],
@@ -38,14 +36,12 @@ export function VerifyTokenPage({
     enabled: token.length > 0,
   });
 
-  useEffect(() => {
-    if (token.length === 0) {
-      setResult("error");
-      return;
-    }
-    if (verifyQuery.isSuccess) setResult("ok");
-    if (verifyQuery.isError) setResult("error");
-  }, [token, verifyQuery.isSuccess, verifyQuery.isError]);
+  const result: "pending" | "ok" | "error" =
+    token.length === 0 || verifyQuery.isError
+      ? "error"
+      : verifyQuery.isSuccess
+        ? "ok"
+        : "pending";
 
   return (
     <AuthPageFrame title={t(title)}>

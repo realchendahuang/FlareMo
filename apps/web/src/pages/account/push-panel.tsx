@@ -131,12 +131,8 @@ export function PushPanel() {
       <SettingsSectionGroup>
         <SettingsRow
           icon={BellRingIcon}
-          label={
-            <div className="flex items-center gap-1.5">
-              <span>{t("push.title")}</span>
-              <InfoTip text={t("push.description")} />
-            </div>
-          }
+          label={t("push.title")}
+          labelSuffix={<InfoTip text={t("push.description")} />}
           description={!configured ? t("push.notConfigured") : undefined}
           action={
             <Switch

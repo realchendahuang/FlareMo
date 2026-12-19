@@ -50,8 +50,6 @@ import { cn } from "@/lib/utils";
 
 export type ExplorerView = "all" | "archived" | "trashed";
 
-export type TimeView = "trend" | "calendar";
-
 type FlareMoExplorerProps = {
   activeTag?: string;
   footer?: ReactNode;
@@ -90,7 +88,7 @@ function ExplorerLoadError({ onRetry }: { onRetry: () => void }) {
   const { t } = useI18n();
   return (
     <div
-      className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-danger/25 bg-tone-danger-soft px-2.5 py-2 text-xs text-[var(--tone-danger-ink)]"
+      className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-2.5 py-2 text-xs text-[var(--tone-danger-ink)]"
       role="alert"
     >
       <CircleAlertIcon className="size-3.5 shrink-0" />
@@ -98,7 +96,7 @@ function ExplorerLoadError({ onRetry }: { onRetry: () => void }) {
         {t("explorer.loadFailed")}
       </span>
       <Button
-        className="h-6 px-1.5 text-xs text-[var(--tone-danger-ink)] hover:bg-tone-danger/15 hover:text-[var(--tone-danger-ink)]"
+        className="relative h-6 px-1.5 text-xs text-[var(--tone-danger-ink)] hover:bg-tone-hover hover:text-[var(--tone-danger-ink)] [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
         onClick={onRetry}
         size="xs"
         type="button"
@@ -151,7 +149,7 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
 
   return (
-    <aside className="flex min-h-full flex-col px-3 pb-4 text-sm">
+    <div className="flex min-h-full flex-col px-3 pb-4 text-sm">
       {/* Sticky so the account menu stays reachable when the tag list runs
           past the viewport. Same geometry as the page header beside it — 56px
           row plus a 1px edge, content centered — so the account row and the
@@ -255,10 +253,10 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
           <Button
             aria-pressed={untagged}
             className={cn(
-              "h-7 w-full justify-start gap-2.5 rounded-[var(--tone-radius-sm)] border-0 ps-2.5 pe-1 text-[13px] font-normal [@media(pointer:coarse)]:min-h-11",
+              "h-7 w-full justify-start gap-2.5 rounded-[var(--tone-radius-sm)] border ps-2.5 pe-1 text-[13px] font-normal [@media(any-pointer:coarse)]:min-h-11",
               untagged
-                ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border hover:bg-tone-surface [&>svg]:text-tone-accent-ink"
-                : "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
+                ? "border-tone-border bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] hover:bg-tone-surface [&>svg]:text-tone-accent-ink"
+                : "border-transparent text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
             )}
             type="button"
             variant="ghost"
@@ -323,7 +321,7 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
         ))}
       </nav>
       {footer && <div className="px-1 pt-5 pb-1">{footer}</div>}
-    </aside>
+    </div>
   );
 });
 
@@ -412,10 +410,10 @@ function TagTree({
       <div className="flex flex-col" key={name}>
         <div
           className={cn(
-            "group relative flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] pe-1 text-[13px] motion-safe:transition-colors motion-safe:duration-150 [@media(pointer:coarse)]:min-h-11",
+            "group relative flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] border pe-1 text-[13px] motion-safe:transition-colors motion-safe:duration-150 [@media(any-pointer:coarse)]:min-h-11",
             isActive
-              ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border"
-              : "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
+              ? "border-tone-border bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)]"
+              : "border-transparent text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
           )}
           style={{ paddingInlineStart: `${0.625 + depth * 0.875}rem` }}
         >
@@ -433,10 +431,11 @@ function TagTree({
           </button>
           {hasChildren && (
             <Button
+              aria-expanded={!isCollapsed}
               aria-label={
                 isCollapsed ? t("explorer.expand") : t("explorer.collapse")
               }
-              className="relative z-10 size-5 shrink-0 text-tone-ink-faint hover:text-tone-ink"
+              className="relative z-10 size-5 shrink-0 text-tone-ink-faint hover:text-tone-ink [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
               size="icon-xs"
               type="button"
               variant="ghost"
@@ -462,7 +461,7 @@ function TagTree({
               render={
                 <Button
                   aria-label={t("common.more")}
-                  className="absolute end-1 top-1/2 z-10 size-5 -translate-y-1/2 text-tone-ink-muted opacity-0 hover:text-tone-ink focus:opacity-100 group-hover:opacity-100 data-[popup-open]:opacity-100 [@media(pointer:coarse)]:opacity-100"
+                  className="absolute end-1 top-1/2 z-10 size-5 -translate-y-1/2 text-tone-ink-muted opacity-0 hover:text-tone-ink focus-visible:opacity-100 group-hover:opacity-100 data-[popup-open]:opacity-100 [@media(any-pointer:coarse)]:opacity-100 [@media(any-pointer:coarse)]:after:absolute [@media(any-pointer:coarse)]:after:-inset-2.5"
                   size="icon-xs"
                   type="button"
                   variant="ghost"

@@ -5,6 +5,7 @@ import { MemoTaskBadge } from "@/components/memo-card/memo-task-badge";
 import { useMemoTasks } from "@/components/memo-card/memo-task-context";
 import { MemoComments } from "@/components/memo-comments";
 import { MemoReadingView } from "@/components/reading/memo-reading-view";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
 import { useI18n } from "@/i18n";
@@ -24,13 +25,17 @@ export type MemoDetailTaskInteraction = {
 export function ContentTab({
   context,
   related,
+  relatedError = false,
   relatedPending,
   taskInteraction,
+  onRetryRelated,
 }: {
   context: MemoContext;
   related: RelatedMemo[];
+  relatedError?: boolean;
   relatedPending: boolean;
   taskInteraction: MemoDetailTaskInteraction | undefined;
+  onRetryRelated?: () => void;
 }) {
   const { t } = useI18n();
   // Tasks are the author's; the interaction exists only for them.
@@ -41,10 +46,14 @@ export function ContentTab({
     ({ relation }) => relation.type === "comment",
   )?.relation.related_memo;
   return (
-    <TabsContent className="flex flex-col gap-5 pt-4" value="content">
+    <TabsContent
+      className="flex flex-col gap-5 pt-4"
+      keepMounted
+      value="content"
+    >
       {parentName && (
         <Link
-          className="tone-focus inline-flex w-fit items-center gap-1.5 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted hover:text-tone-ink"
+          className="tone-focus inline-flex w-fit items-center gap-1.5 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted hover:text-tone-ink [@media(any-pointer:coarse)]:min-h-11"
           params={{ memoId: stripResourceName(parentName, "memos") }}
           to="/memo/$memoId"
         >
@@ -83,6 +92,23 @@ export function ContentTab({
             {t("detail.related")}
           </h2>
           <Skeleton className="h-16 w-full" />
+        </section>
+      )}
+      {relatedError && !relatedPending && related.length === 0 && (
+        <section className="flex flex-wrap items-center justify-between gap-2 border-t border-tone-border pt-4">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-sm font-medium text-tone-ink">
+              {t("detail.related")}
+            </h2>
+            <p className="text-sm text-tone-ink-muted">
+              {t("list.errorDescription")}
+            </p>
+          </div>
+          {onRetryRelated && (
+            <Button onClick={onRetryRelated} size="sm" variant="outline">
+              {t("common.retry")}
+            </Button>
+          )}
         </section>
       )}
       {related.length > 0 && (

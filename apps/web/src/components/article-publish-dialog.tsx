@@ -15,7 +15,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useClipboard } from "@/hooks/use-clipboard";
 import { useI18n } from "@/i18n";
+import { errorMessage } from "@/lib/error";
 
 /**
  * The publish gate: description (SEO), optional custom slug, and the
@@ -36,6 +38,10 @@ export function ArticlePublishDialog({
   onUnpublished: (article: Article) => void;
 }) {
   const { t } = useI18n();
+  const { copy } = useClipboard({
+    errorMessage: t("share.copyFailed"),
+    successMessage: t("toast.linkCopied"),
+  });
   const [description, setDescription] = useState("");
   const [slug, setSlug] = useState("");
   const [pending, setPending] = useState(false);
@@ -63,18 +69,33 @@ export function ArticlePublishDialog({
         return;
       }
       if (description.trim() !== (article.description ?? "")) {
-        await updateArticle(article.id, { description: description.trim() });
+        const { article: draftWithDesc } = await updateArticle(article.id, {
+          description: description.trim(),
+        });
+        // Keep editor and cache in sync even if the follow-up publish request fails.
+        onPublished(draftWithDesc);
       }
       const { article: updated } = await publishArticle(
         article.id,
         slug.trim() || undefined,
       );
       onPublished(updated);
-      toast.success(t("article.publishSuccess"));
+      const publicUrl = `${window.location.origin}/article/${updated.slug}`;
+      toast.success(t("article.publishSuccess"), {
+        action: {
+          label: t("share.copyLink"),
+          onClick: () => void copy(publicUrl),
+        },
+      });
       onOpenChange(false);
-    } catch {
+    } catch (error) {
       toast.error(
-        isPublished ? t("article.unpublishFailed") : t("article.publishFailed"),
+        errorMessage(
+          error,
+          isPublished
+            ? t("article.unpublishFailed")
+            : t("article.publishFailed"),
+        ),
       );
     } finally {
       setPending(false);
@@ -99,11 +120,11 @@ export function ArticlePublishDialog({
           </DialogHeader>
           {!isPublished && (
             <Collapsible.Root defaultOpen={hasMetadata}>
-              <Collapsible.Trigger className="tone-focus group flex w-full items-center justify-between rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-sm font-medium text-tone-ink-secondary hover:text-tone-ink">
+              <Collapsible.Trigger className="tone-focus group flex w-full items-center justify-between rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-sm font-medium text-tone-ink-secondary hover:text-tone-ink [@media(pointer:coarse)]:min-h-11">
                 {t("article.publishOptions")}
-                <ChevronDownIcon className="size-4 transition-transform duration-150 group-aria-expanded:rotate-180" />
+                <ChevronDownIcon className="size-4 motion-safe:transition-transform motion-safe:duration-150 group-aria-expanded:rotate-180" />
               </Collapsible.Trigger>
-              <Collapsible.Panel className="flex flex-col gap-[var(--tone-space-4)] pt-3">
+              <Collapsible.Panel className="flex flex-col gap-[var(--tone-space-4)] pt-3 motion-safe:animate-fade">
                 <div className="flex flex-col gap-2">
                   <label
                     className="tone-label text-sm font-medium text-tone-ink"
@@ -116,8 +137,8 @@ export function ArticlePublishDialog({
                     onChange={(event) => setSlug(event.target.value)}
                     onKeyDown={(event) => {
                       if (
-                        event.nativeEvent.isComposing ||
-                        event.keyCode === 229
+                        event.key === "Enter" &&
+                        (event.nativeEvent.isComposing || event.keyCode === 229)
                       ) {
                         event.preventDefault();
                       }
@@ -167,6 +188,8 @@ export function ArticlePublishDialog({
           )}
           <DialogFooter>
             <Button
+              className="[@media(pointer:coarse)]:min-h-11"
+              disabled={pending}
               onClick={() => onOpenChange(false)}
               type="button"
               variant="outline"
@@ -174,6 +197,7 @@ export function ArticlePublishDialog({
               {t("common.cancel")}
             </Button>
             <Button
+              className="[@media(pointer:coarse)]:min-h-11"
               loading={pending}
               type="submit"
               variant={isPublished ? "destructive" : "default"}

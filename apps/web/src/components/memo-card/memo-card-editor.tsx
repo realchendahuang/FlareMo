@@ -80,7 +80,7 @@ function AttachmentChipThumbnail({ attachment }: { attachment: Attachment }) {
     <img
       alt=""
       aria-hidden="true"
-      className="size-5 shrink-0 rounded-[var(--tone-radius-sm)] border border-tone-border bg-tone-subtle object-cover"
+      className="size-5 shrink-0 rounded-[var(--tone-radius-sm)] bg-tone-muted object-cover"
       onError={() => setFailed(true)}
       src={src}
     />
@@ -120,7 +120,7 @@ function CardEditorAttachmentTray({
     >
       {existingAttachments.map((attachment) => (
         <div
-          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle py-1 ps-2 pe-1 text-xs text-tone-ink-muted"
+          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] bg-tone-subtle py-1 ps-2 pe-1 text-xs text-tone-ink-muted"
           key={attachment.name}
         >
           <AttachmentChipThumbnail attachment={attachment} />
@@ -148,7 +148,7 @@ function CardEditorAttachmentTray({
       ))}
       {uploadedAttachments.map((attachment) => (
         <div
-          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] border border-tone-border-strong bg-tone-subtle py-1 ps-2 pe-1 text-xs text-tone-ink-muted motion-safe:animate-scale-in"
+          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] bg-tone-muted py-1 ps-2 pe-1 text-xs text-tone-ink-muted motion-safe:animate-scale-in"
           key={attachment.name}
         >
           <AttachmentChipThumbnail attachment={attachment} />
@@ -507,7 +507,7 @@ export function MemoCardEditor({
               data-testid="card-editor-unsaved-guard"
               role="status"
             >
-              <span>{t("article.unsaved")}</span>
+              <span>{t("editor.unsavedEscHint")}</span>
               <Kbd aria-hidden="true">Esc</Kbd>
             </span>
           ) : (
@@ -526,7 +526,7 @@ export function MemoCardEditor({
             variant={confirmDiscard ? "destructive" : "outline"}
             onClick={requestEscapeCancel}
           >
-            {t("common.cancel")}
+            {confirmDiscard ? t("editor.discardChanges") : t("common.cancel")}
           </Button>
           <Button
             disabled={isUploading || !canSave}

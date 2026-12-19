@@ -1,4 +1,4 @@
-import { Radio, Smartphone, Sparkles, Zap } from "lucide-react";
+import { Layers, Radio, Smartphone, Zap } from "lucide-react";
 import { ECOSYSTEM_CONTENT } from "@/content/ecosystem-i18n";
 import type { SupportedLocale } from "@/lib/seo";
 
@@ -6,7 +6,7 @@ import type { SupportedLocale } from "@/lib/seo";
    5. 多端生态与无缝兼容展示
    ============================================================ */
 
-const ECOSYSTEM_ICONS = [Smartphone, Radio, Sparkles, Zap];
+const ECOSYSTEM_ICONS = [Smartphone, Radio, Layers, Zap];
 
 export function EcosystemSection({ locale }: { locale: SupportedLocale }) {
   const content = ECOSYSTEM_CONTENT[locale] || ECOSYSTEM_CONTENT.en;
@@ -21,7 +21,7 @@ export function EcosystemSection({ locale }: { locale: SupportedLocale }) {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {content.clients.map((c, idx) => {
-          const Icon = ECOSYSTEM_ICONS[idx] ?? Sparkles;
+          const Icon = ECOSYSTEM_ICONS[idx] ?? Layers;
           return (
             <div
               key={c.title}

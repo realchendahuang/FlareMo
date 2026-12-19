@@ -23,13 +23,23 @@ describe("sheet exit motion", () => {
 
   it("keeps overlay and content exit durations in lockstep", () => {
     // The bounce only reappears if the two exits drift apart: the container
-    // must not outlive its own painted surface. Both use the same duration
-    // token (duration-250) on the shared `transition` utility.
+    // must not outlive its own painted surface. Both enter at duration-200 and
+    // exit faster at data-closed:duration-150 with --tone-ease-exit.
     const overlaySeg = sheet.slice(
       sheet.indexOf('data-slot="sheet-overlay"'),
       sheet.indexOf("function SheetContent"),
     );
-    expect(overlaySeg).toMatch(/duration-250/);
-    expect(overlaySeg).toMatch(/data-closed:animate-out/);
+    const contentSeg = sheet.slice(
+      sheet.indexOf('data-slot="sheet-content"'),
+      sheet.indexOf("function SheetHeader"),
+    );
+    for (const seg of [overlaySeg, contentSeg]) {
+      expect(seg).toMatch(/motion-safe:duration-200/);
+      expect(seg).toMatch(/motion-safe:data-closed:duration-150/);
+      expect(seg).toMatch(
+        /motion-safe:data-closed:ease-\[var\(--tone-ease-exit\)\]/,
+      );
+      expect(seg).toMatch(/motion-safe:data-closed:animate-out/);
+    }
   });
 });

@@ -1,6 +1,6 @@
 import type { MemoInsightDto } from "@flaremo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SparklesIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createMemoInsight, deleteMemoInsight, getMemoInsight } from "@/api";
@@ -126,7 +126,12 @@ export function InsightSection({ memoId }: { memoId: string }) {
     try {
       const current = insight;
       if (current) {
-        await deleteMemoInsight(current.id).catch(() => undefined);
+        try {
+          await deleteMemoInsight(current.id);
+        } catch (error) {
+          toast.error(errorMessage(error, t("insight.deleteFailed")));
+          return;
+        }
         queryClient.removeQueries({
           queryKey: queryKeys.insights.detail(current.id),
         });
@@ -141,8 +146,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
   const handleDelete = () => {
     const id = insight?.id;
-    setConfirmingDelete(false);
-    if (id) deleteMutation.mutate(id);
+    if (id && !deleteMutation.isPending) deleteMutation.mutate(id);
   };
 
   return (
@@ -151,8 +155,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
       data-slot="insight-section"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium text-tone-ink">
-          <SparklesIcon className="size-3.5 text-tone-accent-ink" />
+        <h2 className="text-sm font-medium text-tone-ink">
           {t("insight.title")}
         </h2>
         {!insight && (
@@ -163,7 +166,6 @@ export function InsightSection({ memoId }: { memoId: string }) {
             size="sm"
             variant="outline"
           >
-            <SparklesIcon data-icon="inline-start" />
             {t("insight.generate")}
           </Button>
         )}
@@ -177,7 +179,9 @@ export function InsightSection({ memoId }: { memoId: string }) {
 
       {insightQuery.isError && (
         <div className="flex flex-col items-start gap-2">
-          <Alert variant="destructive">{t("insight.loadFailed")}</Alert>
+          <Alert variant="destructive">
+            {errorMessage(insightQuery.error, t("insight.loadFailed"))}
+          </Alert>
           <Button onClick={handleCheckAgain} size="sm" variant="outline">
             {t("insight.checkAgain")}
           </Button>
@@ -237,6 +241,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
               size="sm"
               variant="ghost"
             >
+              <Trash2Icon data-icon="inline-start" />
               {t("insight.delete")}
             </Button>
           </div>
@@ -267,7 +272,12 @@ export function InsightSection({ memoId }: { memoId: string }) {
         </div>
       )}
 
-      <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+      <AlertDialog
+        open={confirmingDelete}
+        onOpenChange={(next) => {
+          if (!deleteMutation.isPending) setConfirmingDelete(next);
+        }}
+      >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>{t("insight.deleteTitle")}</AlertDialogTitle>
@@ -276,7 +286,9 @@ export function InsightSection({ memoId }: { memoId: string }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               disabled={deleteMutation.isPending}
               variant="destructive"
@@ -285,6 +297,7 @@ export function InsightSection({ memoId }: { memoId: string }) {
                 handleDelete();
               }}
             >
+              {deleteMutation.isPending && <Spinner data-icon="inline-start" />}
               {t("insight.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>

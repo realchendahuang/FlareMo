@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getRandomWalkMemo, getWalkNextMemo } from "@/api";
 import { MemoSnapshotCard } from "@/components/memo-snapshot-card";
 import { QueryErrorState } from "@/components/query-error-state";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -52,34 +53,44 @@ export function RandomWalkPage() {
   const [exhausted, setExhausted] = useState(false);
   const [finished, setFinished] = useState(false);
   const [pending, setPending] = useState(true);
+  const [restarting, setRestarting] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const startedRef = useRef(false);
+  const requestIdRef = useRef(0);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (isRestart = false) => {
+    const requestId = ++requestIdRef.current;
     setPending(true);
+    setRestarting(isRestart);
     setLoadError(false);
     try {
       const { memo } = await getRandomWalkMemo();
+      if (requestId !== requestIdRef.current) return;
       setSteps(memo ? [{ memo, via: null }] : []);
       setCursor(0);
       setExhausted(false);
       setFinished(false);
     } catch {
+      if (requestId !== requestIdRef.current) return;
       setLoadError(true);
     } finally {
-      setPending(false);
+      if (requestId === requestIdRef.current) {
+        setPending(false);
+        setRestarting(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    void start();
+    void start(false);
   }, [start]);
 
   const walk = async () => {
     const last = steps.at(-1);
-    if (!last || pending) return;
+    if (!last || pending || exhausted) return;
+    const requestId = ++requestIdRef.current;
     setPending(true);
     setLoadError(false);
     try {
@@ -87,6 +98,7 @@ export function RandomWalkPage() {
         last.memo.name,
         steps.map((step) => step.memo.name),
       );
+      if (requestId !== requestIdRef.current) return;
       if (!memo) {
         setExhausted(true);
       } else {
@@ -95,14 +107,15 @@ export function RandomWalkPage() {
         setExhausted(false);
       }
     } catch {
+      if (requestId !== requestIdRef.current) return;
       setLoadError(true);
     } finally {
-      setPending(false);
+      if (requestId === requestIdRef.current) setPending(false);
     }
   };
 
   const restart = () => {
-    void start();
+    void start(true);
   };
 
   // Keyboard walking, so a long wander needs no pointer: → or J continues,
@@ -120,7 +133,7 @@ export function RandomWalkPage() {
     walk: () => {
       if (finished) return;
       if (cursor < steps.length - 1) setCursor(cursor + 1);
-      else void walk();
+      else if (!exhausted) void walk();
     },
     back: () => {
       if (finished) {
@@ -143,7 +156,7 @@ export function RandomWalkPage() {
         event.ctrlKey ||
         event.altKey ||
         target?.closest(
-          "input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]",
+          "input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog], [role=menu]",
         )
       ) {
         return;
@@ -194,7 +207,7 @@ export function RandomWalkPage() {
           <WalkPostcard
             onResume={() => setFinished(false)}
             onRestart={restart}
-            pending={pending}
+            pending={restarting}
             steps={steps}
           />
         ) : (
@@ -202,15 +215,15 @@ export function RandomWalkPage() {
             {pending && steps.length === 0 && (
               <Skeleton className="h-64 w-full" />
             )}
-            {loadError && (
+            {loadError && steps.length === 0 && (
               <QueryErrorState
                 className="min-h-72 border border-tone-border text-tone-ink-muted"
                 isRetrying={pending}
-                onRetry={() => void (steps.length > 0 ? walk() : start())}
+                onRetry={() => void start(false)}
               />
             )}
             {!pending && !loadError && steps.length === 0 && (
-              <Empty className="min-h-72 border border-tone-border bg-tone-card motion-safe:animate-rise">
+              <Empty className="min-h-72 bg-tone-card motion-safe:animate-rise">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <FootprintsIcon className="size-5" />
@@ -246,10 +259,7 @@ export function RandomWalkPage() {
             )}
             {step && (
               <>
-                <div
-                  className="relative motion-safe:animate-rise"
-                  key={step.memo.name}
-                >
+                <div className="relative" key={step.memo.name}>
                   <MemoSnapshotCard
                     badge={viaLabel(step, t)}
                     locale={locale}
@@ -293,7 +303,7 @@ export function RandomWalkPage() {
                         : void walk()
                     }
                   >
-                    {pending ? (
+                    {pending && !restarting ? (
                       <Spinner data-icon="inline-start" />
                     ) : (
                       <FootprintsIcon data-icon="inline-start" />
@@ -305,6 +315,22 @@ export function RandomWalkPage() {
                     />
                   </Button>
                 </div>
+                {loadError && (
+                  <Alert
+                    className="flex flex-wrap items-center justify-between gap-2"
+                    variant="destructive"
+                  >
+                    <span>{t("list.errorDescription")}</span>
+                    <Button
+                      loading={pending}
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void walk()}
+                    >
+                      {t("common.retry")}
+                    </Button>
+                  </Alert>
+                )}
                 {exhausted && (
                   <div className="rounded-[var(--tone-radius-lg)] border border-dashed border-tone-border bg-tone-subtle px-4 py-3 text-sm text-tone-ink-muted motion-safe:animate-rise">
                     <p className="font-medium text-tone-ink">
@@ -313,6 +339,8 @@ export function RandomWalkPage() {
                     <p className="mt-1">{t("review.walkExhaustedHint")}</p>
                     <Button
                       className="mt-3"
+                      disabled={restarting}
+                      loading={restarting}
                       size="sm"
                       variant="outline"
                       onClick={restart}
@@ -376,19 +404,27 @@ function WalkPostcard({
   steps: WalkStep[];
 }) {
   const { t } = useI18n();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const summary = summarizeWalk(steps);
   const start = summary.earliest ? spanPoint(summary.earliest, t) : null;
   const end = summary.latest ? spanPoint(summary.latest, t) : null;
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <Card className="motion-safe:animate-rise">
       <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
-        <EmptyMedia className="mb-0" variant="icon">
+        <EmptyMedia className="mb-0 border-0 shadow-none" variant="icon">
           <FootprintsIcon />
         </EmptyMedia>
-        <p className="text-sm font-medium text-tone-ink-muted">
+        <h2
+          className="tone-focus rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-ink-muted"
+          ref={headingRef}
+          tabIndex={-1}
+        >
           {t("review.postcardTitle")}
-        </p>
+        </h2>
         <p className="tone-tabular font-heading text-2xl font-semibold text-tone-ink">
           {t("review.postcardStats", {
             count: summary.count,
@@ -407,7 +443,12 @@ function WalkPostcard({
               {t("review.readAgain")}
             </Button>
           )}
-          <Button disabled={pending} size="sm" onClick={onRestart}>
+          <Button
+            disabled={pending}
+            loading={pending}
+            size="sm"
+            onClick={onRestart}
+          >
             <ShuffleIcon data-icon="inline-start" />
             {t("review.walkAgain")}
           </Button>

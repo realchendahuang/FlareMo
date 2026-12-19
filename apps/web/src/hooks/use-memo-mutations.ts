@@ -125,6 +125,21 @@ export function useMemoMutations() {
 
   const renameTagMutation = useMutation({
     mutationFn: renameTag,
+    onSuccess: (_data, variables) => {
+      toast.success(t("toast.updated"), {
+        action: {
+          label: t("common.undo"),
+          onClick: () => {
+            void renameTag({ from: variables.to, to: variables.from })
+              .then(() => {
+                toast.success(t("toast.restored"));
+                return invalidateWorkspace();
+              })
+              .catch(handleMutationError);
+          },
+        },
+      });
+    },
     onError: (error) => {
       handleMutationError(error);
     },

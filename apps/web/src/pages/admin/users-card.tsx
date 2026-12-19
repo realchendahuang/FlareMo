@@ -92,12 +92,14 @@ export function AdminPanel() {
   // Row-action failures surface as toasts: the create dialog's error slot is
   // only rendered while that dialog is open, so writing row failures there
   // made them invisible.
-  const handleDeleteUser = async (user: AdminUser) => {
+  const handleDeleteUser = async (user: AdminUser): Promise<boolean> => {
     try {
       await deleteUserMutation.mutateAsync(user.id);
       toast.success(t("admin.userDeleted"));
+      return true;
     } catch (error) {
       toast.error(errorMessage(error, t("admin.userDeleteFailed")));
+      return false;
     }
   };
 
@@ -196,6 +198,7 @@ export function AdminPanel() {
         createdLink={createdLink}
         createUserMutation={createUserMutation}
         deleteTarget={deleteTarget}
+        deleteUserPending={deleteUserMutation.isPending}
         email={email}
         handleCopyResetLink={handleCopyResetLink}
         handleCreateUser={handleCreateUser}

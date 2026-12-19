@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { CircleAlertIcon, ClockIcon } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { getTaskReminderCounts } from "@/api";
 import { useI18n } from "@/i18n";
@@ -28,20 +29,34 @@ export function MiniCalendarReminders() {
   const { dueToday, overdue } = useOpenTasks(today);
 
   if (dueToday <= 0 && overdue <= 0) return null;
-  // One quiet line per reminder, styled like a sidebar row: a coloured dot
-  // carries the urgency so the text can stay ink instead of shouting red.
+  // One quiet line per reminder, styled like a sidebar row with a 1.5px linear
+  // icon instead of a status dot.
   return (
     <div className="-mx-1 mb-2 flex flex-col">
       {dueToday > 0 && (
         <ReminderLink
-          dotClassName="bg-tone-accent"
+          icon={
+            <ClockIcon
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-tone-ink-muted"
+              strokeWidth={1.5}
+            />
+          }
           testId="mini-calendar-today-notice"
         >
           {t("calendar.overdueToday", { count: dueToday })}
         </ReminderLink>
       )}
       {overdue > 0 && (
-        <ReminderLink dotClassName="bg-tone-danger">
+        <ReminderLink
+          icon={
+            <CircleAlertIcon
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-[var(--tone-danger-ink)]"
+              strokeWidth={1.5}
+            />
+          }
+        >
           {t("calendar.overdueCount", { count: overdue })}
         </ReminderLink>
       )}
@@ -51,24 +66,21 @@ export function MiniCalendarReminders() {
 
 function ReminderLink({
   children,
-  dotClassName,
+  icon,
   testId,
 }: {
   children: ReactNode;
-  dotClassName: string;
+  icon: ReactNode;
   testId?: string;
 }) {
   return (
     <Link
-      className="tone-focus flex h-7 items-center gap-2 rounded-[var(--tone-radius-sm)] px-2.5 text-xs text-tone-ink-secondary motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover hover:text-tone-ink [@media(pointer:coarse)]:min-h-11"
+      className="tone-focus flex h-7 items-center gap-2 rounded-[var(--tone-radius-sm)] px-2.5 text-xs text-tone-ink-secondary motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover hover:text-tone-ink [@media(any-pointer:coarse)]:min-h-11"
       data-testid={testId}
       search={{ view: "today" }}
       to="/projects"
     >
-      <span
-        aria-hidden="true"
-        className={`size-1.5 shrink-0 rounded-full ${dotClassName}`}
-      />
+      {icon}
       <span className="min-w-0 truncate">{children}</span>
     </Link>
   );

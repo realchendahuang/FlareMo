@@ -114,8 +114,19 @@ export function DailyReviewPage() {
   const [currentName, setCurrentName] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const [replyFor, setReplyFor] = useState<string | null>(null);
+  const [openReplies, setOpenReplies] = useState<Set<string>>(() => new Set());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const startedRef = useRef(false);
+  const cardRegionRef = useRef<HTMLDivElement>(null);
+  const toggleReply = (memoName: string) => {
+    setOpenReplies((prev) => {
+      if (prev.has(memoName)) return prev;
+      const next = new Set(prev);
+      next.add(memoName);
+      return next;
+    });
+    setReplyFor((value) => (value === memoName ? null : memoName));
+  };
 
   // Resume at the first note not read yet; a fully read stack opens on the
   // closing card.
@@ -271,13 +282,18 @@ export function DailyReviewPage() {
         event.ctrlKey ||
         event.altKey ||
         target?.closest(
-          "input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]",
+          "input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog], [role=menu]",
         )
       ) {
         return;
       }
       if (event.key === "Escape") {
-        setReplyFor(null);
+        const draft = cardRegionRef.current
+          ?.querySelector<HTMLTextAreaElement>(
+            `[data-reply-memo="${CSS.escape(replyFor ?? "")}"] textarea`,
+          )
+          ?.value.trim();
+        if (!draft) setReplyFor(null);
         return;
       }
       if (event.key === "ArrowRight" || event.key === "j") {
@@ -290,7 +306,7 @@ export function DailyReviewPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [replyFor]);
 
   const ready = reviewQuery.isSuccess;
   const busy = archive.isPending || mute.isPending;
@@ -355,7 +371,7 @@ export function DailyReviewPage() {
         )}
 
         {ready && items.length === 0 && (
-          <Empty className="min-h-64 border border-tone-border bg-tone-card motion-safe:animate-rise">
+          <Empty className="min-h-64 bg-tone-card motion-safe:animate-rise">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <CalendarDaysIcon />
@@ -403,35 +419,49 @@ export function DailyReviewPage() {
             ) : (
               item && (
                 <>
-                  <div
-                    className="motion-safe:animate-rise"
-                    key={item.memo.name}
-                  >
-                    <MemoSnapshotCard
-                      badge={reviewReasonLabel(item.reason, t)}
-                      locale={locale}
-                      memo={item.memo}
-                    >
-                      {replyFor === item.memo.name && (
-                        <MemoComments
-                          autoFocus
-                          canComment
-                          memoId={getMemoResourceId(item.memo)}
-                          variant="inline"
-                        />
-                      )}
-                    </MemoSnapshotCard>
+                  <div ref={cardRegionRef}>
+                    {items
+                      .filter(
+                        (entry) =>
+                          entry.memo.name === item.memo.name ||
+                          openReplies.has(entry.memo.name),
+                      )
+                      .map((entry) => {
+                        const isActive = entry.memo.name === item.memo.name;
+                        const replyOpen =
+                          isActive && replyFor === entry.memo.name;
+                        return (
+                          <div
+                            data-reply-memo={entry.memo.name}
+                            hidden={!isActive}
+                            key={entry.memo.name}
+                          >
+                            <MemoSnapshotCard
+                              badge={reviewReasonLabel(entry.reason, t)}
+                              locale={locale}
+                              memo={entry.memo}
+                            >
+                              {openReplies.has(entry.memo.name) && (
+                                <div hidden={!replyOpen}>
+                                  <MemoComments
+                                    autoFocus={replyOpen}
+                                    canComment
+                                    memoId={getMemoResourceId(entry.memo)}
+                                    variant="inline"
+                                  />
+                                </div>
+                              )}
+                            </MemoSnapshotCard>
+                          </div>
+                        );
+                      })}
                   </div>
                   <div className="flex items-center gap-1">
                     <CardAction
                       active={replyFor === item.memo.name}
                       icon={<MessageSquarePlusIcon />}
                       label={t("review.reply")}
-                      onClick={() =>
-                        setReplyFor((value) =>
-                          value === item.memo.name ? null : item.memo.name,
-                        )
-                      }
+                      onClick={() => toggleReply(item.memo.name)}
                     />
                     {item.memo.can_manage !== false && (
                       <CardAction
@@ -516,7 +546,7 @@ function CardAction({
       aria-label={label}
       aria-pressed={active || undefined}
       className={cn(
-        "text-tone-ink-muted hover:text-tone-ink",
+        "text-tone-ink-muted hover:text-tone-ink [@media(any-pointer:coarse)]:min-w-11",
         active && "bg-tone-selected text-tone-ink",
       )}
       disabled={disabled}
@@ -598,9 +628,13 @@ function DoneCard({
   onReadAgain: () => void;
 }) {
   const { t } = useI18n();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [timeZone] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   );
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
   // Same cache entry as the sidebar heatmap.
   const statsQuery = useQuery({
     queryKey: queryKeys.memoStats.forWindow(
@@ -622,13 +656,17 @@ function DoneCard({
   return (
     <Card className="motion-safe:animate-rise">
       <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
-        <EmptyMedia className="mb-0" variant="icon">
+        <EmptyMedia className="mb-0 border-0 shadow-none" variant="icon">
           <CheckIcon />
         </EmptyMedia>
         <div className="flex flex-col gap-1">
-          <p className="font-heading text-lg font-semibold text-tone-ink">
+          <h2
+            className="tone-focus rounded-[var(--tone-radius-sm)] font-heading text-lg font-semibold text-tone-ink"
+            ref={headingRef}
+            tabIndex={-1}
+          >
             {t("review.doneTitle")}
-          </p>
+          </h2>
           <p className="tone-tabular text-sm text-tone-ink-muted">
             {t("review.doneDescription", { count })}
           </p>

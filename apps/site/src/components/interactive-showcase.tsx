@@ -20,6 +20,15 @@ export function InteractiveShowcase({
   );
   const [activeMenu, setActiveMenu] = useState<ShowcaseMenu>("timeline");
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [presetIndex, setPresetIndex] = useState(0);
+
+  // 输入框草稿与同步状态
+  const [desktopInput, setDesktopInput] = useState("");
+  const [mobileInput, setMobileInput] = useState("");
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncedId, setLastSyncedId] = useState<string | null>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearSyncTimer = () => {
@@ -38,16 +47,6 @@ export function InteractiveShowcase({
     setIsSyncing(false);
     return clearSyncTimer;
   }, [showcase]);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [presetIndex, setPresetIndex] = useState(0);
-
-  // 输入框草稿与同步状态
-  const [desktopInput, setDesktopInput] = useState("");
-  const [mobileInput, setMobileInput] = useState("");
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [lastSyncedId, setLastSyncedId] = useState<string | null>(null);
 
   const totalCount = memos.length + 63;
   const tagList = showcase.ui.tags;

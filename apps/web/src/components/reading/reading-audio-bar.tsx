@@ -20,7 +20,8 @@ export function ReadingAudioBar({ className }: { className?: string }) {
 
   const { track, playing, currentTime, duration, rate, follow, errored } =
     audio;
-  const max = duration > 0 ? duration : 1;
+  const hasDuration = Number.isFinite(duration) && duration > 0;
+  const max = hasDuration ? duration : 1;
 
   return (
     <div
@@ -44,18 +45,21 @@ export function ReadingAudioBar({ className }: { className?: string }) {
           className="shrink-0 font-sans text-xs text-tone-ink-muted tone-tabular"
           data-testid="reading-time"
         >
-          {formatClock(currentTime)} / {formatClock(duration)}
+          {hasDuration
+            ? `${formatClock(currentTime)} / ${formatClock(duration)}`
+            : formatClock(currentTime)}
         </span>
 
         <Slider
           aria-label={t("reading.seek")}
           className="order-3 mx-1 min-w-full flex-1 sm:order-none sm:min-w-28"
+          disabled={!hasDuration}
           max={max}
           onValueChange={(value) =>
             audio.seek(Array.isArray(value) ? value[0] : value)
           }
           step={1}
-          value={[Math.min(currentTime, max)]}
+          value={[hasDuration ? Math.min(currentTime, max) : 0]}
         />
 
         <div className="ms-auto flex shrink-0 items-center gap-1 sm:ms-0">
@@ -74,7 +78,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
           </Button>
           <Toggle
             aria-label={t("reading.follow")}
-            className="h-7 px-2 text-xs"
+            className="h-7 px-2 text-xs [@media(any-pointer:coarse)]:min-h-11"
             onPressedChange={audio.setFollow}
             pressed={follow}
             size="sm"
@@ -90,6 +94,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
             {t("reading.audioUnavailable")}
           </p>
           <Button
+            className="[@media(any-pointer:coarse)]:min-h-11"
             onClick={audio.retry}
             size="xs"
             type="button"
@@ -106,7 +111,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <a
           aria-label={t("reading.downloadAudio")}
-          className="tone-focus flex min-w-0 max-w-56 items-center gap-1.5 rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2 py-0.5 text-xs text-tone-ink-muted transition-colors hover:bg-tone-hover hover:text-tone-ink"
+          className="tone-focus flex min-w-0 max-w-56 items-center gap-1.5 rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2 py-0.5 text-xs text-tone-ink-muted transition-colors hover:bg-tone-hover hover:text-tone-ink [@media(any-pointer:coarse)]:min-h-11"
           href={track.downloadUrl}
           title={`${track.filename} · ${formatBytes(track.sizeBytes)}`}
         >
@@ -118,7 +123,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
             <Button
               aria-pressed={item.id === track.id}
               className={cn(
-                "h-auto max-w-56 truncate rounded-[var(--tone-radius-sm)] px-2 py-0.5 text-xs font-normal",
+                "h-auto max-w-56 truncate rounded-[var(--tone-radius-sm)] px-2 py-0.5 text-xs font-normal [@media(any-pointer:coarse)]:min-h-11",
                 item.id === track.id
                   ? "bg-tone-accent-soft text-tone-accent-ink hover:bg-tone-accent-soft"
                   : "bg-tone-subtle text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink",

@@ -342,12 +342,13 @@ export const ShareCardSandboxHost = forwardRef<ShareCardSandboxHandle, Props>(
 
     return (
       <iframe
-        className="block rounded-[var(--tone-radius-md)] border-0 bg-tone-surface"
+        className="block max-w-full rounded-[var(--tone-radius-md)] border-0 bg-tone-surface"
         ref={iframeRef}
         sandbox="allow-scripts"
         srcDoc={srcdoc}
         style={{
           width,
+          maxWidth: "100%",
           height: contentHeight ? Math.max(height, contentHeight) : height,
         }}
         title={t("share.sandboxFrameTitle")}

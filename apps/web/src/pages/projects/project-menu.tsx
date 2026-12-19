@@ -14,16 +14,6 @@ import {
   type Project,
   restoreProject,
 } from "@/api";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -51,7 +41,6 @@ export function ProjectMenu({
 }) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const archiveMutation = useMutation({
     mutationFn: (archived: boolean) =>
@@ -105,6 +94,7 @@ export function ProjectMenu({
           render={
             <Button
               aria-label={t("common.more")}
+              className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
               size="icon-sm"
               variant="ghost"
             >
@@ -134,8 +124,9 @@ export function ProjectMenu({
             )}
           </DropdownMenuItem>
           <DropdownMenuItem
+            disabled={deleteMutation.isPending}
             variant="destructive"
-            onClick={() => setConfirmingDelete(true)}
+            onClick={() => deleteMutation.mutate()}
           >
             <Trash2Icon data-icon="inline-start" />
             {t("memo.moveToTrash")}
@@ -150,27 +141,6 @@ export function ProjectMenu({
         onOpenChange={setEditing}
         onSaved={onMutated}
       />
-      <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("projects.deleteProjectTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("projects.deleteProjectDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteMutation.mutate()}
-              variant="destructive"
-            >
-              {t("memo.moveToTrash")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

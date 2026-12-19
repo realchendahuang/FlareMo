@@ -60,7 +60,7 @@ export function TaskFormDialog({
   const [priority, setPriority] = useState<TaskPriority>(
     task?.priority ?? "none",
   );
-  const [dueAt, setDueAt] = useState(task?.due_at ?? "");
+  const [dueAt, setDueAt] = useState((task?.due_at ?? "").slice(0, 10));
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? "todo");
 
   // Seed on open instead of on mount: the dialog for a task stays mounted
@@ -72,7 +72,7 @@ export function TaskFormDialog({
       setTitle(task?.title ?? defaultTitle ?? "");
       setNotes(task?.notes ?? "");
       setPriority(task?.priority ?? "none");
-      setDueAt(task?.due_at ?? defaultDueAt ?? "");
+      setDueAt((task?.due_at ?? defaultDueAt ?? "").slice(0, 10));
       setStatus(task?.status ?? "todo");
     }
   }, [open, task, defaultProjectId, defaultTitle, defaultDueAt]);
@@ -186,10 +186,7 @@ export function TaskFormDialog({
             >
               <option value="">{t("projects.unassigned")}</option>
               {projectOptions.map((project) => (
-                <option
-                  key={project.id}
-                  value={stripResourceName(project.id, "projects")}
-                >
+                <option key={project.id} value={project.id}>
                   {project.name}
                 </option>
               ))}
@@ -199,6 +196,14 @@ export function TaskFormDialog({
             <Input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  (event.nativeEvent.isComposing || event.keyCode === 229)
+                ) {
+                  event.preventDefault();
+                }
+              }}
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
@@ -234,13 +239,15 @@ export function TaskFormDialog({
                 )}
               </Select>
             </Field>
-            <Field label={t("projects.field.dueDate")}>
-              <Input
-                type="date"
-                value={dueAt}
-                onChange={(event) => setDueAt(event.target.value)}
-              />
-            </Field>
+            <div className={task ? "col-span-2" : undefined}>
+              <Field label={t("projects.field.dueDate")}>
+                <Input
+                  type="date"
+                  value={dueAt}
+                  onChange={(event) => setDueAt(event.target.value)}
+                />
+              </Field>
+            </div>
           </div>
           <Field label={t("projects.field.notes")}>
             <Textarea

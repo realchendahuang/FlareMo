@@ -72,11 +72,12 @@ export function PluginCardsManager({
                   {!row.reachable && ` · ${t("admin.plugins.pluginOff")}`}
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1 [@media(pointer:coarse)]:gap-2">
                 {row.optionSpecs.length > 0 && (
                   <Button
                     aria-expanded={isExpanded}
-                    aria-label={t("admin.plugins.cards")}
+                    aria-label={t("admin.plugins.toggleCards")}
+                    className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
                     size="icon-sm"
                     type="button"
                     variant="ghost"
@@ -97,6 +98,7 @@ export function PluginCardsManager({
                 )}
                 <Button
                   aria-label={t("admin.plugins.moveUp")}
+                  className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
                   disabled={busy || row.hidden || row.visibleIndex <= 0}
                   size="icon-sm"
                   type="button"
@@ -107,6 +109,7 @@ export function PluginCardsManager({
                 </Button>
                 <Button
                   aria-label={t("admin.plugins.moveDown")}
+                  className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
                   disabled={
                     busy ||
                     row.hidden ||
@@ -122,6 +125,7 @@ export function PluginCardsManager({
                 </Button>
                 <Button
                   aria-label={t("admin.plugins.setDefault")}
+                  className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
                   disabled={busy || row.hidden}
                   size="icon-sm"
                   type="button"
@@ -136,6 +140,7 @@ export function PluginCardsManager({
                       ? t("admin.plugins.show")
                       : t("admin.plugins.hide")
                   }
+                  className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']"
                   disabled={busy}
                   size="icon-sm"
                   type="button"
@@ -178,7 +183,7 @@ export function PluginCardsManager({
                       {spec.type === "text" && (
                         <Input
                           aria-label={labelText}
-                          className="h-8 w-44"
+                          className="h-8 w-44 [@media(pointer:coarse)]:min-h-11"
                           id={controlId}
                           maxLength={spec.maxLength ?? 500}
                           value={
@@ -235,7 +240,7 @@ export function PluginCardsManager({
                       {spec.type === "number" && (
                         <Input
                           aria-label={labelText}
-                          className="h-8 w-24 tone-tabular"
+                          className="h-8 w-24 tone-tabular [@media(pointer:coarse)]:min-h-11"
                           id={controlId}
                           max={spec.max}
                           min={spec.min}
@@ -284,7 +289,7 @@ export function PluginCardsManager({
                         <div className="shrink-0">
                           <Select
                             aria-label={labelText}
-                            className="h-8 w-auto min-w-28 py-0"
+                            className="h-8 w-auto min-w-28 py-0 [@media(pointer:coarse)]:min-h-11"
                             disabled={busy}
                             id={controlId}
                             value={typeof value === "string" ? value : ""}

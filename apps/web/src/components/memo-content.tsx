@@ -363,15 +363,21 @@ function MarkdownImage({
       </span>
     );
   }
+  // Keep bare <img> (no <button> wrapper) so gallery dedup role queries stay
+  // exact while still supporting keyboard activation and focus return.
   return (
     <>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: keeps bare <img> semantics in prose while offering pointer zoom */}
       <img
         {...props}
         alt={alt ?? ""}
-        className={cn(src && "cursor-zoom-in", className)}
+        aria-haspopup={src ? "dialog" : undefined}
+        className={cn(
+          src && "tone-focus cursor-zoom-in rounded-[var(--tone-radius-lg)]",
+          className,
+        )}
         decoding="async"
         loading="lazy"
+        tabIndex={src ? 0 : undefined}
         onClick={
           src
             ? (event) => {
@@ -381,6 +387,17 @@ function MarkdownImage({
             : undefined
         }
         onError={() => setFailed(true)}
+        onKeyDown={
+          src
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setLightboxOpen(true);
+                }
+              }
+            : undefined
+        }
       />
       {lightboxOpen && src && (
         <ImageLightbox
@@ -687,7 +704,7 @@ export const MemoContent = memo(function MemoContent({
                   {onConvertTask && (
                     <Button
                       aria-label={t("memo.convertToTask")}
-                      className="mx-1 size-5 rounded-[var(--tone-radius-sm)] align-middle text-tone-ink-muted opacity-0 hover:bg-tone-hover hover:text-tone-ink focus-visible:opacity-100 motion-safe:transition-opacity group-hover/task:opacity-100"
+                      className="relative mx-1 size-5 rounded-[var(--tone-radius-sm)] align-middle text-tone-ink-muted opacity-0 hover:bg-tone-hover hover:text-tone-ink focus-visible:opacity-100 motion-safe:transition-opacity group-hover/task:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
                       size="icon-xs"
                       title={t("memo.convertToTask")}
                       type="button"

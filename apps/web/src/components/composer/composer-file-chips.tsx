@@ -42,7 +42,7 @@ export function ComposerFileChips({
     <div className={cn("flex flex-wrap gap-1.5 px-4 pb-2", className)}>
       {files.map((file) => (
         <div
-          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle py-1 ps-2.5 pe-1 text-xs text-tone-ink-muted"
+          className="flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-md)] bg-tone-subtle py-1 ps-2.5 pe-1 text-xs text-tone-ink-muted"
           key={getFileKey(file)}
         >
           {isImageFile(file) ? (
@@ -58,6 +58,7 @@ export function ComposerFileChips({
           )}
           <Button
             aria-label={t("composer.removeFile", { filename: file.name })}
+            className="relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5"
             disabled={isPending}
             size="icon-xs"
             type="button"

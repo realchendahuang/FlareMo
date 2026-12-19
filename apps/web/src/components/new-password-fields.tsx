@@ -34,10 +34,14 @@ export function NewPasswordFields({
       >
         {t("auth.newPassword")}
         <PasswordInput
+          aria-invalid={
+            newPassword.length > 0 && newPassword.length < MIN_PASSWORD_LENGTH
+              ? true
+              : undefined
+          }
           autoComplete="new-password"
           disabled={disabled}
           id={newPasswordId}
-          minLength={MIN_PASSWORD_LENGTH}
           required
           value={newPassword}
           onChange={(event) => onNewPasswordChange(event.target.value)}
@@ -49,10 +53,14 @@ export function NewPasswordFields({
       >
         {t("auth.confirmPassword")}
         <PasswordInput
+          aria-invalid={
+            confirmation.length > 0 && newPassword !== confirmation
+              ? true
+              : undefined
+          }
           autoComplete="new-password"
           disabled={disabled}
           id={confirmationId}
-          minLength={MIN_PASSWORD_LENGTH}
           required
           value={confirmation}
           onChange={(event) => onConfirmationChange(event.target.value)}

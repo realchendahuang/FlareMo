@@ -167,7 +167,10 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
         const unread = notification.status === "unread";
         return (
           <button
-            className="tone-menu-item tone-focus flex items-start gap-2.5 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-start motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover"
+            className={cn(
+              "tone-menu-item tone-focus flex items-start gap-2.5 rounded-[var(--tone-radius-md)] border-s-2 px-2.5 py-2 text-start motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover",
+              unread ? "border-tone-accent" : "border-transparent",
+            )}
             key={notification.name}
             type="button"
             onClick={() => activate(notification)}
@@ -206,12 +209,6 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
                 {notification.memo_snippet}
               </span>
             </span>
-            {unread && (
-              <span
-                aria-hidden="true"
-                className="mt-2 size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent"
-              />
-            )}
           </button>
         );
       })}

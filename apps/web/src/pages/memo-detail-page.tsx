@@ -1,9 +1,6 @@
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, FileTextIcon, PinIcon } from "lucide-react";
 import type { Memo, MemoContext, RelatedMemo } from "@/api";
-import {
-  SEGMENT_CLASS,
-  SEGMENT_TRACK_CLASS,
-} from "@/components/nav-item-styles";
 import { MemoTaskProvider } from "@/components/memo-card/memo-task-context";
 import { QueryErrorState } from "@/components/query-error-state";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +12,7 @@ import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
 import { WorkspacePageHeader } from "@/components/workspace/workspace-page-header";
 import { useI18n } from "@/i18n";
 import { formatMemoRelativeTime, formatMemoTime, memoTitle } from "@/lib/memo";
+import { TIMELINE_SEARCH } from "@/lib/timeline-search";
 import type { MemoDetailTaskInteraction } from "./memo-detail/content-tab";
 import { ContentTab } from "./memo-detail/content-tab";
 import { HistoryTab } from "./memo-detail/history-tab";
@@ -24,6 +22,23 @@ import { useMemoDetail } from "./memo-detail/use-memo-detail";
 
 export function MemoDetailPage({ memoId }: { memoId: string }) {
   const { locale, t } = useI18n();
+  const navigate = useNavigate();
+  const goBack = () => {
+    let sameOriginReferrer = false;
+    try {
+      sameOriginReferrer = Boolean(
+        document.referrer &&
+        new URL(document.referrer).origin === window.location.origin,
+      );
+    } catch {
+      sameOriginReferrer = false;
+    }
+    if (window.history.length > 1 && sameOriginReferrer) {
+      window.history.back();
+    } else {
+      void navigate({ to: "/", search: TIMELINE_SEARCH });
+    }
+  };
   const {
     contextQuery,
     relationCandidatesQuery,
@@ -55,10 +70,7 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
               size="sm"
               type="button"
               variant="ghost"
-              onClick={() => {
-                if (window.history.length > 1) window.history.back();
-                else window.location.assign("/");
-              }}
+              onClick={goBack}
             >
               <ArrowLeftIcon className="size-3.5 rtl:-rotate-180" />
               {t("common.back")}
@@ -113,11 +125,24 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
           </div>
         )}
         {contextQuery.isError && (
-          <QueryErrorState
-            className="min-h-72 border border-tone-border text-tone-ink-muted"
-            isRetrying={contextQuery.isFetching}
-            onRetry={() => void contextQuery.refetch()}
-          />
+          <div className="flex flex-col items-center gap-3">
+            <QueryErrorState
+              className="min-h-72 border border-tone-border text-tone-ink-muted"
+              isRetrying={contextQuery.isFetching}
+              onRetry={() => void contextQuery.refetch()}
+            />
+            <Button
+              render={<Link search={TIMELINE_SEARCH} to="/" />}
+              size="sm"
+              variant="ghost"
+            >
+              <ArrowLeftIcon
+                className="size-3.5 rtl:-rotate-180"
+                data-icon="inline-start"
+              />
+              {t("common.back")}
+            </Button>
+          </div>
         )}
         {contextQuery.data && (
           <MemoDetail
@@ -132,9 +157,13 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
             canManage={contextQuery.data.can_manage}
             canGovern={contextQuery.data.can_govern}
             isSearching={relationCandidatesQuery.isFetching}
+            relationSearchError={relationCandidatesQuery.isError}
+            onRetryRelationSearch={() => void relationCandidatesQuery.refetch()}
             locale={locale}
             related={relatedQuery.data?.memos ?? []}
+            relatedError={relatedQuery.isError}
             relatedPending={relatedQuery.isPending}
+            onRetryRelated={() => void relatedQuery.refetch()}
             relatedMemo={relatedMemo}
             setRelatedMemo={setRelatedMemo}
             onAddRelation={(name) => {
@@ -166,7 +195,9 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
                   })),
               })
             }
-            onRevoke={(share) => revokeMutation.mutate(share)}
+            onRevoke={(share) =>
+              revokeMutation.mutateAsync(share).then(() => {})
+            }
             taskInteraction={taskInteraction}
             relationPending={relationMutation.isPending}
             restorePending={restoreMutation.isPending}
@@ -186,9 +217,13 @@ function MemoDetail({
   candidates,
   context,
   isSearching,
+  relationSearchError,
+  onRetryRelationSearch,
   locale,
   related,
+  relatedError,
   relatedPending,
+  onRetryRelated,
   relatedMemo,
   setRelatedMemo,
   onAddRelation,
@@ -207,16 +242,20 @@ function MemoDetail({
   candidates: Memo[];
   context: MemoContext;
   isSearching: boolean;
+  relationSearchError: boolean;
+  onRetryRelationSearch: () => void;
   locale: string;
   related: RelatedMemo[];
+  relatedError: boolean;
   relatedPending: boolean;
+  onRetryRelated: () => void;
   relatedMemo: string;
   setRelatedMemo: (value: string) => void;
   onAddRelation: (name: string) => void;
   onCreateShare: () => void;
   onRestore: (revision: string) => void;
   onRemoveRelation: (name: string) => void;
-  onRevoke: (share: string) => void;
+  onRevoke: (share: string) => Promise<void> | void;
   relationPending: boolean;
   restorePending: boolean;
   revokePending: boolean;
@@ -264,17 +303,12 @@ function MemoDetail({
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="content">
-          <TabsList
-            className={`tone-no-scrollbar h-auto max-w-full overflow-x-auto ${SEGMENT_TRACK_CLASS}`}
-          >
-            <TabsTrigger
-              className={`${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
-              value="content"
-            >
+          <TabsList className="tone-no-scrollbar h-auto max-w-full overflow-x-auto">
+            <TabsTrigger className="flex-none px-2.5" value="content">
               {t("detail.content")}
             </TabsTrigger>
             <TabsTrigger
-              className={`tone-tabular ${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
+              className="tone-tabular flex-none px-2.5"
               value="relations"
             >
               {t("detail.relations")}
@@ -282,7 +316,7 @@ function MemoDetail({
             </TabsTrigger>
             {(canManage || canGovern) && (
               <TabsTrigger
-                className={`tone-tabular ${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
+                className="tone-tabular flex-none px-2.5"
                 value="history"
               >
                 {t("detail.history")}
@@ -293,7 +327,7 @@ function MemoDetail({
             )}
             {canManage && (
               <TabsTrigger
-                className={`tone-tabular ${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
+                className="tone-tabular flex-none px-2.5"
                 value="sharing"
               >
                 {t("detail.sharing")}
@@ -305,8 +339,10 @@ function MemoDetail({
             <ContentTab
               context={context}
               related={related}
+              relatedError={relatedError}
               relatedPending={relatedPending}
               taskInteraction={taskInteraction}
+              onRetryRelated={onRetryRelated}
             />
           </MemoTaskProvider>
           <RelationsTab
@@ -316,9 +352,11 @@ function MemoDetail({
             isSearching={isSearching}
             relatedMemo={relatedMemo}
             relationPending={relationPending}
+            searchError={relationSearchError}
             setRelatedMemo={setRelatedMemo}
             onAddRelation={onAddRelation}
             onRemoveRelation={onRemoveRelation}
+            onRetrySearch={onRetryRelationSearch}
           />
           {(canManage || canGovern) && (
             <HistoryTab

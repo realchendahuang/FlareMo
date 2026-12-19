@@ -1,5 +1,6 @@
 import { MoreHorizontal } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Memo, ShowcaseDevice } from "./fixtures";
 
@@ -132,14 +133,14 @@ export function MemoCard({
       {isMobile && memo.tags.length > 0 && (
         <div className="flex flex-wrap gap-1 border-t border-tone-border pt-1.5">
           {memo.tags.map((t) => (
-            <button
+            <Badge
               key={t}
-              type="button"
-              onClick={() => onTagClick?.(t)}
-              className="tone-badge tone-focus cursor-pointer rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
+              variant="secondary"
+              className="cursor-pointer border-0 bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink"
+              render={<button type="button" onClick={() => onTagClick?.(t)} />}
             >
               #{t}
-            </button>
+            </Badge>
           ))}
         </div>
       )}
@@ -152,14 +153,16 @@ export function MemoCard({
           </span>
           <div className="flex flex-wrap gap-1.5">
             {memo.tags.map((t) => (
-              <button
+              <Badge
                 key={t}
-                type="button"
-                onClick={() => onTagClick?.(t)}
-                className="tone-badge tone-focus cursor-pointer rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
+                variant="secondary"
+                className="cursor-pointer border-0 bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] font-normal text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink"
+                render={
+                  <button type="button" onClick={() => onTagClick?.(t)} />
+                }
               >
                 #{t}
-              </button>
+              </Badge>
             ))}
           </div>
         </div>

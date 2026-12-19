@@ -72,7 +72,7 @@ export function VisibilityBadge({
       aria-label={label}
       title={label}
       className={cn(
-        "size-6 rounded-[var(--tone-radius-sm)] text-tone-ink-muted",
+        "relative size-6 rounded-[var(--tone-radius-sm)] text-tone-ink-muted [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5",
         visibility === "public"
           ? "hover:bg-tone-accent-soft hover:text-tone-accent-ink"
           : "hover:bg-tone-hover hover:text-tone-ink",

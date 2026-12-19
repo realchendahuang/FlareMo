@@ -3,9 +3,9 @@ import type { Memo } from "@/api";
 import { focusComposerInput } from "@/lib/composer-focus";
 
 /**
- * The workspace-wide keyboard flow (⌘K, /, c, ?, j/k/e/p, Esc) and the three
- * pieces of state it drives: the queued memos the j/k walk steps through, the
- * shortcut cheat sheet, and the spotlight overlay.
+ * Timeline-scoped keyboard flow (c, j/k/e/p, Esc to clear card focus).
+ * Global shortcuts (⌘K, /, ?) live in WorkspaceShell so they work on every
+ * workspace route.
  *
  * The document listener reads the memo list it walks and the card handlers it
  * triggers through refs the render body keeps current, so the effect
@@ -19,8 +19,6 @@ export function useWorkspaceShortcuts() {
   // list underneath the cursor, and an index would silently point at a
   // different memo (so `e` could archive the wrong record).
   const [focusedMemoId, setFocusedMemoId] = useState<string | null>(null);
-  const [shortcutsOpen, setShowShortcutsOpen] = useState(false);
-  const [spotlightOpen, setSpotlightOpen] = useState(false);
   const displayedMemosRef = useRef<Memo[]>([]);
   const handleArchiveRef = useRef<(id: string) => void>(() => {});
   const handlePinRef = useRef<(id: string, pinned: boolean) => void>(() => {});
@@ -44,26 +42,13 @@ export function useWorkspaceShortcuts() {
         ) !== null;
       const typing = editable || Boolean(interactive);
       // Chorded shortcuts (⌘C copy, ⌘V paste) and shortcuts while an overlay
-      // owns the focus must not steal focus back to the composer/search.
+      // owns the focus must not steal focus back to the composer.
       // Base UI renders `data-open`, not Radix's `data-state`; menus and
       // listboxes use their own roles.
       const modalOpen =
         document.querySelector(
           '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="menu"][data-open], [role="listbox"][data-open], [role="combobox"][data-open]',
         ) !== null;
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key.toLocaleLowerCase() === "k"
-      ) {
-        event.preventDefault();
-        setSpotlightOpen((open) => !open);
-        return;
-      }
-      if (event.key === "/" && !typing && !modalOpen) {
-        event.preventDefault();
-        setSpotlightOpen(true);
-        return;
-      }
       // "c" jumps straight into the composer for quick capture.
       if (
         event.key.toLocaleLowerCase() === "c" &&
@@ -77,11 +62,7 @@ export function useWorkspaceShortcuts() {
           event.preventDefault();
           focusComposerInput();
         }
-      }
-      // "?" lists the available keyboard shortcuts.
-      if (event.key === "?" && !typing && !modalOpen) {
-        event.preventDefault();
-        setShowShortcutsOpen(true);
+        return;
       }
 
       // J/K card keyboard flow when browsing timeline
@@ -105,7 +86,12 @@ export function useWorkspaceShortcuts() {
             .querySelector(`[data-memo-id="${memoKey(memoItem)}"]`)
             ?.scrollIntoView({ block: "nearest", behavior: "auto" });
         };
-        if (event.key === "j" || event.key === "ArrowDown") {
+        // Keep ArrowDown/ArrowUp free for native scrolling until the user
+        // enters card-navigation mode with j/k.
+        if (
+          event.key === "j" ||
+          (event.key === "ArrowDown" && focusedMemoId !== null)
+        ) {
           if (memosList.length === 0) return;
           event.preventDefault();
           focusAt(
@@ -115,7 +101,10 @@ export function useWorkspaceShortcuts() {
           );
           return;
         }
-        if (event.key === "k" || event.key === "ArrowUp") {
+        if (
+          event.key === "k" ||
+          (event.key === "ArrowUp" && focusedMemoId !== null)
+        ) {
           if (memosList.length === 0) return;
           event.preventDefault();
           focusAt(currentIndex < 0 ? 0 : Math.max(0, currentIndex - 1));
@@ -154,9 +143,5 @@ export function useWorkspaceShortcuts() {
     focusedMemoId,
     handleArchiveRef,
     handlePinRef,
-    setShowShortcutsOpen,
-    setSpotlightOpen,
-    shortcutsOpen,
-    spotlightOpen,
   };
 }

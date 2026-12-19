@@ -161,19 +161,19 @@ export function UpdateStatusDialog({
             </Button>
           ) : null}
           {updateAvailable ? (
-            <Button
-              render={
-                <a
-                  href={updateUrl ?? appInfo?.update_guide_url}
-                  rel="noreferrer"
-                  target="_blank"
-                />
-              }
-              disabled={!updateUrl}
-            >
-              {t("update.guide")}
-              <ExternalLinkIcon />
-            </Button>
+            updateUrl ? (
+              <Button
+                render={<a href={updateUrl} rel="noreferrer" target="_blank" />}
+              >
+                {t("update.guide")}
+                <ExternalLinkIcon />
+              </Button>
+            ) : (
+              <Button disabled type="button">
+                {t("update.guide")}
+                <ExternalLinkIcon />
+              </Button>
+            )
           ) : release ? (
             <Button
               render={<a href={release.url} rel="noreferrer" target="_blank" />}

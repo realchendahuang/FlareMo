@@ -17,6 +17,9 @@ const SHORTCUT_ROWS: ReadonlyArray<{
 }> = [
   { key: "shortcuts.search", combos: [`${MOD}K`, "/"] },
   { key: "shortcuts.composer", combos: ["C"] },
+  { key: "search.navigateHint", combos: ["J", "K"] },
+  { key: "view.archive", combos: ["E"] },
+  { key: "memo.pin", combos: ["P"] },
   { key: "shortcuts.linebreak", combos: ["↵", "⇧↵"] },
   { key: "shortcuts.send", combos: [`${MOD}↵`] },
   { key: "shortcuts.saveEdit", combos: [`${MOD}↵`] },

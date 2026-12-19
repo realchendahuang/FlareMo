@@ -4,28 +4,27 @@ import {
   CalendarDaysIcon,
   ChevronRightIcon,
   EyeIcon,
-  SparklesIcon,
+  ScanSearchIcon,
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import type { MemoVisibility, Share } from "@/api";
 import { MemoList } from "@/components/memo-list";
 import { PwaUpdatePrompt } from "@/components/pwa-update-prompt";
-import { SpotlightSearch } from "@/components/spotlight-search";
 import { Button } from "@/components/ui/button";
-import { ShortcutsDialog } from "@/components/workspace/shortcuts-dialog";
 import { TaskSearchResults } from "@/components/workspace/task-search-results";
 import { WorkspaceFilterChips } from "@/components/workspace/workspace-filter-chips";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
+import { useWorkspaceShell } from "@/components/workspace/workspace-shell";
 import { WorkspaceComposer } from "@/components/workspace-composer";
 import { useMemoMutations } from "@/hooks/use-memo-mutations";
 import { useWorkspaceFilters } from "@/hooks/use-workspace-filters";
 import { useWorkspaceQueries } from "@/hooks/use-workspace-queries";
 import { useWorkspaceShortcuts } from "@/hooks/use-workspace-shortcuts";
 import { useI18n } from "@/i18n";
-import { focusComposerInput } from "@/lib/composer-focus";
 import { AppRoutes } from "@/router-tree";
 import { indexRoute, registerWorkspaceComponent } from "@/routes/index-route";
+import { cn } from "@/lib/utils";
 
 // Breaks the App ↔ router-tree import cycle: the route tree renders the
 // workspace through this registry instead of importing `@/App`. Module-eval
@@ -58,8 +57,19 @@ export function FlareMoApp() {
   const [showScrollToTop, setShowScrollToTop] = useState(false);
 
   const scrollToTop = useCallback(() => {
-    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    mainRef.current?.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
   }, []);
+  const {
+    semanticMode,
+    setSpotlightOpen,
+    toggleSemantic: shellToggleSemantic,
+  } = useWorkspaceShell();
   const searchQuery = query.trim();
   const isSearching = Boolean(searchQuery);
 
@@ -76,35 +86,26 @@ export function FlareMoApp() {
     memosQuery,
     reviewRemaining,
     semanticEnabled,
-    semanticMode,
     semanticResultsQuery,
     showOnThisDayBanner,
     stats,
-    taskSearchQuery,
     teamExpired,
     toggleSemantic,
-    vectorUsageQuery,
   } = useWorkspaceQueries({
     activeTag,
     dayFilter,
     isSearching,
+    onToggleSemantic: shellToggleSemantic,
     searchQuery,
+    semanticMode,
     space,
     timeZone,
     untagged,
     view,
   });
 
-  const {
-    displayedMemosRef,
-    focusedMemoId,
-    handleArchiveRef,
-    handlePinRef,
-    setShowShortcutsOpen,
-    setSpotlightOpen,
-    shortcutsOpen,
-    spotlightOpen,
-  } = useWorkspaceShortcuts();
+  const { displayedMemosRef, focusedMemoId, handleArchiveRef, handlePinRef } =
+    useWorkspaceShortcuts();
   const {
     hardDeleteMutation,
     restoreMutation,
@@ -251,7 +252,7 @@ export function FlareMoApp() {
             />
           )}
           {isSemanticSearch && semanticResultsQuery.data?.degraded ? (
-            <p className="mb-3 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted">
+            <p className="rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted">
               {t("search.semanticDegraded")}
             </p>
           ) : null}
@@ -285,8 +286,8 @@ export function FlareMoApp() {
             !memosQuery.isLoading &&
             !memosQuery.isFetchingNextPage &&
             !memosQuery.isError && (
-              <div className="mb-3 flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
-                <SparklesIcon className="size-3.5 shrink-0" />
+              <div className="flex items-center gap-2 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2 text-[13px] text-tone-ink-muted motion-safe:animate-rise">
+                <ScanSearchIcon className="size-3.5 shrink-0" />
                 <span className="min-w-0 flex-1">
                   {t("search.noResultsHint")}
                 </span>
@@ -304,6 +305,7 @@ export function FlareMoApp() {
           <MemoList
             attachmentsByMemo={attachmentsByMemo}
             commentsEnabled={Boolean(sharedTeam)}
+            hasTeam={Boolean(sharedTeam)}
             emptyIcon={view}
             emptyDescription={
               isSemanticSearch
@@ -365,38 +367,26 @@ export function FlareMoApp() {
                     : t("list.trashEmptyTitle")
             }
           />
-          {showScrollToTop && (
-            <Button
-              aria-label={t("common.scrollToTop")}
-              className="tone-glass-floating fixed bottom-6 end-6 z-[var(--tone-z-header)] size-9 rounded-[var(--tone-radius-pill)] border border-tone-border p-0 text-tone-ink-muted hover:text-tone-ink active:scale-95 motion-safe:animate-scale-in motion-safe:transition-colors sm:end-8"
-              size="icon"
-              title={t("common.scrollToTop")}
-              type="button"
-              variant="outline"
-              onClick={scrollToTop}
-            >
-              <ArrowUpIcon className="size-4" />
-            </Button>
-          )}
+          <Button
+            aria-hidden={!showScrollToTop || undefined}
+            aria-label={t("common.scrollToTop")}
+            className={cn(
+              "tone-glass-floating fixed bottom-6 end-6 z-[var(--tone-z-header)] size-9 rounded-[var(--tone-radius-pill)] border border-tone-border p-0 text-tone-ink-muted hover:text-tone-ink active:scale-95 motion-safe:transition-[opacity,transform,color] sm:end-8",
+              showScrollToTop
+                ? "scale-100 opacity-100 motion-safe:duration-150"
+                : "pointer-events-none scale-95 opacity-0 motion-safe:duration-120",
+            )}
+            size="icon"
+            tabIndex={showScrollToTop ? 0 : -1}
+            title={t("common.scrollToTop")}
+            type="button"
+            variant="outline"
+            onClick={scrollToTop}
+          >
+            <ArrowUpIcon className="size-4" />
+          </Button>
         </div>
       </WorkspaceLayout>
-      <SpotlightSearch
-        open={spotlightOpen}
-        onOpenChange={setSpotlightOpen}
-        query={dayFilter ? "" : query}
-        onQueryChange={setQuery}
-        onNewMemo={focusComposerInput}
-        tasks={taskSearchQuery.data?.tasks ?? []}
-        memos={displayedMemos}
-        semanticMode={semanticMode}
-        onToggleSemantic={semanticEnabled ? toggleSemantic : undefined}
-        semanticPending={vectorUsageQuery.isPending}
-        isSearching={isUpdating}
-      />
-      <ShortcutsDialog
-        open={shortcutsOpen}
-        onOpenChange={setShowShortcutsOpen}
-      />
     </>
   );
 }

@@ -17,11 +17,17 @@ import {
   StrikethroughIcon,
   TableIcon,
 } from "lucide-react";
-import { useId } from "react";
-import { Button } from "@/components/ui/button";
+import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
+import { FORMAT_SHORTCUTS } from "@/components/composer/format-actions";
+import { ToolButton, ToolDivider } from "@/components/composer/tool-button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/i18n";
 import { todayKey } from "@/lib/calendar-date";
+
+/** True while tools are cut off past the rail's trailing edge. */
+function hasMoreToEnd(rail: HTMLElement) {
+  return Math.abs(rail.scrollLeft) + rail.clientWidth < rail.scrollWidth - 1;
+}
 
 /** Format flags mirrored from the editor's selection on every transaction. */
 export type CanvasActiveFormats = {
@@ -37,11 +43,13 @@ export type CanvasActiveFormats = {
   taskList: boolean;
 };
 
+const keepSelection = (event: MouseEvent) => event.preventDefault();
+
 /**
  * Professional writing toolbar of the focus canvas' bottom bar: headings,
  * inline marks, blocks, lists, then tag/attachment/date/voice. Every editor
  * action goes through `withEditor`, which no-ops while a submission is
- * pending. The rail scrolls horizontally on narrow screens.
+ * pending. The rail scrolls horizontally on narrow screens with an edge fade.
  */
 export function ComposerCanvasToolbar({
   activeFormats,
@@ -64,17 +72,30 @@ export function ComposerCanvasToolbar({
 }) {
   const { t } = useI18n();
   const attachmentInputId = `flaremo-canvas-attachment-${useId()}`;
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const [hasMoreToRight, setHasMoreToRight] = useState(false);
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setHasMoreToRight(hasMoreToEnd(rail)),
+    );
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div className="tone-no-scrollbar flex min-w-0 items-center gap-0.5 sm:gap-1 overflow-x-auto py-0.5">
+    <div
+      className="tone-no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto py-0.5 data-[overflow=true]:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] sm:gap-1 rtl:data-[overflow=true]:[mask-image:linear-gradient(to_left,black_calc(100%-20px),transparent)]"
+      data-overflow={hasMoreToRight ? "true" : undefined}
+      onScroll={(event) => setHasMoreToRight(hasMoreToEnd(event.currentTarget))}
+      ref={railRef}
+    >
       {/* Headings */}
-      <Button
-        aria-label={t("article.toolH2")}
-        title={t("article.toolH2")}
-        aria-pressed={activeFormats.h2}
+      <ToolButton
+        active={activeFormats.h2}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.h2 ? "secondary" : "ghost"}
+        label={t("article.toolH2")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleHeading({ level: 2 }).run();
@@ -82,15 +103,12 @@ export function ComposerCanvasToolbar({
         }
       >
         <Heading2Icon />
-      </Button>
-      <Button
-        aria-label={t("article.toolH3")}
-        title={t("article.toolH3")}
-        aria-pressed={activeFormats.h3}
+      </ToolButton>
+      <ToolButton
+        active={activeFormats.h3}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.h3 ? "secondary" : "ghost"}
+        label={t("article.toolH3")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleHeading({ level: 3 }).run();
@@ -98,19 +116,17 @@ export function ComposerCanvasToolbar({
         }
       >
         <Heading3Icon />
-      </Button>
+      </ToolButton>
 
-      <div className="h-4 w-px bg-tone-border mx-0.5" />
+      <ToolDivider />
 
       {/* Inline formatting */}
-      <Button
-        aria-label={t("article.toolBold")}
-        title={t("article.toolBold")}
-        aria-pressed={activeFormats.bold}
+      <ToolButton
+        active={activeFormats.bold}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.bold ? "secondary" : "ghost"}
+        label={t("article.toolBold")}
+        shortcut={FORMAT_SHORTCUTS.bold}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleBold().run();
@@ -118,15 +134,13 @@ export function ComposerCanvasToolbar({
         }
       >
         <BoldIcon />
-      </Button>
-      <Button
-        aria-label={t("article.toolItalic")}
-        title={t("article.toolItalic")}
-        aria-pressed={activeFormats.italic}
+      </ToolButton>
+      <ToolButton
+        active={activeFormats.italic}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.italic ? "secondary" : "ghost"}
+        label={t("article.toolItalic")}
+        shortcut={FORMAT_SHORTCUTS.italic}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleItalic().run();
@@ -134,15 +148,13 @@ export function ComposerCanvasToolbar({
         }
       >
         <ItalicIcon />
-      </Button>
-      <Button
-        aria-label={t("article.toolStrike")}
-        title={t("article.toolStrike")}
-        aria-pressed={activeFormats.strike}
+      </ToolButton>
+      <ToolButton
+        active={activeFormats.strike}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.strike ? "secondary" : "ghost"}
+        label={t("article.toolStrike")}
+        shortcut={FORMAT_SHORTCUTS.strike}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleStrike().run();
@@ -150,15 +162,13 @@ export function ComposerCanvasToolbar({
         }
       >
         <StrikethroughIcon />
-      </Button>
-      <Button
-        aria-label={t("article.toolCode")}
-        title={t("article.toolCode")}
-        aria-pressed={activeFormats.code}
+      </ToolButton>
+      <ToolButton
+        active={activeFormats.code}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.code ? "secondary" : "ghost"}
+        label={t("article.toolCode")}
+        shortcut={FORMAT_SHORTCUTS.code}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleCode().run();
@@ -166,19 +176,17 @@ export function ComposerCanvasToolbar({
         }
       >
         <CodeIcon />
-      </Button>
+      </ToolButton>
 
-      <div className="h-4 w-px bg-tone-border mx-0.5" />
+      <ToolDivider />
 
       {/* Blocks: Quote, Rule, Table */}
-      <Button
-        aria-label={t("article.toolQuote")}
-        title={t("article.toolQuote")}
-        aria-pressed={activeFormats.quote}
+      <ToolButton
+        active={activeFormats.quote}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.quote ? "secondary" : "ghost"}
+        label={t("article.toolQuote")}
+        shortcut={FORMAT_SHORTCUTS.quote}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleBlockquote().run();
@@ -186,14 +194,11 @@ export function ComposerCanvasToolbar({
         }
       >
         <QuoteIcon />
-      </Button>
-      <Button
-        aria-label={t("article.toolRule")}
-        title={t("article.toolRule")}
+      </ToolButton>
+      <ToolButton
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant="ghost"
+        label={t("article.toolRule")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().setHorizontalRule().run();
@@ -201,14 +206,11 @@ export function ComposerCanvasToolbar({
         }
       >
         <MinusIcon />
-      </Button>
-      <Button
-        aria-label={t("article.toolTable")}
-        title={t("article.toolTable")}
+      </ToolButton>
+      <ToolButton
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant="ghost"
+        label={t("article.toolTable")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor
@@ -220,19 +222,16 @@ export function ComposerCanvasToolbar({
         }
       >
         <TableIcon />
-      </Button>
+      </ToolButton>
 
-      <div className="h-4 w-px bg-tone-border mx-0.5" />
+      <ToolDivider />
 
       {/* Lists */}
-      <Button
-        aria-label={t("article.toolBulletList")}
-        title={t("article.toolBulletList")}
-        aria-pressed={activeFormats.bulletList}
+      <ToolButton
+        active={activeFormats.bulletList}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.bulletList ? "secondary" : "ghost"}
+        label={t("article.toolBulletList")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleBulletList().run();
@@ -240,15 +239,12 @@ export function ComposerCanvasToolbar({
         }
       >
         <ListIcon />
-      </Button>
-      <Button
-        aria-label={t("article.toolOrderedList")}
-        title={t("article.toolOrderedList")}
-        aria-pressed={activeFormats.orderedList}
+      </ToolButton>
+      <ToolButton
+        active={activeFormats.orderedList}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.orderedList ? "secondary" : "ghost"}
+        label={t("article.toolOrderedList")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleOrderedList().run();
@@ -256,15 +252,12 @@ export function ComposerCanvasToolbar({
         }
       >
         <ListOrderedIcon />
-      </Button>
-      <Button
-        aria-label={t("article.toolTaskList")}
-        title={t("article.toolTaskList")}
-        aria-pressed={activeFormats.taskList}
+      </ToolButton>
+      <ToolButton
+        active={activeFormats.taskList}
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant={activeFormats.taskList ? "secondary" : "ghost"}
+        label={t("article.toolTaskList")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor.chain().focus().toggleTaskList().run();
@@ -272,18 +265,15 @@ export function ComposerCanvasToolbar({
         }
       >
         <CheckSquareIcon />
-      </Button>
+      </ToolButton>
 
-      <div className="h-4 w-px bg-tone-border mx-0.5" />
+      <ToolDivider />
 
       {/* Tag, Attachments, Date & Voice */}
-      <Button
-        aria-label={t("composer.addTag")}
-        title={t("composer.addTag")}
+      <ToolButton
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant="ghost"
+        label={t("composer.addTag")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             editor
@@ -295,18 +285,11 @@ export function ComposerCanvasToolbar({
         }
       >
         <HashIcon />
-      </Button>
-      <Button
-        render={
-          <label
-            aria-label={t("composer.addAttachment")}
-            title={t("composer.addAttachment")}
-            htmlFor={attachmentInputId}
-          />
-        }
+      </ToolButton>
+      <ToolButton
         disabled={isPending}
-        size="icon-sm"
-        variant="ghost"
+        label={t("composer.addAttachment")}
+        render={<label htmlFor={attachmentInputId} />}
       >
         <ImageIcon />
         <Input
@@ -322,14 +305,11 @@ export function ComposerCanvasToolbar({
             onAddFiles(files);
           }}
         />
-      </Button>
-      <Button
-        aria-label={t("composer.insertDate")}
-        title={t("composer.insertDate")}
+      </ToolButton>
+      <ToolButton
         disabled={isPending}
-        size="icon-sm"
-        type="button"
-        variant="ghost"
+        label={t("composer.insertDate")}
+        onMouseDown={keepSelection}
         onClick={() =>
           withEditor((editor) => {
             const today = todayKey();
@@ -338,23 +318,19 @@ export function ComposerCanvasToolbar({
         }
       >
         <CalendarPlusIcon />
-      </Button>
+      </ToolButton>
       {captureAvailable && (
-        <Button
-          aria-label={t("composer.voice")}
-          title={t("composer.voice")}
-          className={voiceActive ? "text-tone-accent-ink" : undefined}
+        <ToolButton
+          active={voiceActive}
           disabled={isPending}
-          size="icon-sm"
-          type="button"
-          variant="ghost"
+          label={t("composer.voice")}
           onClick={() => {
             if (voiceActive) return;
             onStartVoice();
           }}
         >
           <MicIcon />
-        </Button>
+        </ToolButton>
       )}
     </div>
   );

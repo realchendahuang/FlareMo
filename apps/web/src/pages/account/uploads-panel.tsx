@@ -28,11 +28,9 @@ export function UploadsPanel() {
       <SettingsSectionGroup>
         <SettingsRow
           icon={ImageIcon}
-          label={
-            <div className="flex items-center gap-1.5">
-              <span>{t("uploads.imageCompression")}</span>
-              <InfoTip text={t("uploads.imageCompressionDescription")} />
-            </div>
+          label={t("uploads.imageCompression")}
+          labelSuffix={
+            <InfoTip text={t("uploads.imageCompressionDescription")} />
           }
           action={
             <Switch
@@ -47,11 +45,9 @@ export function UploadsPanel() {
         />
         <SettingsRow
           icon={AudioLinesIcon}
-          label={
-            <div className="flex items-center gap-1.5">
-              <span>{t("uploads.audioCompression")}</span>
-              <InfoTip text={t("uploads.audioCompressionDescription")} />
-            </div>
+          label={t("uploads.audioCompression")}
+          labelSuffix={
+            <InfoTip text={t("uploads.audioCompressionDescription")} />
           }
           action={
             <Switch

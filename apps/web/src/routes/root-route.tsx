@@ -6,6 +6,7 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { CircleAlertIcon, CompassIcon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -33,18 +34,24 @@ function RouteErrorPage({ error }: { error: unknown }) {
     /Failed to fetch dynamically imported module|Importing a module script failed/i.test(
       message,
     );
+  const [retrying, setRetrying] = useState(false);
   const retry = async () => {
-    if (isChunkLoadFailure) {
-      try {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((key) => caches.delete(key)));
-      } catch {
-        // Cache clearing is best-effort; the reload below still retries.
+    setRetrying(true);
+    try {
+      if (isChunkLoadFailure) {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        } catch {
+          // Cache clearing is best-effort; the reload below still retries.
+        }
+        window.location.reload();
+        return;
       }
-      window.location.reload();
-      return;
+      await router.invalidate();
+    } finally {
+      setRetrying(false);
     }
-    await router.invalidate();
   };
   // Built from the same component family as the inline QueryErrorState rather
   // than hand-rolled markup: both render `list.errorTitle`, and two hand-rolled
@@ -54,19 +61,27 @@ function RouteErrorPage({ error }: { error: unknown }) {
     <Empty className="min-h-svh bg-tone-bg text-tone-ink-muted">
       <EmptyHeader>
         <EmptyMedia
-          className="border-[var(--tone-danger-border)] bg-tone-danger-soft text-[var(--tone-danger-ink)]"
+          className="bg-tone-subtle text-[var(--tone-danger-ink)]"
           variant="icon"
         >
           <CircleAlertIcon />
         </EmptyMedia>
-        <EmptyTitle>{t("list.errorTitle")}</EmptyTitle>
-        {/* The bound message is a technical detail here (it is what a crash or
-            a stale chunk id reports), so it keeps the description slot. */}
-        <EmptyDescription className="break-words">{message}</EmptyDescription>
+        {isChunkLoadFailure ? (
+          <EmptyTitle>{t("pwa.updateAvailable")}</EmptyTitle>
+        ) : (
+          <EmptyTitle>{t("list.errorTitle")}</EmptyTitle>
+        )}
+        <EmptyDescription className="break-words">
+          {isChunkLoadFailure ? t("pwa.updateDescription") : message}
+        </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="outline" onClick={() => void retry()}>
-          {t("common.retry")}
+        <Button
+          loading={retrying}
+          variant="outline"
+          onClick={() => void retry()}
+        >
+          {isChunkLoadFailure ? t("pwa.updateNow") : t("common.retry")}
         </Button>
       </EmptyContent>
     </Empty>

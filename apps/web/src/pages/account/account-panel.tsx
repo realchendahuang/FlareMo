@@ -52,6 +52,7 @@ export type AccountPanelProps = {
   deleteAccountIsPending: boolean;
   deleteError: string | null;
   deletePassword: string;
+  setDeleteError: (value: string | null) => void;
   emailCurrentPassword: string;
   emailError: string | null;
   emailVerificationPending: boolean;
@@ -80,6 +81,8 @@ export type AccountPanelProps = {
   setTokenExpiryDays: (value: string) => void;
   setTokenName: (value: string) => void;
   setTokenScopes: (value: import("@flaremo/contracts").MemosPatScope[]) => void;
+  tokenCopyError: string | null;
+  tokenCreateError: string | null;
   tokenError: string | null;
   tokenExpiryDays: string;
   tokenName: string;
@@ -129,6 +132,7 @@ export function AccountPanel({
   deleteAccountIsPending,
   deleteError,
   deletePassword,
+  setDeleteError,
   emailCurrentPassword,
   emailError,
   emailVerificationPending,
@@ -156,6 +160,8 @@ export function AccountPanel({
   setTokenExpiryDays,
   setTokenName,
   setTokenScopes,
+  tokenCopyError,
+  tokenCreateError,
   tokenError,
   tokenExpiryDays,
   tokenName,
@@ -236,6 +242,8 @@ export function AccountPanel({
         setTokenName={setTokenName}
         setTokenScopes={setTokenScopes}
         t={t}
+        tokenCopyError={tokenCopyError}
+        tokenCreateError={tokenCreateError}
         tokenError={tokenError}
         tokenExpiryDays={tokenExpiryDays}
         tokenName={tokenName}
@@ -250,6 +258,7 @@ export function AccountPanel({
           deleteError={deleteError}
           deletePassword={deletePassword}
           onDeleteAccount={onDeleteAccount}
+          setDeleteError={setDeleteError}
           setDeletePassword={setDeletePassword}
           t={t}
         />

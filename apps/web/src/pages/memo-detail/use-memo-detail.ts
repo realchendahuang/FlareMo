@@ -117,6 +117,7 @@ export function useMemoDetail(memoId: string) {
   });
   const relationMutation = useMutation({
     mutationFn: async ({
+      action,
       relations,
     }: {
       action: "add" | "remove";
@@ -131,12 +132,26 @@ export function useMemoDetail(memoId: string) {
           type: relation.type,
         }),
       );
+      const removedRelations =
+        action === "remove"
+          ? previousRelations.filter(
+              (prev) =>
+                !relations.some(
+                  (next) =>
+                    next.related_memo === prev.related_memo &&
+                    next.type === prev.type,
+                ),
+            )
+          : [];
       const memoName = contextQuery.data?.memo.name ?? memoId;
       await replaceMemoRelations(memoName, relations);
-      return { memoName, previousRelations };
+      return { memoName, previousRelations, removedRelations };
     },
-    onSuccess: async ({ memoName, previousRelations }, variables) => {
-      setRelatedMemo("");
+    onSuccess: async (
+      { memoName, previousRelations, removedRelations },
+      variables,
+    ) => {
+      if (variables.action === "add") setRelatedMemo("");
       toast.success(
         t(
           variables.action === "add"
@@ -148,7 +163,29 @@ export function useMemoDetail(memoId: string) {
               action: {
                 label: t("common.undo"),
                 onClick: () => {
-                  void replaceMemoRelations(memoName, previousRelations)
+                  const latest =
+                    queryClient.getQueryData<
+                      Awaited<ReturnType<typeof getMemoContext>>
+                    >(queryKey);
+                  const currentRelations = latest
+                    ? latest.relations.map(({ relation }) => ({
+                        related_memo: relation.related_memo,
+                        type: relation.type,
+                      }))
+                    : previousRelations;
+                  const restored = [...currentRelations];
+                  for (const item of removedRelations) {
+                    if (
+                      !restored.some(
+                        (entry) =>
+                          entry.related_memo === item.related_memo &&
+                          entry.type === item.type,
+                      )
+                    ) {
+                      restored.push(item);
+                    }
+                  }
+                  void replaceMemoRelations(memoName, restored)
                     .then(() => invalidateMemo())
                     .catch((error: unknown) =>
                       toast.error(

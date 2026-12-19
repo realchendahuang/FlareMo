@@ -9,15 +9,13 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "border border-tone-border bg-tone-subtle text-tone-ink",
-        flame:
-          "border border-tone-accent-border bg-tone-accent-soft text-tone-accent-ink",
+        flame: "border-transparent bg-tone-accent-soft text-tone-accent-ink",
         secondary:
           "border border-tone-border bg-tone-subtle text-tone-ink-secondary",
         outline:
           "border border-[var(--tone-border-control)] bg-transparent text-tone-ink-secondary hover:text-tone-ink",
         ghost: "text-tone-ink-secondary hover:bg-tone-hover",
-        success:
-          "border border-tone-border bg-tone-success-soft text-tone-success",
+        success: "border-transparent bg-tone-success-soft text-tone-success-ink",
       },
     },
     defaultVariants: {

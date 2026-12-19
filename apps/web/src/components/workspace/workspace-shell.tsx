@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   type CSSProperties,
@@ -19,9 +19,13 @@ import {
   getCurrentFlareMoUser,
   getMemoStats,
   getTagHierarchy,
+  getVectorUsage,
+  type Memo,
   type MemoSpace,
   type MemoStatsResponse,
 } from "@/api";
+import { SpotlightSearch } from "@/components/spotlight-search";
+import { ShortcutsDialog } from "@/components/workspace/shortcuts-dialog";
 import {
   SidebarToggle,
   WorkspaceSidebar,
@@ -29,10 +33,13 @@ import {
 } from "@/components/workspace/workspace-sidebar";
 import { useDataTransfer } from "@/hooks/use-data-transfer";
 import { useMemoMutations } from "@/hooks/use-memo-mutations";
+import { dayFilterFromQuery } from "@/lib/calendar-date";
+import { focusComposerInput } from "@/lib/composer-focus";
 import { queryKeys } from "@/lib/query-keys";
+import { useAllTasks } from "@/lib/task-views";
 import { ACTIVITY_WINDOW_DAYS } from "@/lib/time-horizon";
 import { TIMELINE_SEARCH } from "@/lib/timeline-search";
-import { cn } from "@/lib/utils";
+import { cn, stripResourceName } from "@/lib/utils";
 
 const AccountSettingsDialog = lazy(() =>
   import("@/pages/account-page").then((module) => ({
@@ -103,6 +110,12 @@ type WorkspaceShellValue = {
   toggleSidebarCollapsed: () => void;
   mobileSheetOpen: boolean;
   setMobileSheetOpen: (open: boolean) => void;
+  spotlightOpen: boolean;
+  setSpotlightOpen: (open: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
+  semanticMode: boolean;
+  toggleSemantic: () => void;
   explorer: WorkspaceSidebarContent;
 };
 
@@ -130,11 +143,13 @@ function useTimelineSearch() {
     select: (state) => {
       if (state.location.pathname !== "/") return null;
       const search = state.location.search as {
+        q?: string;
         space?: MemoSpace;
         tag?: string;
         untagged?: boolean;
       };
       return {
+        q: search.q ?? "",
         space: search.space ?? "all",
         tag: search.tag,
         untagged: Boolean(search.untagged),
@@ -152,9 +167,17 @@ function useTimelineSearch() {
  */
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const timeline = useTimelineSearch();
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [semanticMode, setSemanticMode] = useState(false);
+  const toggleSemantic = useCallback(
+    () => setSemanticMode((value) => !value),
+    [],
+  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readCollapsed);
   const [sidebarWidth, setSidebarWidth] = useState(readSidebarWidth);
   const [resizing, setResizing] = useState(false);
@@ -270,6 +293,48 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebarCollapsed]);
 
+  // Global workspace shortcuts (⌘K, /, ?): mounted in the shell so they
+  // work on every workspace route, not just the timeline.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLocaleLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        setSpotlightOpen((open) => !open);
+        return;
+      }
+      const target = event.target;
+      const element = target instanceof HTMLElement ? target : null;
+      const editable =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        Boolean(element?.isContentEditable);
+      const interactive =
+        element?.closest(
+          'button, a, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], [role="combobox"], [role="slider"], [role="radio"]',
+        ) !== null;
+      const typing = editable || Boolean(interactive);
+      const modalOpen =
+        document.querySelector(
+          '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="menu"][data-open], [role="listbox"][data-open], [role="combobox"][data-open]',
+        ) !== null;
+      if (event.key === "/" && !typing && !modalOpen) {
+        event.preventDefault();
+        setSpotlightOpen(true);
+        return;
+      }
+      if (event.key === "?" && !typing && !modalOpen) {
+        event.preventDefault();
+        setShortcutsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const [timeZone] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   );
@@ -299,6 +364,40 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     staleTime: 30_000,
     retry: false,
   });
+  const vectorUsageQuery = useQuery({
+    queryKey: queryKeys.vectorUsage,
+    queryFn: () => getVectorUsage(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const semanticEnabled = useMemo(() => {
+    const plan = vectorUsageQuery.data?.plan;
+    if (!plan) return false;
+    const limit =
+      plan.user?.limits.semanticSearchQueriesPerMonth ??
+      plan.limits.semanticSearchQueriesPerMonth;
+    return typeof limit === "number" && limit > 0;
+  }, [vectorUsageQuery.data]);
+  const taskSearchQuery = useAllTasks({ enabled: spotlightOpen });
+  const cachedSpotlightMemos = useMemo<Memo[]>(() => {
+    if (!spotlightOpen) return [];
+    const seen = new Set<string>();
+    const merged: Memo[] = [];
+    const entries = queryClient.getQueriesData<{
+      pages?: Array<{ memos?: Memo[] }>;
+    }>({ queryKey: queryKeys.memos.all });
+    for (const [, data] of entries) {
+      for (const page of data?.pages ?? []) {
+        for (const memo of page.memos ?? []) {
+          const key = memo.id || memo.name;
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          merged.push(memo);
+        }
+      }
+    }
+    return merged;
+  }, [queryClient, spotlightOpen]);
 
   const {
     deleteTagMutation,
@@ -399,15 +498,89 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     ],
   );
 
+  const timelineQuery = timeline?.q ?? "";
+  const spotlightQuery = dayFilterFromQuery(timelineQuery) ? "" : timelineQuery;
+  const handleSpotlightQueryChange = useCallback(
+    (next: string) => {
+      if (onTimeline) {
+        void navigate({
+          from: "/",
+          to: "/",
+          replace: true,
+          search: (current) => ({
+            ...current,
+            q: next || undefined,
+            view: next.trim()
+              ? "all"
+              : "view" in current
+                ? current.view
+                : undefined,
+          }),
+        });
+      } else {
+        void navigate({
+          to: "/",
+          search: { ...TIMELINE_SEARCH, q: next || undefined },
+        });
+      }
+    },
+    [navigate, onTimeline],
+  );
+  const handleSpotlightNewMemo = useCallback(() => {
+    if (document.getElementById("flaremo-composer-input")) {
+      focusComposerInput();
+    } else {
+      void navigate({ to: "/", search: { ...TIMELINE_SEARCH, compose: true } });
+    }
+  }, [navigate]);
+  const handleSpotlightSelectMemo = useCallback(
+    (memoId: string) => {
+      void navigate({
+        to: "/memo/$memoId",
+        params: { memoId: stripResourceName(memoId, "memos") },
+      });
+    },
+    [navigate],
+  );
+  const handleSpotlightSelectTask = useCallback(
+    (task: { project_id?: string | null }) => {
+      void navigate({
+        to: "/projects",
+        search: {
+          view: undefined,
+          project: task.project_id
+            ? stripResourceName(task.project_id, "projects")
+            : undefined,
+        },
+      });
+    },
+    [navigate],
+  );
+
   const value = useMemo<WorkspaceShellValue>(
     () => ({
       explorer,
       mobileSheetOpen,
+      semanticMode,
       setMobileSheetOpen,
+      setShortcutsOpen,
+      setSpotlightOpen,
+      shortcutsOpen,
       sidebarCollapsed,
+      spotlightOpen,
+      toggleSemantic,
       toggleSidebarCollapsed,
     }),
-    [explorer, mobileSheetOpen, sidebarCollapsed, toggleSidebarCollapsed],
+    [
+      explorer,
+      mobileSheetOpen,
+      semanticMode,
+      shortcutsOpen,
+      sidebarCollapsed,
+      spotlightOpen,
+      toggleSemantic,
+      toggleSidebarCollapsed,
+    ],
   );
 
   return (
@@ -472,6 +645,21 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             />
           )}
         </Suspense>
+        <SpotlightSearch
+          open={spotlightOpen}
+          onOpenChange={setSpotlightOpen}
+          query={spotlightQuery}
+          onQueryChange={handleSpotlightQueryChange}
+          onNewMemo={handleSpotlightNewMemo}
+          onSelectMemo={handleSpotlightSelectMemo}
+          onSelectTask={handleSpotlightSelectTask}
+          tasks={taskSearchQuery.data?.tasks ?? []}
+          memos={cachedSpotlightMemos}
+          semanticMode={semanticMode}
+          onToggleSemantic={semanticEnabled ? toggleSemantic : undefined}
+          semanticPending={vectorUsageQuery.isPending}
+        />
+        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       </div>
     </WorkspaceShellContext.Provider>
   );

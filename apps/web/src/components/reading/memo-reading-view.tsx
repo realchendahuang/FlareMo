@@ -79,9 +79,11 @@ function useParagraphHighlight(
     // the DOM on every playback tick was O(n log n) per tick for long
     // transcripts. Cue elements are static for the container's lifetime.
     let cachedCues: { element: HTMLElement; at: number }[] | null = null;
+    let mutationObserver: MutationObserver | null = null;
+    let latestSeconds = initialTimeRef.current;
     const cues = () => {
       if (!cachedCues) {
-        cachedCues = Array.from(
+        const found = Array.from(
           container.querySelectorAll<HTMLElement>("[data-flaremo-t]"),
         )
           .map((element) => ({
@@ -89,10 +91,18 @@ function useParagraphHighlight(
             at: Number(element.dataset.flaremoT) || 0,
           }))
           .sort((a, b) => a.at - b.at);
+        if (found.length > 0) {
+          cachedCues = found;
+          mutationObserver?.disconnect();
+          mutationObserver = null;
+        } else {
+          return found;
+        }
       }
       return cachedCues;
     };
     const apply = (seconds: number) => {
+      latestSeconds = seconds;
       let active: HTMLElement | null = null;
       for (const cue of cues()) {
         if (cue.at <= seconds) active = cue.element;
@@ -116,7 +126,17 @@ function useParagraphHighlight(
     };
 
     apply(initialTimeRef.current);
-    return subscribeTime(apply);
+    if (!cachedCues) {
+      mutationObserver = new MutationObserver(() => {
+        apply(latestSeconds);
+      });
+      mutationObserver.observe(container, { childList: true, subtree: true });
+    }
+    const unsubscribe = subscribeTime(apply);
+    return () => {
+      unsubscribe();
+      mutationObserver?.disconnect();
+    };
   }, [containerRef, enabled, follow, subscribeTime]);
 }
 

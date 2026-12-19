@@ -122,7 +122,7 @@ body {
 }
 ::selection { background: var(--tone-accent-soft); color: var(--tone-ink); }
 .ui { font-family: var(--tone-font-sans); }
-a:focus-visible {
+:is(a, button, audio, summary, [tabindex]):focus-visible {
   outline: none;
   box-shadow: var(--tone-shadow-focus);
   border-radius: var(--tone-radius-sm);

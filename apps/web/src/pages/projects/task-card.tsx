@@ -1,3 +1,4 @@
+import type { DraggableAttributes } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -5,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import {
   CalendarDaysIcon,
   CheckCircle2Icon,
+  CheckIcon,
   CircleDotIcon,
   CircleIcon,
   FlagIcon,
@@ -24,7 +26,6 @@ import {
   updateTask,
 } from "@/api";
 import { formatScheduleDay } from "@/components/composer/composer-schedule-menu";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -61,12 +62,20 @@ export function StatusIcon({ status }: { status: TaskStatus }) {
   return <CircleIcon className="size-4 text-tone-ink-muted" />;
 }
 
+type DragHandleProps = {
+  attributes: DraggableAttributes;
+  listeners: ReturnType<typeof useSortable>["listeners"];
+  setActivatorNodeRef: (element: HTMLElement | null) => void;
+};
+
 export function TaskCard({
+  dragHandleProps,
   interactive = false,
   projectName,
   task,
   onMutated,
 }: {
+  dragHandleProps?: DragHandleProps;
   interactive?: boolean;
   projectName: string | null;
   task: Task;
@@ -86,9 +95,27 @@ export function TaskCard({
       const snapshots = queryClient.getQueriesData({
         queryKey: queryKeys.tasks.all,
       });
+      const previousTasks = snapshots
+        .flatMap(([, value]) =>
+          value && typeof value === "object" && "tasks" in value
+            ? ((value as { tasks?: Task[] }).tasks ?? [])
+            : [],
+        )
+        .find((item) => item.id === task.id);
+      const baseStatus = previousTasks?.status ?? task.status;
+      const patch: Partial<Task> = { ...input };
+      if (input.status === "done" && baseStatus !== "done") {
+        patch.completed_at = new Date().toISOString();
+      } else if (
+        input.status !== undefined &&
+        input.status !== "done" &&
+        baseStatus === "done"
+      ) {
+        patch.completed_at = null;
+      }
       queryClient.setQueriesData(
         { queryKey: queryKeys.tasks.all },
-        (data: unknown) => patchTasksCache(data, task.id, input),
+        (data: unknown) => patchTasksCache(data, task.id, patch),
       );
       return snapshots;
     },
@@ -150,20 +177,28 @@ export function TaskCard({
     },
   });
 
-  const advance = () => {
-    const next = ADVANCE_TARGET[task.status];
+  const changeStatus = (
+    next: TaskStatus,
+    messageKey: Parameters<typeof t>[0],
+  ) => {
+    const previousStatus = task.status;
+    if (next === previousStatus) return;
     updateMutation.mutate(
       { status: next },
       {
         onSuccess: () =>
-          toast.success(t(ADVANCE_KEY[task.status]), {
+          toast.success(t(messageKey), {
             action: {
               label: t("common.undo"),
-              onClick: () => updateMutation.mutate({ status: task.status }),
+              onClick: () => updateMutation.mutate({ status: previousStatus }),
             },
           }),
       },
     );
+  };
+
+  const advance = () => {
+    changeStatus(ADVANCE_TARGET[task.status], ADVANCE_KEY[task.status]);
   };
 
   const sourceMemoId = task.source_memo_id
@@ -174,47 +209,39 @@ export function TaskCard({
 
   return (
     <>
-      <Card
-        className={cn(
-          "group",
-          interactive && "cursor-grab active:cursor-grabbing",
-        )}
-        size="sm"
-      >
+      <Card className="group" size="sm">
         <CardContent className="flex flex-col gap-2">
           {/* Only when there is something to say: an empty meta row left a
               blank band above the title on every project board card. */}
           {hasMeta && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {projectName && (
-                <span className="min-w-0 flex-1 truncate text-xs text-tone-ink-muted">
+                <span className="min-w-0 truncate text-xs text-tone-ink-muted">
                   {projectName}
                 </span>
               )}
               {showUnassigned && (
-                <Badge variant="outline">{t("projects.unassigned")}</Badge>
+                <span className="text-xs text-tone-ink-muted">
+                  {t("projects.unassigned")}
+                </span>
               )}
               {sourceMemoId && (
-                <Badge
-                  render={
-                    <Link
-                      params={{ memoId: sourceMemoId }}
-                      title={t("projects.fromMemo")}
-                      to="/memo/$memoId"
-                    />
-                  }
-                  variant="outline"
+                <Link
+                  className="tone-focus inline-flex items-center gap-1 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted hover:text-tone-ink"
+                  params={{ memoId: sourceMemoId }}
+                  title={t("projects.fromMemo")}
+                  to="/memo/$memoId"
                 >
-                  <NotebookTextIcon />
+                  <NotebookTextIcon className="size-3" />
                   {t("projects.fromMemo")}
-                </Badge>
+                </Link>
               )}
             </div>
           )}
           <div className="flex items-start gap-2">
             <button
               aria-label={t(ADVANCE_KEY[task.status])}
-              className="tone-focus relative mt-0.5 shrink-0 cursor-pointer rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']"
+              className="tone-focus relative mt-0.5 shrink-0 cursor-pointer rounded-[var(--tone-radius-sm)] text-tone-ink-muted motion-safe:transition-colors hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']"
               title={t(ADVANCE_KEY[task.status])}
               type="button"
               onClick={advance}
@@ -231,21 +258,30 @@ export function TaskCard({
             >
               {task.title}
             </span>
-            {interactive && (
-              <GripVerticalIcon
-                aria-hidden="true"
+            {interactive && dragHandleProps && (
+              <button
+                aria-label={task.title}
                 className={cn(
-                  "mt-1 size-3.5 shrink-0 text-tone-ink-faint opacity-0 group-hover:opacity-100",
+                  "tone-focus relative mt-0.5 shrink-0 cursor-grab touch-none rounded-[var(--tone-radius-sm)] text-tone-ink-faint opacity-0 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3 [@media(pointer:coarse)]:after:content-['']",
                   COARSE_VISIBLE,
                 )}
-              />
+                ref={dragHandleProps.setActivatorNodeRef}
+                type="button"
+                {...dragHandleProps.attributes}
+                {...dragHandleProps.listeners}
+              >
+                <GripVerticalIcon aria-hidden="true" className="size-3.5" />
+              </button>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
                     aria-label={t("common.more")}
-                    className={cn(MORE_BUTTON_CLASS, "-my-1 -me-1")}
+                    className={cn(
+                      MORE_BUTTON_CLASS,
+                      "-my-1 -me-1 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2 [@media(pointer:coarse)]:after:content-['']",
+                    )}
                     size="icon-sm"
                     variant="ghost"
                   >
@@ -255,23 +291,23 @@ export function TaskCard({
               />
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{t("projects.setStatus")}</DropdownMenuLabel>
-                {STATUS_COLUMNS.map((status) => (
-                  <DropdownMenuItem
-                    key={status}
-                    onClick={() =>
-                      updateMutation.mutate(
-                        { status },
-                        {
-                          onSuccess: () =>
-                            toast.success(t("toast.taskUpdated")),
-                        },
-                      )
-                    }
-                  >
-                    <StatusIcon status={status} />
-                    {t(`projects.status.${status}`)}
-                  </DropdownMenuItem>
-                ))}
+                {STATUS_COLUMNS.map((status) => {
+                  const active = task.status === status;
+                  return (
+                    <DropdownMenuItem
+                      aria-checked={active}
+                      disabled={active}
+                      key={status}
+                      onClick={() => changeStatus(status, "toast.taskUpdated")}
+                    >
+                      <StatusIcon status={status} />
+                      <span className="flex-1">
+                        {t(`projects.status.${status}`)}
+                      </span>
+                      {active && <CheckIcon className="ms-2 size-3.5" />}
+                    </DropdownMenuItem>
+                  );
+                })}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setEditing(true)}>
                   <PencilIcon data-icon="inline-start" />
@@ -288,12 +324,17 @@ export function TaskCard({
             </DropdownMenu>
           </div>
           {(task.priority !== "none" || task.due_at) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               {task.priority !== "none" && (
-                <Badge variant={PRIORITY_BADGE[task.priority]}>
-                  <FlagIcon data-icon="inline-start" />
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 text-xs font-medium",
+                    PRIORITY_BADGE[task.priority],
+                  )}
+                >
+                  <FlagIcon aria-hidden="true" className="size-3" />
                   {t(`projects.priority.${task.priority}`)}
-                </Badge>
+                </span>
               )}
               {task.due_at && (
                 <span
@@ -335,26 +376,32 @@ export function SortableTaskCard(props: {
     attributes,
     isDragging,
     listeners,
+    setActivatorNodeRef,
     setNodeRef,
     transform,
     transition,
   } = useSortable({ id: props.task.id });
+  const reduceMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
-    transition,
+    transition: reduceMotion ? undefined : transition,
   };
   return (
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
       className={cn(
         "rounded-[var(--tone-radius-lg)]",
-        isDragging && "relative z-10 opacity-70",
+        isDragging && "opacity-35",
       )}
     >
-      <TaskCard {...props} interactive />
+      <TaskCard
+        {...props}
+        dragHandleProps={{ attributes, listeners, setActivatorNodeRef }}
+        interactive
+      />
     </div>
   );
 }

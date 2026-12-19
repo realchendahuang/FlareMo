@@ -49,7 +49,7 @@ function Slider({
             data-slot="slider-thumb"
             // biome-ignore lint/suspicious/noArrayIndexKey: thumb identity is positional.
             key={index}
-            className="tone-slider-thumb tone-focus relative block size-3.5 shrink-0 rounded-[var(--tone-radius-pill)] border border-[var(--tone-control-thumb-border)] bg-[var(--tone-control-thumb)] shadow-[var(--tone-control-thumb-shadow)] transition-[color,box-shadow] hover:ring-4 hover:ring-tone-accent-soft disabled:pointer-events-none [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']"
+            className="tone-slider-thumb tone-focus relative block size-3.5 shrink-0 rounded-[var(--tone-radius-pill)] border border-[var(--tone-control-thumb-border)] bg-[var(--tone-control-thumb)] shadow-[var(--tone-control-thumb-shadow)] transition-[color,box-shadow] hover:ring-4 hover:ring-tone-accent-soft disabled:pointer-events-none [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-4 [@media(pointer:coarse)]:after:content-['']"
           />
         ))}
       </SliderPrimitive.Control>

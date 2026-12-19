@@ -39,7 +39,7 @@ function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           className={cn(
             "tone-glass-floating tone-focus min-w-40 overflow-hidden rounded-[var(--tone-radius-lg)] p-1 text-tone-ink shadow-[var(--tone-shadow-popover)] origin-[var(--transform-origin)]",
-            "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
+            "motion-safe:duration-[var(--tone-dur-micro)] motion-safe:ease-[var(--tone-ease-out)] motion-safe:data-closed:duration-100 motion-safe:data-closed:ease-[var(--tone-ease-exit)] motion-safe:data-open:animate-in motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-open:fade-in-0 motion-safe:data-closed:zoom-out-95 motion-safe:data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
             className,
           )}
           {...props}

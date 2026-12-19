@@ -202,7 +202,7 @@ export function ComposerScheduleChip({
     <div className="flex px-3 pb-2">
       <span
         className={cn(
-          "inline-flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-pill)] border border-tone-border bg-tone-subtle py-0.5 ps-2.5 pe-1 text-xs text-tone-ink",
+          "inline-flex max-w-full items-center gap-1.5 rounded-[var(--tone-radius-pill)] bg-tone-subtle py-0.5 ps-2.5 pe-1 text-xs text-tone-ink",
         )}
       >
         {schedule.due && (
@@ -227,7 +227,7 @@ export function ComposerScheduleChip({
         </span>
         <Button
           aria-label={t("composer.schedule.clear")}
-          className="size-5 rounded-[var(--tone-radius-pill)] text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink"
+          className="relative size-5 rounded-[var(--tone-radius-pill)] text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
           disabled={disabled}
           size="icon-xs"
           type="button"

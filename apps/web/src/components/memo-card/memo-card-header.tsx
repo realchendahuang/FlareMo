@@ -17,6 +17,7 @@ type MemoCardHeaderProps = {
   isTrashed: boolean;
   canManage: boolean;
   canGovern: boolean;
+  hasTeam?: boolean;
   /** Warms the detail route's queries; wired to the title link's hover. */
   prefetchDetail: () => void;
   onArchive: (id: string) => void;
@@ -48,6 +49,7 @@ export function MemoCardHeader({
   isTrashed,
   canManage,
   canGovern,
+  hasTeam,
   prefetchDetail,
   onArchive,
   onHardDelete,
@@ -88,13 +90,13 @@ export function MemoCardHeader({
               timestamp is the sole anchor; hovering swaps relative for the
               absolute instant, so both facts live in one pixel row. */}
           <time
-            className="inline-grid [grid-template-areas:'stack'] items-center justify-items-start truncate"
+            className="inline-grid [grid-template-areas:'stack'] items-center justify-items-start truncate tone-tabular"
             dateTime={memo.display_time}
           >
-            <span className="[grid-area:stack] pointer-events-none transition-opacity duration-150 group-hover:opacity-0 group-focus-visible/time:opacity-0">
+            <span className="[grid-area:stack] pointer-events-none motion-safe:transition-opacity motion-safe:duration-150 group-hover:opacity-0 group-focus-visible/time:opacity-0">
               {formatMemoRelativeTime(memo.display_time, locale)}
             </span>
-            <span className="[grid-area:stack] whitespace-nowrap opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible/time:opacity-100">
+            <span className="[grid-area:stack] whitespace-nowrap opacity-0 motion-safe:transition-opacity motion-safe:duration-150 group-hover:opacity-100 group-focus-visible/time:opacity-100">
               {formatMemoTime(memo.display_time, locale)}
             </span>
           </time>
@@ -142,6 +144,7 @@ export function MemoCardHeader({
       </div>
       {!onRequestVisibility && (
         <MemoVisibilityDialog
+          hasTeam={hasTeam}
           memo={memo}
           open={isVisibilityOpen}
           onOpenChange={setIsVisibilityOpen}

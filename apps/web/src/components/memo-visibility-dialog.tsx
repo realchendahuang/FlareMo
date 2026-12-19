@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { Memo, MemoVisibility, Share } from "@/api";
+import { listShares, type Memo, type MemoVisibility, type Share } from "@/api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,6 +27,8 @@ type MemoVisibilityDialogProps = {
   onOpenChange: (open: boolean) => void;
   memo: Memo;
   share?: Share;
+  /** When explicitly false, hide the team option unless already protected. */
+  hasTeam?: boolean;
   onUpdateVisibility: (visibility: MemoVisibility) => Promise<void>;
   onShare: (id: string) => Promise<Share>;
   onRevokeShare?: (share: Share) => void;
@@ -37,6 +39,7 @@ export function MemoVisibilityDialog({
   onOpenChange,
   memo,
   share,
+  hasTeam,
   onUpdateVisibility,
   onShare,
   onRevokeShare,
@@ -66,11 +69,14 @@ export function MemoVisibilityDialog({
           const newShare = await onShare(memo.id);
           setEnsuredShare(newShare);
         }
-      } else {
-        if (activeShare) {
-          onRevokeShare?.(activeShare);
-          setEnsuredShare(undefined);
-        }
+      } else if (activeShare) {
+        onRevokeShare?.(activeShare);
+        setEnsuredShare(undefined);
+      } else if (memo.visibility === "public" && onRevokeShare) {
+        // The caller may not know a share created in an earlier session:
+        // look up live links and revoke them so demotion kills every URL.
+        const { shares } = await listShares(memo.name);
+        for (const liveShare of shares) onRevokeShare(liveShare);
       }
     } catch {
       // Handled by parent mutation toast
@@ -106,12 +112,16 @@ export function MemoVisibilityDialog({
       label: t("visibility.private"),
       description: t("visibility.privateDescription"),
     },
-    {
-      value: "protected",
-      icon: UsersIcon,
-      label: t("visibility.protected"),
-      description: t("visibility.protectedDescription"),
-    },
+    ...(hasTeam !== false || memo.visibility === "protected"
+      ? [
+          {
+            value: "protected" as const,
+            icon: UsersIcon,
+            label: t("visibility.protected"),
+            description: t("visibility.protectedDescription"),
+          },
+        ]
+      : []),
     {
       value: "public",
       icon: Globe2Icon,
@@ -139,7 +149,7 @@ export function MemoVisibilityDialog({
                 disabled={isUpdating}
                 onClick={() => void handleSelectVisibility(option.value)}
                 className={cn(
-                  "tone-focus flex w-full cursor-pointer items-center gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-3 text-start disabled:pointer-events-none disabled:opacity-50",
+                  "tone-focus flex w-full cursor-pointer items-center gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-3 text-start disabled:pointer-events-none disabled:cursor-wait disabled:text-tone-ink-disabled",
                   isSelected
                     ? "bg-tone-selected text-tone-ink"
                     : "text-tone-ink hover:bg-tone-hover",

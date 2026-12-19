@@ -20,7 +20,11 @@ function Progress({
       <ProgressPrimitive.Track className="h-full w-full">
         <ProgressPrimitive.Indicator
           data-slot="progress-indicator"
-          className="h-full w-full bg-tone-primary transition-[width] duration-[var(--tone-dur-surface)] ease-[var(--tone-ease-out)]"
+          style={{
+            width: "100%",
+            transform: `scaleX(${Math.min(100, Math.max(0, value ?? 0)) / 100})`,
+          }}
+          className="h-full w-full origin-left bg-tone-primary transition-transform duration-[var(--tone-dur-surface)] ease-[var(--tone-ease-out)] rtl:origin-right"
         />
       </ProgressPrimitive.Track>
     </ProgressPrimitive.Root>

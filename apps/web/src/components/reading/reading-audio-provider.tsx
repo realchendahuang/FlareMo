@@ -73,6 +73,14 @@ function finiteDuration(value: number): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+function isBenignPlayRejection(error: unknown): boolean {
+  const name =
+    error && typeof error === "object" && "name" in error
+      ? String((error as { name?: unknown }).name)
+      : "";
+  return name === "AbortError" || name === "NotAllowedError";
+}
+
 function savePosition(id: string, seconds: number) {
   if (typeof localStorage === "undefined") return;
   try {
@@ -152,26 +160,33 @@ export function ReadingAudioProvider({
 
   // Positions are also saved outside explicit pauses: on track switch, on
   // SPA navigation away (unmount) and on tab close (pagehide).
-  const selectTrack = useCallback((id: string) => {
-    const audio = audioRef.current;
-    const outgoing = trackIdRef.current;
-    if (audio && outgoing && outgoing !== id && audio.currentTime > 0) {
-      savePosition(outgoing, audio.currentTime);
-    }
-    setErrored(false);
-    setActiveId(id);
-  }, []);
+  const selectTrack = useCallback(
+    (id: string) => {
+      const audio = audioRef.current;
+      const outgoing = trackIdRef.current;
+      if (audio && outgoing && outgoing !== id && audio.currentTime > 0) {
+        savePosition(outgoing, audio.currentTime);
+      }
+      if (audio && outgoing !== id) {
+        audio.pause();
+      }
+      setErrored(false);
+      setPlaying(false);
+      setCurrentTime(0);
+      emitTime(0);
+      setActiveId(id);
+    },
+    [emitTime],
+  );
 
   useEffect(() => {
-    const id = trackIdRef.current;
     return () => {
       const audio = detachedAudioRef.current;
+      const id = trackIdRef.current;
       if (audio && id && audio.currentTime > 0) {
         savePosition(id, audio.currentTime);
       }
     };
-    // Unmount-only cleanup: the closure freezes the track that was live when
-    // the provider mounted, which is exactly the one to save on the way out.
   }, []);
 
   useEffect(() => {
@@ -195,8 +210,8 @@ export function ReadingAudioProvider({
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
-      void audio.play().catch(() => {
-        setErrored(true);
+      void audio.play().catch((error: unknown) => {
+        if (!isBenignPlayRejection(error)) setErrored(true);
         setPlaying(false);
       });
     } else {
@@ -256,8 +271,8 @@ export function ReadingAudioProvider({
     safeSet("play", () => {
       const audio = audioRef.current;
       if (audio)
-        void audio.play().catch(() => {
-          setErrored(true);
+        void audio.play().catch((error: unknown) => {
+          if (!isBenignPlayRejection(error)) setErrored(true);
           setPlaying(false);
         });
     });
@@ -307,23 +322,41 @@ export function ReadingAudioProvider({
     }
   }, [currentTime, duration, rate]);
 
-  const value: ReadingAudioContextValue = {
-    errored,
-    track,
-    tracks,
-    selectTrack,
-    playing,
-    currentTime,
-    duration,
-    rate,
-    follow,
-    toggle,
-    seek,
-    retry,
-    setRate,
-    setFollow,
-    subscribeTime,
-  };
+  const value = useMemo<ReadingAudioContextValue>(
+    () => ({
+      errored,
+      track,
+      tracks,
+      selectTrack,
+      playing,
+      currentTime,
+      duration,
+      rate,
+      follow,
+      toggle,
+      seek,
+      retry,
+      setRate,
+      setFollow,
+      subscribeTime,
+    }),
+    [
+      currentTime,
+      duration,
+      errored,
+      follow,
+      playing,
+      retry,
+      rate,
+      seek,
+      selectTrack,
+      setRate,
+      subscribeTime,
+      toggle,
+      track,
+      tracks,
+    ],
+  );
 
   return (
     <ReadingAudioContext.Provider value={value}>

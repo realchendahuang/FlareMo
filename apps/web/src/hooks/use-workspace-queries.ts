@@ -42,6 +42,9 @@ type WorkspaceQueryFilters = {
   isSearching: boolean;
   /** The query when it is exactly one local day; see dayFilterFromQuery. */
   dayFilter: string | null;
+  /** Optional shell-owned semantic search flag (keeps Spotlight synced across routes). */
+  semanticMode?: boolean;
+  onToggleSemantic?: () => void;
   timeZone: string;
 };
 
@@ -59,9 +62,12 @@ export function useWorkspaceQueries({
   searchQuery,
   isSearching,
   dayFilter,
+  semanticMode: semanticModeProp,
+  onToggleSemantic: onToggleSemanticProp,
   timeZone,
 }: WorkspaceQueryFilters) {
-  const [semanticMode, setSemanticMode] = useState(false);
+  const [localSemanticMode, setLocalSemanticMode] = useState(false);
+  const semanticMode = semanticModeProp ?? localSemanticMode;
 
   const vectorUsageQuery = useQuery({
     queryKey: queryKeys.vectorUsage,
@@ -82,10 +88,10 @@ export function useWorkspaceQueries({
 
   const isSemanticSearch =
     semanticMode && semanticEnabled && isSearching && !dayFilter;
-  const toggleSemantic = useCallback(
-    () => setSemanticMode((value) => !value),
-    [],
-  );
+  const toggleSemantic = useCallback(() => {
+    if (onToggleSemanticProp) onToggleSemanticProp();
+    else setLocalSemanticMode((value) => !value);
+  }, [onToggleSemanticProp]);
   const semanticResultsQuery = useQuery({
     queryKey: queryKeys.semanticSearch.forQuery(space, searchQuery),
     enabled: isSemanticSearch,

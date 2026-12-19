@@ -72,6 +72,10 @@ export function RegisterPage() {
     registrationQuery.data.registration_open === false;
 
   const handleSubmit = async () => {
+    if (!name.trim() || !email.trim()) {
+      setFormError(t("auth.registerFailed"));
+      return;
+    }
     if (password.length < MIN_PASSWORD_LENGTH) {
       setFormError(t("auth.passwordLength"));
       return;
@@ -186,16 +190,6 @@ export function RegisterPage() {
 
   return (
     <AuthPageFrame title={t("auth.registerTitle")}>
-      {bootstrapQuery.data?.initialized === false && (
-        <Alert className="mb-4" role="status" variant="warning">
-          {t("auth.registrationUnavailable")}
-        </Alert>
-      )}
-      {registrationClosed && (
-        <Alert className="mb-4" role="status" variant="warning">
-          {t("auth.registrationClosed")}
-        </Alert>
-      )}
       {(registrationQuery.isError || bootstrapQuery.isError) && (
         <Alert className="mb-4" variant="destructive">
           <div className="flex flex-col gap-2">
@@ -220,6 +214,7 @@ export function RegisterPage() {
       )}
       <form
         className="flex flex-col gap-4"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();
@@ -264,10 +259,14 @@ export function RegisterPage() {
         >
           {t("auth.password")}
           <PasswordInput
+            aria-invalid={
+              password.length > 0 && password.length < MIN_PASSWORD_LENGTH
+                ? true
+                : undefined
+            }
             autoComplete="new-password"
             disabled={isSubmitting}
             id="register-password"
-            minLength={MIN_PASSWORD_LENGTH}
             name="password"
             required
             value={password}
@@ -280,10 +279,15 @@ export function RegisterPage() {
         >
           {t("auth.confirmPassword")}
           <PasswordInput
+            aria-invalid={
+              passwordConfirmation.length > 0 &&
+              password !== passwordConfirmation
+                ? true
+                : undefined
+            }
             autoComplete="new-password"
             disabled={isSubmitting}
             id="register-password-confirmation"
-            minLength={MIN_PASSWORD_LENGTH}
             name="password-confirmation"
             required
             value={passwordConfirmation}

@@ -22,7 +22,7 @@ export function DayHorizonPureView({
   today = todayKey(),
   hourlyData,
   memos = [],
-  isLoading,
+  isLoading: _isLoading,
   displayMode = "calendar",
   onJumpToTimeline,
   onHoverTip,
@@ -48,7 +48,22 @@ export function DayHorizonPureView({
     }
     return sum;
   }, [hourCountMap]);
+  const activeHourSummary = useMemo(() => {
+    const parts: string[] = [];
+    for (let h = 0; h < 24; h++) {
+      const count = hourCountMap.get(h) ?? 0;
+      if (count > 0) {
+        parts.push(
+          `${String(h).padStart(2, "0")}:00 ${t("explorer.notesCount", { count })}`,
+        );
+      }
+    }
+    return parts.join(" · ");
+  }, [hourCountMap, t]);
   const daySummaryTip = `${t("explorer.viewDayInTimeline")} · ${t("explorer.notesCount", { count: dayTotal })}`;
+  const dayAccessibleLabel = activeHourSummary
+    ? `${daySummaryTip} · ${activeHourSummary}`
+    : daySummaryTip;
 
   const [hoveredPos, setHoveredPos] = useState<number | null>(null);
 
@@ -192,14 +207,11 @@ export function DayHorizonPureView({
         onClick={() => onJumpToTimeline(selectedDay)}
         onFocus={() => onHoverTip(daySummaryTip)}
         onBlur={() => onHoverTip(null)}
-        aria-label={daySummaryTip}
+        aria-label={dayAccessibleLabel}
       >
         <svg
           viewBox="0 0 210 210"
-          className={cn(
-            "h-[190px] w-[190px] select-none transition-opacity duration-200 sm:h-[204px] sm:w-[204px]",
-            isLoading && "opacity-50",
-          )}
+          className="h-[190px] w-[190px] select-none sm:h-[204px] sm:w-[204px]"
           aria-hidden="true"
         >
           <title>{t("explorer.classicClock")}</title>

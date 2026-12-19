@@ -200,8 +200,8 @@ export function AnimatedNumber({
       return;
     }
     const controls = animate(0, value, {
-      duration: 0.65,
-      delay: 0.1,
+      duration: 0.24,
+      delay: 0,
       ease: [0.23, 1, 0.32, 1],
       onUpdate: (v) => setDisplay(Math.round(v)),
     });

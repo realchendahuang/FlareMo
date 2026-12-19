@@ -91,6 +91,7 @@ export function ResetPage({ token }: { token: string | undefined }) {
     >
       <form
         className="flex flex-col gap-4"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void handleSubmit();

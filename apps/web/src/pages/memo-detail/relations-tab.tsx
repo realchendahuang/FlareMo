@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { UnlinkIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { Memo, MemoContext } from "@/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,9 +20,11 @@ export function RelationsTab({
   isSearching,
   relatedMemo,
   relationPending,
+  searchError = false,
   setRelatedMemo,
   onAddRelation,
   onRemoveRelation,
+  onRetrySearch,
 }: {
   canManage: boolean;
   candidates: Memo[];
@@ -29,13 +32,27 @@ export function RelationsTab({
   isSearching: boolean;
   relatedMemo: string;
   relationPending: boolean;
+  searchError?: boolean;
   setRelatedMemo: (value: string) => void;
   onAddRelation: (name: string) => void;
   onRemoveRelation: (name: string) => void;
+  onRetrySearch?: () => void;
 }) {
   const { locale, t } = useI18n();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const showDropdown = relatedMemo.trim().length >= 2;
+  const listboxId = "relation-candidates-listbox";
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [candidates.length, relatedMemo]);
+
   return (
-    <TabsContent className="flex flex-col gap-4 pt-4" value="relations">
+    <TabsContent
+      className="flex flex-col gap-4 pt-4"
+      keepMounted
+      value="relations"
+    >
       <MemoRelationGraph
         backlinks={context.backlinks}
         locale={locale}
@@ -44,8 +61,17 @@ export function RelationsTab({
       {canManage && (
         <div className="flex flex-col gap-2">
           <Input
+            aria-activedescendant={
+              showDropdown && candidates[activeIndex]
+                ? `relation-candidate-${activeIndex}`
+                : undefined
+            }
+            aria-autocomplete="list"
+            aria-controls={showDropdown ? listboxId : undefined}
+            aria-expanded={showDropdown}
             aria-label={t("detail.relatedMemoPlaceholder")}
             placeholder={t("detail.relatedMemoPlaceholder")}
+            role="combobox"
             value={relatedMemo}
             onChange={(event) => setRelatedMemo(event.target.value)}
             onKeyDown={(event) => {
@@ -56,26 +82,64 @@ export function RelationsTab({
                 event.preventDefault();
                 event.stopPropagation();
                 setRelatedMemo("");
+                return;
+              }
+              if (!showDropdown || candidates.length === 0) return;
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setActiveIndex((prev) => (prev + 1) % candidates.length);
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setActiveIndex(
+                  (prev) => (prev - 1 + candidates.length) % candidates.length,
+                );
+              } else if (event.key === "Enter" && !relationPending) {
+                const target = candidates[activeIndex];
+                if (target) {
+                  event.preventDefault();
+                  onAddRelation(target.name);
+                }
               }
             }}
           />
-          {relatedMemo.trim().length >= 2 && (
-            <div className="flex flex-col gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle p-1">
+          {showDropdown && (
+            <div
+              className="flex flex-col gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle p-1"
+              id={listboxId}
+              role="listbox"
+            >
               {isSearching && (
                 <p className="px-2 py-1 text-sm text-tone-ink-muted">
                   {t("detail.searchingRelations")}
                 </p>
               )}
-              {!isSearching && candidates.length === 0 && (
+              {!isSearching && searchError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5">
+                  <p className="text-sm text-[var(--tone-danger-ink)]">
+                    {t("list.errorDescription")}
+                  </p>
+                  {onRetrySearch && (
+                    <Button onClick={onRetrySearch} size="sm" variant="outline">
+                      {t("common.retry")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {!isSearching && !searchError && candidates.length === 0 && (
                 <p className="px-2 py-1 text-sm text-tone-ink-muted">
                   {t("detail.noRelationCandidates")}
                 </p>
               )}
-              {candidates.map((candidate) => (
+              {candidates.map((candidate, index) => (
                 <Button
-                  className="h-auto w-full flex-col items-start gap-1 rounded-[var(--tone-radius-sm)] px-2 py-2 text-start text-sm font-normal whitespace-normal text-tone-ink hover:bg-tone-surface"
+                  aria-selected={index === activeIndex}
+                  className={`h-auto w-full flex-col items-start gap-1 rounded-[var(--tone-radius-sm)] px-2 py-2 text-start text-sm font-normal whitespace-normal text-tone-ink hover:bg-tone-surface ${
+                    index === activeIndex ? "bg-tone-surface" : ""
+                  }`}
                   disabled={relationPending}
+                  id={`relation-candidate-${index}`}
                   key={candidate.name}
+                  role="option"
                   type="button"
                   variant="ghost"
                   onClick={() => onAddRelation(candidate.name)}
@@ -131,7 +195,7 @@ function MemoRelationGraph({
         <div className="flex flex-col items-start gap-2.5 sm:items-end sm:gap-5">
           {backlinks.map(({ relation, memo }) => (
             <Link
-              className="tone-focus flex min-w-0 max-w-full items-center gap-2 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
+              className="tone-focus flex min-w-0 max-w-full items-center gap-2 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink [@media(any-pointer:coarse)]:min-h-11"
               key={`${relation.memo}:${relation.related_memo}`}
               params={{ memoId: memo.id }}
               to="/memo/$memoId"
@@ -146,13 +210,13 @@ function MemoRelationGraph({
             </Link>
           ))}
         </div>
-        <span className="paper w-fit rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface px-2.5 py-1.5 text-xs font-medium text-tone-ink shadow-[var(--tone-shadow-xs)]">
+        <span className="paper w-fit rounded-[var(--tone-radius-md)] bg-tone-surface px-2.5 py-1.5 text-xs font-medium text-tone-ink shadow-[var(--tone-shadow-xs)]">
           {t("detail.graphCenter")}
         </span>
         <div className="flex flex-col items-start gap-2.5 sm:gap-5">
           {relations.map(({ relation, memo }) => (
             <Link
-              className="tone-focus flex min-w-0 max-w-full items-center gap-2 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink"
+              className="tone-focus flex min-w-0 max-w-full items-center gap-2 rounded-[var(--tone-radius-sm)] text-xs text-tone-ink-muted transition-colors hover:text-tone-ink [@media(any-pointer:coarse)]:min-h-11"
               key={`${relation.memo}:${relation.related_memo}`}
               params={{ memoId: memo.id }}
               to="/memo/$memoId"
@@ -211,10 +275,17 @@ function RelationGroup({
           {onRemove && (
             <Button
               aria-label={t("detail.removeRelation", {
-                content: memo.content,
+                content:
+                  memoTitle(memo.content) ||
+                  formatMemoTime(memo.display_time, locale),
               })}
               disabled={relationPending}
               size="icon-sm"
+              title={t("detail.removeRelation", {
+                content:
+                  memoTitle(memo.content) ||
+                  formatMemoTime(memo.display_time, locale),
+              })}
               type="button"
               variant="ghost"
               onClick={() => onRemove(relation.related_memo)}

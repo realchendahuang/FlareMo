@@ -1,13 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Dispatch, type SetStateAction, useMemo } from "react";
 import { toast } from "sonner";
-import type { Memo, MemoVisibility, Share } from "@/api";
+import type { Memo, MemoVisibility } from "@/api";
 import {
   bindMemoAttachments,
   createTask,
   getMemoContext,
   getRelatedMemos,
-  listShares,
 } from "@/api";
 import type { CardEditorSaveSubmission } from "@/components/memo-card/memo-card-editor";
 import { useI18n } from "@/i18n";
@@ -28,32 +27,25 @@ type UseMemoCardActionsOptions = {
   canManage: boolean;
   isTrashed: boolean;
   memo: Memo;
-  onRevokeShare?: (share: Share) => void;
-  onShare: (id: string) => Promise<Share>;
   onUpdate: (
     id: string,
     input: { content: string; visibility: MemoVisibility },
   ) => Promise<void>;
-  /** The memo's live public link, when the list already knows it. */
-  share?: Share;
   setIsEditing: Dispatch<SetStateAction<boolean>>;
   setIsSaving: Dispatch<SetStateAction<boolean>>;
 };
 
 /**
  * Behaviour layer of the timeline card: what it warms on hover, how it
- * rewrites a task line, how visibility moves up and down, and how an edit
- * saves (merging retained and newly uploaded attachments). UI state stays in
+ * rewrites a task line, how visibility updates, and how an edit saves
+ * (merging retained and newly uploaded attachments). UI state stays in
  * the card, so everything here is driven by props.
  */
 export function useMemoCardActions({
   canManage,
   isTrashed,
   memo,
-  onRevokeShare,
-  onShare,
   onUpdate,
-  share,
   setIsEditing,
   setIsSaving,
 }: UseMemoCardActionsOptions) {
@@ -122,31 +114,14 @@ export function useMemoCardActions({
     ],
   );
 
-  // Visibility is a property of the record, changed in place from the ⋯ menu.
-  // Going public provisions the read-only link; stepping back down revokes it,
-  // so a demoted memo never keeps a live public URL.
+  // Share provisioning and revocation live inside MemoVisibilityDialog so
+  // both dialog channels (list singleton and card header) run them once.
   const changeVisibility = async (visibility: MemoVisibility) => {
     if (visibility === memo.visibility) return;
-    try {
-      await onUpdate(id, {
-        content: memo.content,
-        visibility,
-      });
-      if (visibility === "public" && !share) await onShare(id);
-      if (visibility !== "public") {
-        if (share) {
-          onRevokeShare?.(share);
-        } else {
-          // The card may not know the share (e.g. the memo was made public in
-          // an earlier session): ask the server for the still-live links and
-          // revoke every one, so demotion always kills the public URL.
-          const { shares } = await listShares(memo.name);
-          for (const liveShare of shares) onRevokeShare?.(liveShare);
-        }
-      }
-    } catch {
-      // The mutation displays the error; the card keeps its current state.
-    }
+    await onUpdate(id, {
+      content: memo.content,
+      visibility,
+    });
   };
 
   const saveEditing = async (submission: CardEditorSaveSubmission) => {

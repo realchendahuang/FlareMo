@@ -94,6 +94,14 @@ export function ProjectFormDialog({
               value={name}
               placeholder={t("projects.namePlaceholder")}
               onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  (event.nativeEvent.isComposing || event.keyCode === 229)
+                ) {
+                  event.preventDefault();
+                }
+              }}
             />
           </Field>
           <Field label={t("projects.field.description")}>

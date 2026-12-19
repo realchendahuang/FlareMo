@@ -152,6 +152,9 @@ export function VoicePanel() {
       if (action === "save") {
         setConfigDialogOpen(false);
       }
+      if (action === "delete") {
+        setConfirmDelete(false);
+      }
     } catch (error) {
       if (!mounted.current) return;
       onErrorRollback?.();
@@ -310,7 +313,27 @@ export function VoicePanel() {
       </SettingsSectionGroup>
 
       {/* Progressive Disclosure: Configure Voice Dialog */}
-      <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
+      <Dialog
+        open={configDialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && config) {
+            setProvider(config.provider ?? "tencent");
+            setModel(config.model);
+            setFields({
+              appId: "",
+              secretId: "",
+              secretKey: "",
+              apiKey: "",
+              volcAppId: "",
+              volcAccessToken: "",
+              volcBoostingTable: "",
+              volcCorrectTable: "",
+              baseUrl: "",
+            });
+          }
+          setConfigDialogOpen(nextOpen);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("voiceSettings.configure")}</DialogTitle>
@@ -455,7 +478,13 @@ export function VoicePanel() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog onOpenChange={setConfirmDelete} open={confirmDelete}>
+      <AlertDialog
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && pendingAction === "delete") return;
+          setConfirmDelete(nextOpen);
+        }}
+        open={confirmDelete}
+      >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -466,10 +495,14 @@ export function VoicePanel() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pendingAction === "delete"}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
+              disabled={pendingAction === "delete"}
               variant="destructive"
-              onClick={() => {
+              onClick={(event) => {
+                event.preventDefault();
                 if (config)
                   void run(
                     "delete",

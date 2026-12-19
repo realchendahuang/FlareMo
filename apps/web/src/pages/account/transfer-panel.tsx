@@ -92,7 +92,7 @@ export function TransferPanel({
         />
         <SettingsRow
           icon={UploadIcon}
-          label={t("common.import")}
+          label={t("transfer.import")}
           action={
             <Button
               loading={importMutation.isPending}
@@ -180,9 +180,9 @@ export function TransferPanel({
                     <div className="mt-2 flex items-center gap-2">
                       <div className="h-1.5 w-24 overflow-hidden rounded-full bg-tone-subtle">
                         <div
-                          className="h-full rounded-full bg-tone-accent transition-[width]"
+                          className="h-full w-full origin-start rounded-full bg-tone-accent motion-safe:transition-transform"
                           style={{
-                            width: `${Math.min(100, Math.round((task.progress_done / task.progress_total) * 100))}%`,
+                            transform: `scaleX(${Math.min(1, task.progress_done / task.progress_total)})`,
                           }}
                         />
                       </div>

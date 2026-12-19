@@ -51,10 +51,10 @@ export function ComposerVisibilityMenu({
               <Button
                 aria-label={t("composer.visibility.aria")}
                 className={cn(
-                  "h-7 gap-1 rounded-[var(--tone-radius-pill)] border px-2.5 text-xs font-normal transition-colors",
+                  "h-7 gap-1 rounded-[var(--tone-radius-pill)] px-2.5 text-xs font-normal motion-safe:transition-colors",
                   visibility === "protected"
-                    ? "border-tone-accent-border bg-tone-accent-soft text-tone-accent-ink hover:bg-tone-accent-soft hover:text-tone-accent-ink"
-                    : "border-tone-border bg-tone-surface text-tone-ink-muted hover:text-tone-ink",
+                    ? "bg-tone-accent-soft text-tone-accent-ink hover:bg-tone-accent-soft hover:text-tone-accent-ink"
+                    : "bg-tone-subtle text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink",
                 )}
                 disabled={isPending}
                 size="sm"

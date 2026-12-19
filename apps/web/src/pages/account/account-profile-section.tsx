@@ -146,13 +146,11 @@ export function AccountProfileSection({
       />
       <SettingsRow
         icon={AtSignIcon}
-        label={
-          <div className="flex items-center gap-1.5">
-            <span>{t("auth.usernameHandle")}</span>
-            {expiryLabel && (
-              <InfoTip text={t("account.readerUntil", { date: expiryLabel })} />
-            )}
-          </div>
+        label={t("auth.usernameHandle")}
+        labelSuffix={
+          expiryLabel ? (
+            <InfoTip text={t("account.readerUntil", { date: expiryLabel })} />
+          ) : undefined
         }
         value={currentUsername ? `@${currentUsername}` : "—"}
         chevron
@@ -234,7 +232,7 @@ export function AccountProfileSection({
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="text-tone-ink-muted hover:text-tone-ink"
+                  className="text-tone-ink-muted hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5 [@media(pointer:coarse)]:after:content-['']"
                   onClick={() =>
                     setPresetSeed(Math.random().toString(36).slice(2, 8))
                   }
@@ -245,27 +243,35 @@ export function AccountProfileSection({
                 </Button>
               </div>
 
-              <div className="grid grid-cols-6 gap-2">
+              <div
+                aria-label={t("auth.avatarPresets")}
+                className="grid grid-cols-6 gap-2"
+                role="radiogroup"
+              >
                 {CUTE_AVATAR_PRESETS.map((preset) => {
                   const seed = presetSeed || currentUsername || "user";
                   const url = preset.getUrl(seed);
                   const isSelected = avatarInputUrl === url;
+                  const presetLabel = t(preset.labelKey);
                   return (
                     <Button
+                      aria-checked={isSelected}
+                      aria-label={presetLabel}
                       key={preset.id}
+                      role="radio"
                       type="button"
                       variant="ghost"
-                      title={preset.name}
+                      title={presetLabel}
                       onClick={() => setAvatarInputUrl(url)}
                       className={cn(
-                        "group relative flex h-auto aspect-square items-center justify-center overflow-hidden rounded-full border-2 bg-tone-subtle p-0.5 hover:scale-105 active:scale-95",
+                        "group relative flex h-auto aspect-square items-center justify-center overflow-hidden rounded-full border-2 bg-tone-subtle p-0.5 hover:scale-105 active:scale-95 motion-safe:transition-transform",
                         isSelected
                           ? "border-tone-accent ring-2 ring-tone-accent-border shadow-[var(--tone-shadow-xs)]"
                           : "border-tone-border hover:border-tone-border-strong",
                       )}
                     >
                       <img
-                        alt={preset.name}
+                        alt=""
                         className="size-full rounded-full object-cover"
                         loading="lazy"
                         src={url}
@@ -278,6 +284,7 @@ export function AccountProfileSection({
 
             <div className="flex w-full items-center gap-2 border-t border-tone-border-subtle pt-2">
               <Input
+                aria-label={t("auth.avatarUrl")}
                 disabled={avatarIsPending}
                 placeholder={t("auth.avatarUrl")}
                 type="url"

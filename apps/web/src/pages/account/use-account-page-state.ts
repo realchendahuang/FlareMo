@@ -64,6 +64,8 @@ export function useAccountPageState({
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [tokenError, setTokenError] = useState<string | null>(null);
+  const [tokenCreateError, setTokenCreateError] = useState<string | null>(null);
+  const [tokenCopyError, setTokenCopyError] = useState<string | null>(null);
   // Success surfaces through the dialog's copied label (no toast); failure is
   // reported into the token form error slot, and the flag persists until the
   // next token is minted.
@@ -164,6 +166,8 @@ export function useAccountPageState({
     setNewPassword,
     setNewPasswordConfirmation,
     setPasswordError,
+    setTokenCopyError,
+    setTokenCreateError,
     setTokenError,
     setTokenExpiryDays,
     setTokenName,
@@ -305,6 +309,7 @@ export function useAccountPageState({
     deleteAccountIsPending: deleteAccountMutation.isPending,
     deleteError,
     deletePassword,
+    setDeleteError,
     deletingTokenId: deleteTokenMutation.isPending
       ? deleteTokenMutation.variables
       : undefined,
@@ -336,6 +341,8 @@ export function useAccountPageState({
     setTokenScopes,
     setUsername,
     t,
+    tokenCopyError,
+    tokenCreateError,
     tokenError,
     tokenExpiryDays,
     tokenName,
@@ -352,7 +359,10 @@ export function useAccountPageState({
     onDeleteAccount: handleDeleteAccount,
     onDeleteToken: handleDeleteToken,
     onEmailSubmit: handleEmailSubmit,
-    onHideCreatedToken: () => setCreatedToken(null),
+    onHideCreatedToken: () => {
+      setCreatedToken(null);
+      setTokenCopyError(null);
+    },
     onPasswordSubmit: handlePasswordSubmit,
     onRevokeToken: handleRevokeToken,
     onUsernameSubmit: handleUsernameSubmit,
