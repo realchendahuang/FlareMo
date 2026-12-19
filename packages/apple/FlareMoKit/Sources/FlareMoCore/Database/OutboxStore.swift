@@ -41,7 +41,7 @@ public struct OutboxStore: Sendable {
                     WHERE (o.next_attempt_at IS NULL OR o.next_attempt_at <= :now)
                       AND (o.depends_on IS NULL OR NOT EXISTS (
                             SELECT 1 FROM outbox d WHERE d.id = o.depends_on))
-                    ORDER BY o.created_at, o.id
+                    ORDER BY o.created_at, o.rowid
                     LIMIT :limit
                     """,
                 arguments: ["now": now, "limit": pageSize])
@@ -51,7 +51,7 @@ public struct OutboxStore: Sendable {
     /// 队列里所有行（诊断/测试用）。
     public func all() throws -> [OutboxItem] {
         try database.read { db in
-            try OutboxItem.fetchAll(db, sql: "SELECT * FROM outbox ORDER BY created_at, id")
+            try OutboxItem.fetchAll(db, sql: "SELECT * FROM outbox ORDER BY created_at, rowid")
         }
     }
 

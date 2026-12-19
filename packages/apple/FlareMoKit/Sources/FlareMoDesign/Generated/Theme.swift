@@ -1,8 +1,8 @@
-// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/index.css 生成，请勿手改。
+// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/styles/tone.css 与 apps/web/src/index.css 生成，请勿手改。
 // 重新生成：node scripts/apple/gen-theme.mjs（或 pnpm apple:theme）
 //
 // 为什么原生端不手写色值：Web 的 Tone UI token 是唯一事实源，手抄必然漂。
-// 生成器做三件事：展开 var() → 合并 :root/.dark → oklch 转 sRGB。
+// 生成器做三件事：合并 tone.css + index.css → 展开 var() → 统一转成 sRGB 整数分量。
 
 import Foundation
 import SwiftUI
@@ -10,8 +10,8 @@ import SwiftUI
 // MARK: - 基础类型
 
 /// 一个 sRGB 颜色，分量是 0–255 整数、alpha 是 0–1。
-/// 用整数而不是浮点：生成的代码更短，且能和设计稿里的十六进制逐位对上。
-public struct FMRGBA: Sendable, Hashable {
+/// 标记 `nonisolated`：避免 SwiftUI 后台渲染线程（iOS `ViewGraphDisplayLink.asyncThread`）访问触发 MainActor 隔离崩溃。
+nonisolated public struct FMRGBA: Sendable, Hashable {
     public let red: UInt8
     public let green: UInt8
     public let blue: UInt8
@@ -42,8 +42,9 @@ public struct FMRGBA: Sendable, Hashable {
     #endif
 }
 
-/// 亮/暗成对的颜色 token。解析是懒的：跟随系统外观自动切换，不缓存。
-public struct FMColorToken: Sendable {
+/// 亮/暗成对的颜色 token。解析是懒的：跟随系统外观自动切换，且标记 `nonisolated`，
+/// 避免 SwiftUI 后台渲染线程（iOS `ViewGraphDisplayLink.asyncThread`）解析动态颜色时触发 MainActor 隔离崩溃。
+nonisolated public struct FMColorToken: Sendable, Hashable {
     public let light: FMRGBA
     public let dark: FMRGBA
 
@@ -54,14 +55,16 @@ public struct FMColorToken: Sendable {
 
     /// 跟随系统外观的 SwiftUI 颜色。
     public var color: Color {
+        let lightColor = light.platform
+        let darkColor = dark.platform
         #if os(macOS)
-        Color(nsColor: NSColor(name: nil) { appearance in
+        return Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return (isDark ? dark : light).platform
+            return isDark ? darkColor : lightColor
         })
         #else
-        Color(uiColor: UIColor { traits in
-            (traits.userInterfaceStyle == .dark ? dark : light).platform
+        return Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? darkColor : lightColor
         })
         #endif
     }
@@ -74,7 +77,7 @@ public struct FMColorToken: Sendable {
 
 /// 一层阴影。CSS 的 `spread` 在 SwiftUI 没有对应参数，数值保留下来，
 /// 由 `View.fmShadow(_:)` 用「放大 blur 抵消 spread」的方式近似。
-public struct FMShadowLayer: Sendable, Hashable {
+nonisolated public struct FMShadowLayer: Sendable, Hashable {
     public let x: CGFloat
     public let y: CGFloat
     public let blur: CGFloat
@@ -93,7 +96,7 @@ public struct FMShadowLayer: Sendable, Hashable {
 }
 
 /// 亮/暗成对的阴影 token。暗色下全部归零属于设计决定，不是缺失。
-public struct FMShadowToken: Sendable {
+nonisolated public struct FMShadowToken: Sendable, Hashable {
     public let light: [FMShadowLayer]
     public let dark: [FMShadowLayer]
 
@@ -108,7 +111,7 @@ public struct FMShadowToken: Sendable {
 }
 
 /// 动效时长。三档是硬约束（见 docs/design-system.md「动效」），不要新增档位。
-public struct FMDuration: Sendable, Hashable {
+nonisolated public struct FMDuration: Sendable, Hashable {
     public let milliseconds: Double
 
     public init(milliseconds: Double) {
@@ -125,7 +128,7 @@ public struct FMDuration: Sendable, Hashable {
 }
 
 /// 三次贝塞尔曲线，与 CSS 的 cubic-bezier(x1,y1,x2,y2) 一一对应。
-public struct FMCurve: Sendable, Hashable {
+nonisolated public struct FMCurve: Sendable, Hashable {
     public let x1: Double
     public let y1: Double
     public let x2: Double
@@ -146,11 +149,140 @@ public struct FMCurve: Sendable, Hashable {
 
 // MARK: - Tokens
 
-/// Tone UI (TN-BRAND-111 · Radix Sand × Pure Ink) 全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。
-public enum FMColor {
+/// Tone UI (TN-BRAND-111 v1.3 · Radix Sand × Pure Ink) 全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。
+nonisolated public enum FMColor {
+    // MARK: Tone UI · 90% Radix Sand 中性表面
+
+    /// 画布/卡片/内凹/抬升/浮层玻璃条，严格遵循单调暗色明度阶梯（无噪点纸纹）。
+    /// `--tone-bg`
+    public static let canvas = FMColorToken(
+        light: FMRGBA(red: 247, green: 247, blue: 245, alpha: 1),
+        dark: FMRGBA(red: 17, green: 17, blue: 16, alpha: 1)
+    )
+
+    /// `--tone-bg-surface`
+    public static let surface = FMColorToken(
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1),
+        dark: FMRGBA(red: 25, green: 25, blue: 24, alpha: 1)
+    )
+
+    /// `--tone-bg-subtle`
+    public static let surfaceSubtle = FMColorToken(
+        light: FMRGBA(red: 242, green: 242, blue: 239, alpha: 1),
+        dark: FMRGBA(red: 20, green: 20, blue: 19, alpha: 1)
+    )
+
+    /// `--tone-bg-elevated`
+    public static let surfaceElevated = FMColorToken(
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1),
+        dark: FMRGBA(red: 34, green: 34, blue: 32, alpha: 1)
+    )
+
+    /// `--tone-glass-bar-bg`
+    public static let overlayBar = FMColorToken(
+        light: FMRGBA(red: 247, green: 247, blue: 245, alpha: 0.86),
+        dark: FMRGBA(red: 17, green: 17, blue: 16, alpha: 0.82)
+    )
+
+    // MARK: Tone UI · 9% Pure Ink 墨阶与主行动
+
+    /// 四阶暖墨 + 单色 Pure Ink 主行动 CTA；严禁对 muted/faint 再叠 opacity 变淡。
+    /// `--tone-ink`
+    public static let ink = FMColorToken(
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
+    )
+
+    /// `--tone-ink-secondary`
+    public static let inkSecondary = FMColorToken(
+        light: FMRGBA(red: 56, green: 55, blue: 51, alpha: 1),
+        dark: FMRGBA(red: 210, green: 208, blue: 201, alpha: 1)
+    )
+
+    /// `--tone-ink-muted`
+    public static let inkMuted = FMColorToken(
+        light: FMRGBA(red: 80, green: 79, blue: 74, alpha: 1),
+        dark: FMRGBA(red: 179, green: 177, blue: 169, alpha: 1)
+    )
+
+    /// `--tone-ink-faint`
+    public static let inkFaint = FMColorToken(
+        light: FMRGBA(red: 99, green: 98, blue: 93, alpha: 1),
+        dark: FMRGBA(red: 146, green: 144, blue: 136, alpha: 1)
+    )
+
+    /// `--tone-primary`
+    public static let purePrimary = FMColorToken(
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
+    )
+
+    /// `--tone-ink-on-primary`
+    public static let onPurePrimary = FMColorToken(
+        light: FMRGBA(red: 253, green: 253, blue: 252, alpha: 1),
+        dark: FMRGBA(red: 17, green: 17, blue: 16, alpha: 1)
+    )
+
+    /// `--tone-border-control`
+    public static let borderControl = FMColorToken(
+        light: FMRGBA(red: 143, green: 141, blue: 134, alpha: 1),
+        dark: FMRGBA(red: 105, green: 103, blue: 96, alpha: 1)
+    )
+
+    /// `--tone-specular-top`
+    public static let specularTop = FMColorToken(
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0),
+        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.055)
+    )
+
+    // MARK: Tone UI · <= 1% 品牌点缀与危险状态
+
+    /// 火焰橙仅用于品牌印记、置顶与关键高亮；彩色实底文字恒为 #FFFFFF（--brand-gradient-foreground）。
+    /// `--tone-accent`
+    public static let brandAccent = FMColorToken(
+        light: FMRGBA(red: 228, green: 81, blue: 44, alpha: 1),
+        dark: FMRGBA(red: 251, green: 121, blue: 74, alpha: 1)
+    )
+
+    /// `--brand-gradient-foreground`
+    public static let onBrandAccent = FMColorToken(
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1),
+        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1)
+    )
+
+    /// `--tone-danger`
+    public static let danger = FMColorToken(
+        light: FMRGBA(red: 206, green: 45, blue: 50, alpha: 1),
+        dark: FMRGBA(red: 198, green: 41, blue: 46, alpha: 1)
+    )
+
+    /// `--tone-ink-on-danger`
+    public static let onDanger = FMColorToken(
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1),
+        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 1)
+    )
+
+    /// `--tone-danger-ink`
+    public static let dangerInk = FMColorToken(
+        light: FMRGBA(red: 191, green: 35, blue: 40, alpha: 1),
+        dark: FMRGBA(red: 255, green: 149, blue: 146, alpha: 1)
+    )
+
+    /// `--tone-danger-soft`
+    public static let dangerSoft = FMColorToken(
+        light: FMRGBA(red: 253, green: 241, blue: 242, alpha: 1),
+        dark: FMRGBA(red: 207, green: 46, blue: 51, alpha: 0.16)
+    )
+
+    /// `--tone-danger-border`
+    public static let dangerBorder = FMColorToken(
+        light: FMRGBA(red: 244, green: 209, blue: 210, alpha: 1),
+        dark: FMRGBA(red: 229, green: 72, blue: 77, alpha: 0.34)
+    )
+
     // MARK: 品牌色阶
 
-    /// 火焰橙 → 珊瑚，来自 logo 渐变采样。品牌色只用于主操作、激活态与置顶标记，不铺大面积。
+    /// 火焰橙 → 珊瑚，来自 logo 渐变采样。品牌色仅作 <= 1% 点缀，不铺大面积。
     /// `--brand-50`
     public static let brand50 = FMColorToken(
         light: FMRGBA(red: 255, green: 238, blue: 227, alpha: 1),
@@ -205,9 +337,9 @@ public enum FMColor {
         dark: FMRGBA(red: 241, green: 66, blue: 84, alpha: 1)
     )
 
-    // MARK: 表面与文字
+    // MARK: 表面与文字（兼容槽位）
 
-    /// Tone UI (TN-BRAND-111) Radix Sand 暖中性承担约 90% 的面积。暗色靠单调表面明度阶梯 + 1px 顶部高光区分层级。
+    /// 与 Tone UI Radix Sand 暖中性完全同值，保障桌面与既有视图无缝升级。
     /// `--background`
     public static let background = FMColorToken(
         light: FMRGBA(red: 247, green: 247, blue: 245, alpha: 1),
@@ -280,18 +412,18 @@ public enum FMColor {
         dark: FMRGBA(red: 179, green: 177, blue: 169, alpha: 1)
     )
 
-    // MARK: 交互与状态
+    // MARK: 交互与状态（兼容槽位 · primary 已对齐 Tone UI Pure Ink）
 
-    /// primary 在暗色指向 brand-400（更亮），保证暗底上仍有足够对比。
-    /// `--primary`
+    /// primary / primaryForeground 统一对齐 --tone-primary / --tone-ink-on-primary（单色主 CTA）；品牌橙请显式用 brandAccent / onBrandAccent。
+    /// `--tone-primary`
     public static let primary = FMColorToken(
-        light: FMRGBA(red: 228, green: 81, blue: 44, alpha: 1),
-        dark: FMRGBA(red: 251, green: 121, blue: 74, alpha: 1)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 1),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 1)
     )
 
-    /// `--primary-foreground`
+    /// `--tone-ink-on-primary`
     public static let primaryForeground = FMColorToken(
-        light: FMRGBA(red: 253, green: 251, blue: 250, alpha: 1),
+        light: FMRGBA(red: 253, green: 253, blue: 252, alpha: 1),
         dark: FMRGBA(red: 17, green: 17, blue: 16, alpha: 1)
     )
 
@@ -357,17 +489,17 @@ public enum FMColor {
 
     // MARK: 描边
 
-    /// 分隔一律发丝线，不要粗边框。
+    /// 分隔一律 1px 发丝线（border）；交互控件描边用 borderControl（>= 3:1）。
     /// `--border`
     public static let border = FMColorToken(
         light: FMRGBA(red: 230, green: 230, blue: 225, alpha: 1),
         dark: FMRGBA(red: 37, green: 37, blue: 34, alpha: 1)
     )
 
-    /// `--input`
+    /// `--tone-border-control`
     public static let input = FMColorToken(
-        light: FMRGBA(red: 210, green: 209, blue: 203, alpha: 1),
-        dark: FMRGBA(red: 67, green: 66, blue: 61, alpha: 1)
+        light: FMRGBA(red: 143, green: 141, blue: 134, alpha: 1),
+        dark: FMRGBA(red: 105, green: 103, blue: 96, alpha: 1)
     )
 
     /// `--ring`
@@ -376,35 +508,95 @@ public enum FMColor {
         dark: FMRGBA(red: 251, green: 121, blue: 74, alpha: 1)
     )
 
-    // MARK: 玻璃材质
+    // MARK: 玻璃材质（仅限临时浮层）
 
-    /// 中性玻璃：accent 预设永不染色玻璃。带 alpha，叠在 NSVisualEffectView / .ultraThinMaterial 之上。
-    /// `--glass-tint`
+    /// 来自 Tone UI --tone-glass-*：严禁用于普通卡片/侧栏，仅用于浮层与吸顶栏。
+    /// `--tone-glass-bg`
     public static let glassTint = FMColorToken(
-        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.78),
-        dark: FMRGBA(red: 27, green: 27, blue: 25, alpha: 0.72)
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.72),
+        dark: FMRGBA(red: 24, green: 24, blue: 23, alpha: 0.72)
     )
 
-    /// `--glass-rim`
+    /// `--tone-glass-specular`
     public static let glassRim = FMColorToken(
-        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.9),
-        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.22)
+        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.92),
+        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.24)
     )
 
-    /// `--glass-edge`
+    /// `--tone-glass-border`
     public static let glassEdge = FMColorToken(
-        light: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.28),
-        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.08)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 0.08),
+        dark: FMRGBA(red: 255, green: 255, blue: 255, alpha: 0.13)
     )
 
-    /// `--glass-shadow`
+    /// `--tone-border-subtle`
     public static let glassShadow = FMColorToken(
-        light: FMRGBA(red: 29, green: 20, blue: 13, alpha: 0.16),
-        dark: FMRGBA(red: 0, green: 0, blue: 0, alpha: 0)
+        light: FMRGBA(red: 26, green: 26, blue: 23, alpha: 0.055),
+        dark: FMRGBA(red: 240, green: 240, blue: 236, alpha: 0.06)
     )
 }
 
 extension ShapeStyle where Self == Color {
+    /// FMColor.canvas
+    public static var fmCanvas: Color { FMColor.canvas.color }
+
+    /// FMColor.surface
+    public static var fmSurface: Color { FMColor.surface.color }
+
+    /// FMColor.surfaceSubtle
+    public static var fmSurfaceSubtle: Color { FMColor.surfaceSubtle.color }
+
+    /// FMColor.surfaceElevated
+    public static var fmSurfaceElevated: Color { FMColor.surfaceElevated.color }
+
+    /// FMColor.overlayBar
+    public static var fmOverlayBar: Color { FMColor.overlayBar.color }
+
+    /// FMColor.ink
+    public static var fmInk: Color { FMColor.ink.color }
+
+    /// FMColor.inkSecondary
+    public static var fmInkSecondary: Color { FMColor.inkSecondary.color }
+
+    /// FMColor.inkMuted
+    public static var fmInkMuted: Color { FMColor.inkMuted.color }
+
+    /// FMColor.inkFaint
+    public static var fmInkFaint: Color { FMColor.inkFaint.color }
+
+    /// FMColor.purePrimary
+    public static var fmPurePrimary: Color { FMColor.purePrimary.color }
+
+    /// FMColor.onPurePrimary
+    public static var fmOnPurePrimary: Color { FMColor.onPurePrimary.color }
+
+    /// FMColor.borderControl
+    public static var fmBorderControl: Color { FMColor.borderControl.color }
+
+    /// FMColor.specularTop
+    public static var fmSpecularTop: Color { FMColor.specularTop.color }
+
+    /// FMColor.brandAccent
+    public static var fmBrandAccent: Color { FMColor.brandAccent.color }
+
+    /// FMColor.onBrandAccent
+    public static var fmOnBrandAccent: Color { FMColor.onBrandAccent.color }
+
+    /// FMColor.danger
+    public static var fmDanger: Color { FMColor.danger.color }
+
+    /// FMColor.onDanger
+    public static var fmOnDanger: Color { FMColor.onDanger.color }
+
+    /// FMColor.dangerInk
+    public static var fmDangerInk: Color { FMColor.dangerInk.color }
+
+    /// FMColor.dangerSoft
+    public static var fmDangerSoft: Color { FMColor.dangerSoft.color }
+
+    /// FMColor.dangerBorder
+    public static var fmDangerBorder: Color { FMColor.dangerBorder.color }
+
     /// FMColor.brand50
     public static var fmBrand50: Color { FMColor.brand50.color }
 
@@ -526,34 +718,39 @@ extension ShapeStyle where Self == Color {
     public static var fmGlassShadow: Color { FMColor.glassShadow.color }
 }
 
-/// 圆角阶梯（基准 `--radius` = 10pt）。
-/// 控件 10 / 卡片 14 / 弹窗 18 是常用三档，其余按倍数推导。
-public enum FMRadius {
-    /// `--radius-sm` = 10pt × 0.6 = 6.00pt
+/// Tone UI Apple G² 连续曲率圆角阶梯（sm=6 / md=10 / lg=16 / xl=22 / pill=9999）。
+nonisolated public enum FMRadius {
+    /// 紧凑角标兜底 = 4pt
+    public static let xs: CGFloat = 4
+
+    /// `--tone-radius-sm`（标签/小徽章） = 6pt
     public static let sm: CGFloat = 6
 
-    /// `--radius-md` = 10pt × 0.8 = 8.00pt
-    public static let md: CGFloat = 8
+    /// `--tone-radius-md`（控件/输入框/按钮） = 10pt
+    public static let md: CGFloat = 10
 
-    /// `--radius-lg` = 10pt × 1 = 10.00pt
-    public static let lg: CGFloat = 10
+    /// `--tone-radius-lg`（卡片/面板） = 16pt
+    public static let lg: CGFloat = 16
 
-    /// `--radius-xl` = 10pt × 1.4 = 14.00pt
-    public static let xl: CGFloat = 14
+    /// `--tone-radius-xl`（弹窗/抽屉） = 22pt
+    public static let xl: CGFloat = 22
 
-    /// `--radius-2xl` = 10pt × 1.8 = 18.00pt
-    public static let xx: CGFloat = 18
+    /// 兼容别名（= xl） = 22pt
+    public static let xxl: CGFloat = 22
 
-    /// `--radius-3xl` = 10pt × 2.2 = 22.00pt
-    public static let xxx: CGFloat = 22
+    /// 兼容别名 = 26pt
+    public static let xxxl: CGFloat = 26
 
-    /// `--radius-4xl` = 10pt × 2.6 = 26.00pt
-    public static let xxxx: CGFloat = 26
+    /// 兼容别名 = 30pt
+    public static let xxxxl: CGFloat = 30
+
+    /// `--tone-radius-pill`（全胶囊） = 9999pt
+    public static let pill: CGFloat = 9999
 }
 
 /// 两层阴影：贴边的 contact + 弥散的 ambient。亮色暖调，暗色归零。
-public enum FMShadow {
-    /// `--shadow-xs`，暗色下三层全部归零（层级改由表面明度表达）
+nonisolated public enum FMShadow {
+    /// `--shadow-xs`，暗色下全部归零（层级改由表面明度 + 1px 顶部高光表达）
     public static let xs = FMShadowToken(
         light: [
             FMShadowLayer(x: 0, y: 1, blur: 2, spread: 0, rgba: FMRGBA(red: 54, green: 44, blue: 36, alpha: 0.045))
@@ -563,7 +760,7 @@ public enum FMShadow {
         ]
     )
 
-    /// `--shadow-sm`，暗色下三层全部归零（层级改由表面明度表达）
+    /// `--shadow-sm`，暗色下全部归零（层级改由表面明度 + 1px 顶部高光表达）
     public static let sm = FMShadowToken(
         light: [
             FMShadowLayer(x: 0, y: 1, blur: 2, spread: 0, rgba: FMRGBA(red: 54, green: 44, blue: 36, alpha: 0.05)),
@@ -574,7 +771,7 @@ public enum FMShadow {
         ]
     )
 
-    /// `--shadow-md`，暗色下三层全部归零（层级改由表面明度表达）
+    /// `--shadow-md`，暗色下全部归零（层级改由表面明度 + 1px 顶部高光表达）
     public static let md = FMShadowToken(
         light: [
             FMShadowLayer(x: 0, y: 1, blur: 2, spread: 0, rgba: FMRGBA(red: 54, green: 44, blue: 36, alpha: 0.05)),
@@ -585,7 +782,7 @@ public enum FMShadow {
         ]
     )
 
-    /// `--shadow-lg`，暗色下三层全部归零（层级改由表面明度表达）
+    /// `--shadow-lg`，暗色下全部归零（层级改由表面明度 + 1px 顶部高光表达）
     public static let lg = FMShadowToken(
         light: [
             FMShadowLayer(x: 0, y: 1, blur: 3, spread: 0, rgba: FMRGBA(red: 54, green: 44, blue: 36, alpha: 0.06)),
@@ -597,8 +794,8 @@ public enum FMShadow {
     )
 }
 
-/// 动效：时长三档 + 曲线三条。
-public enum FMMotion {
+/// 动效：时长三档 + 曲线四条（含退出加速曲线 `exit`）。
+nonisolated public enum FMMotion {
     /// 交互反馈（hover、按压、开关）：`--duration-fast`
     public static let feedback = FMDuration(milliseconds: 120)
 
@@ -616,24 +813,29 @@ public enum FMMotion {
 
     /// 微小弹跳，只给 <140ms 的小元素：`--ease-spring`
     public static let spring = FMCurve(x1: 0.34, y1: 1.56, x2: 0.64, y2: 1)
+
+    /// 退出加速曲线（退出快于进入）：`--tone-ease-exit`
+    public static let exit = FMCurve(x1: 0.32, y1: 0, x2: 0.67, y2: 0)
 }
 
-/// 玻璃材质参数（docs/liquid-glass-design.md）。原生端对应 .ultraThinMaterial + 这层 tint。
-public enum FMGlass {
-    /// `--glass-blur`：backdrop 模糊半径
-    public static let blur: CGFloat = 18
-    /// `--glass-saturate`：backdrop 饱和度
+/// 玻璃材质参数（仅限临时浮层 / 吸顶条；普通卡片一律不透明）。
+nonisolated public enum FMGlass {
+    /// `--tone-glass-blur`：浮层 backdrop 模糊半径
+    public static let blur: CGFloat = 14
+    /// `--tone-glass-bar-blur`：吸顶/吸底条模糊半径
+    public static let barBlur: CGFloat = 18
+    /// `--tone-glass-saturate`：backdrop 饱和度系数
     public static let saturate: Double = 1.5
 }
 
 #if os(macOS)
 extension NSColor {
     /// FMRGBA.platform → SwiftUI Color。
-    fileprivate var swiftUIColor: Color { Color(nsColor: self) }
+    nonisolated fileprivate var swiftUIColor: Color { Color(nsColor: self) }
 }
 #else
 extension UIColor {
     /// FMRGBA.platform → SwiftUI Color。
-    fileprivate var swiftUIColor: Color { Color(self) }
+    nonisolated fileprivate var swiftUIColor: Color { Color(self) }
 }
 #endif

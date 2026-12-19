@@ -165,6 +165,25 @@ public struct PushResult: Codable, Sendable {
     public var message: String?
     /// 冲突时服务端返回的最新正文；客户端据它覆盖本地（§4.5 LWW）
     public var serverMemo: RemoteMemo?
+    /// 服务端新建实体返回的标准 ID（例如评论 `POST /comments` 返回的 `memos/<server-uuid>`），
+    /// 用于将本地占位 UUID 原子替换为服务端 ID，避免下次同步产生重复行。
+    public var serverEntityId: String?
+
+    public init(
+        idempotencyKey: String,
+        status: String,
+        version: Int? = nil,
+        message: String? = nil,
+        serverMemo: RemoteMemo? = nil,
+        serverEntityId: String? = nil
+    ) {
+        self.idempotencyKey = idempotencyKey
+        self.status = status
+        self.version = version
+        self.message = message
+        self.serverMemo = serverMemo
+        self.serverEntityId = serverEntityId
+    }
 }
 
 public struct PushResponse: Codable, Sendable {

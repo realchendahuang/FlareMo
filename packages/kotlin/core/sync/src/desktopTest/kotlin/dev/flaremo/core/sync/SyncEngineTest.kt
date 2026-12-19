@@ -8,6 +8,7 @@ import dev.flaremo.core.network.PushRequest
 import dev.flaremo.core.network.PushResponse
 import dev.flaremo.core.network.PushResult
 import dev.flaremo.core.network.RemoteMemo
+import dev.flaremo.core.network.RemoteRelation
 import dev.flaremo.core.network.SyncChange
 import dev.flaremo.core.network.SyncChangesPage
 import dev.flaremo.core.network.SyncTransport
@@ -184,6 +185,62 @@ class SyncEngineTest {
         val second = SyncEngine(database, transport).pushOnce()
         assertEquals(0, second.attempted)
         assertNotEquals(0, repository.pendingSyncCount())
+    }
+
+    @Test
+    fun `评论上送回填服务端 ID 后再拉取关系变更不产生重复评论`() = runTest {
+        val parent = repository.create("带评论的主记录")
+        val localComment = repository.addComment(parent.id, "离线评论内容")!!
+        val commentKey = database.outboxAll().first { it.op == "create_comment" }.idempotencyKey
+
+        transport.pushResponder = { request ->
+            PushResponse(
+                request.operations.map { op ->
+                    if (op.idempotencyKey == commentKey) {
+                        PushResult(
+                            idempotencyKey = op.idempotencyKey,
+                            status = "applied",
+                            version = 1,
+                            serverMemo = remoteMemo("memos/srv-comment-1", "离线评论内容"),
+                        )
+                    } else {
+                        PushResult(op.idempotencyKey, "applied", version = 1)
+                    }
+                },
+            )
+        }
+
+        val engine = SyncEngine(database, transport)
+        val pushed = engine.pushOnce()
+        assertEquals(2, pushed.applied)
+        assertEquals(listOf("memos/srv-comment-1"), repository.listComments(parent.id).map { it.id })
+
+        // 随后服务端下发该评论的 relation + memo 变更，列表仍应只有 1 条不重复
+        transport.pages.addLast(
+            SyncChangesPage(
+                changes = listOf(
+                    SyncChange(seq = 20, entity = "memo", entityId = "memos/srv-comment-1", op = "upsert"),
+                    SyncChange(seq = 21, entity = "relation", entityId = "${parent.id}->memos/srv-comment-1", op = "upsert"),
+                ),
+                nextSeq = 21,
+            ),
+        )
+        transport.hydration = HydrateResponse(
+            memos = listOf(remoteMemo("memos/srv-comment-1", "离线评论内容")),
+            relations = listOf(
+                RemoteRelation(
+                    memoId = "memos/srv-comment-1",
+                    relatedMemoId = parent.id,
+                    type = "COMMENT",
+                ),
+            ),
+        )
+        engine.pullOnce()
+
+        val finalComments = repository.listComments(parent.id)
+        assertEquals(1, finalComments.size)
+        assertEquals("memos/srv-comment-1", finalComments.single().id)
+        assertEquals(1, repository.list().size, "评论不应作为独立记录出现在时间线")
     }
 }
 

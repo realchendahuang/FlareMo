@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tone UI Radix Sand Dark (#111110) 暗色冷启动底色，暗色零亮闪。 -->
+    <style name="Theme.FlareMo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#111110</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

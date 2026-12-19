@@ -1,140 +1,324 @@
 package dev.flaremo.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.flaremo.core.db.isoToLocalDate
+import dev.flaremo.core.db.isoToLocalTime
+import dev.flaremo.core.db.localDateToday
 import dev.flaremo.core.model.Memo
-import dev.flaremo.ui.SampleMemos
-import dev.flaremo.ui.theme.FlareMoTheme
+import dev.flaremo.core.model.TagExtractor
+import dev.flaremo.ui.theme.ToneTheme
+import dev.flaremo.ui.theme.toneSurfaceCard
+import dev.flaremo.ui.theme.toneTouchTarget
 
 /**
- * 一张速记卡片。
- *
- * 尺寸照 Apple 端 `FMMemoCard` / Web 端 `memo-card.tsx`：
- * 圆角 14、水平内边距 16、垂直 14、发丝线描边、卡片面色。
- * 置顶用左侧一条 3dp 的渐变竖条，不用粗边框。
+ * 一张记录卡片（Tone UI TN-BRAND-111 v1.3）：
+ * - 干净不透明表面 + 1dp 发丝边 + 暗色 1px 顶部微高光
+ * - 单一克制置顶标识（仅在 [showPinnedBadge] 为真时展示一个小图钉，彻底消除三重冗余置顶提示与生硬截断竖条）
+ * - 自动剥离正文末尾纯 `#标签` 行，不再与底部胶囊重复渲染
+ * - 所有动作按钮满足 >= 48dp 热区并合并无障碍语义
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MemoCard(
     memo: Memo,
     modifier: Modifier = Modifier,
     onTogglePin: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    onTagClick: ((String) -> Unit)? = null,
+    onToggleArchive: (() -> Unit)? = null,
+    onCopy: (() -> Unit)? = null,
+    showFullDate: Boolean = false,
+    showPinnedBadge: Boolean = true,
+    deleteLabel: String = "删除记录",
+    onRestore: (() -> Unit)? = null,
 ) {
-    val colors = FlareMoTheme.colors
-    val radii = FlareMoTheme.radii
-    val typography = FlareMoTheme.typography
+    val colors = ToneTheme.colors
+    val radii = ToneTheme.radii
+    val typography = ToneTheme.typography
+    val shape = RoundedCornerShape(radii.lg)
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(radii.card))
-            .background(colors.card)
-            .border(1.dp, colors.border.copy(alpha = 0.6f), RoundedCornerShape(radii.card)),
+    val timeLabel = remember(memo.createdAt, showFullDate) {
+        val localDate = isoToLocalDate(memo.createdAt)
+        val localTime = isoToLocalTime(memo.createdAt)
+        val today = localDateToday()
+        when {
+            showFullDate -> "$localDate $localTime"
+            localDate == today -> localTime
+            else -> "${localDate.drop(5)} $localTime"
+        }
+    }
+
+    val renderedBody = remember(memo.content, memo.tags) {
+        if (memo.tags.isNotEmpty()) {
+            TagExtractor.stripTrailingTagOnlyLines(memo.content)
+        } else {
+            memo.content
+        }
+    }
+
+    val cardModifier = modifier
+        .fillMaxWidth()
+        .toneSurfaceCard(colors = colors, shape = shape)
+        .then(
+            if (onClick != null) {
+                Modifier.clickable(
+                    role = Role.Button,
+                    onClickLabel = "打开记录详情",
+                    onClick = onClick,
+                )
+            } else {
+                Modifier
+            },
+        )
+
+    Column(
+        modifier = cardModifier.padding(
+            start = 16.dp,
+            end = 8.dp,
+            top = 6.dp,
+            bottom = 14.dp,
+        ),
     ) {
-        if (memo.pinned) {
-            Spacer(
-                modifier = Modifier
-                    .padding(vertical = 14.dp)
-                    .width(3.dp)
-                    .height(28.dp)
-                    .background(
-                        Brush.verticalGradient(listOf(colors.brand400, colors.brandCoral)),
-                    ),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (memo.pinned && showPinnedBadge) {
+                ToneIcon(
+                    kind = ToneIconKind.PIN,
+                    tint = colors.accent,
+                    size = 13.dp,
+                )
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(
+                text = timeLabel,
+                style = typography.metaNumber,
+                color = colors.inkMuted,
+            )
+            if (memo.isArchived) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "已归档",
+                    style = typography.caption,
+                    color = colors.inkMuted,
+                )
+            }
+            if (memo.commentCount > 0) {
+                Spacer(Modifier.width(10.dp))
+                ToneIcon(
+                    kind = ToneIconKind.COMMENT,
+                    tint = colors.inkFaint,
+                    size = 13.dp,
+                )
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    text = "${memo.commentCount}",
+                    style = typography.metaNumber,
+                    color = colors.inkMuted,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            if (onTogglePin != null || onDelete != null || onToggleArchive != null || onCopy != null || onRestore != null) {
+                MemoCardMenu(
+                    memo = memo,
+                    onTogglePin = onTogglePin,
+                    onToggleArchive = onToggleArchive,
+                    onRestore = onRestore,
+                    onCopy = onCopy,
+                    onDelete = onDelete,
+                    deleteLabel = deleteLabel,
+                )
+            } else {
+                Spacer(Modifier.height(36.dp))
+            }
+        }
+
+        Box(modifier = Modifier.padding(end = 8.dp)) {
+            MarkdownContent(
+                markdown = renderedBody,
+                maxBlocks = 6,
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(
-                    text = SampleMemos.timeLabel(memo.createdAt),
-                    style = typography.caption,
-                    color = colors.mutedForeground,
-                )
-                Spacer(Modifier.width(8.dp))
+        if (memo.tags.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            FlowRow(
+                modifier = Modifier.padding(end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 for (tag in memo.tags) {
+                    val tagModifier = Modifier
+                        .clip(RoundedCornerShape(radii.sm))
+                        .background(colors.subtle)
+                        .then(
+                            if (onTagClick != null) {
+                                Modifier
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = "筛选标签 $tag",
+                                    ) { onTagClick(tag) }
+                                    .semantics(mergeDescendants = true) {
+                                        contentDescription = "筛选标签 $tag"
+                                    }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                     Text(
-                        text = tag,
+                        text = "#$tag",
                         style = typography.caption,
-                        color = colors.primary,
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .clip(RoundedCornerShape(radii.sm))
-                            .background(colors.primary.copy(alpha = 0.08f))
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                        color = colors.inkSecondary,
+                        modifier = tagModifier,
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                if (onTogglePin != null || onDelete != null) {
-                    MemoCardMenu(memo = memo, onTogglePin = onTogglePin, onDelete = onDelete)
-                }
             }
-
-            Text(
-                text = memo.content,
-                style = typography.body,
-                color = colors.foreground,
-            )
         }
     }
 }
 
-
-/**
- * 卡片右上角的"更多"菜单。
- *
- * 为什么用菜单而不是长按手势：Android 与桌面共用同一份 UI，
- * 长按在桌面上不成立、右键在触屏上不成立，显式按钮两边都对。
- */
 @Composable
 private fun MemoCardMenu(
     memo: Memo,
     onTogglePin: (() -> Unit)?,
+    onToggleArchive: (() -> Unit)?,
+    onRestore: (() -> Unit)?,
+    onCopy: (() -> Unit)?,
     onDelete: (() -> Unit)?,
+    deleteLabel: String,
 ) {
+    val colors = ToneTheme.colors
+    val typography = ToneTheme.typography
     var expanded by remember { mutableStateOf(false) }
+
     Box {
-        TextButton(onClick = { expanded = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
-            Text("⋯", style = FlareMoTheme.typography.caption, color = FlareMoTheme.colors.mutedForeground)
+        Box(
+            modifier = Modifier
+                .toneTouchTarget()
+                .clip(RoundedCornerShape(ToneTheme.radii.md))
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = "更多操作",
+                ) { expanded = true }
+                .semantics(mergeDescendants = true) { contentDescription = "更多操作" },
+            contentAlignment = Alignment.Center,
+        ) {
+            ToneIcon(
+                kind = ToneIconKind.MORE,
+                tint = colors.inkMuted,
+                size = 18.dp,
+            )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = colors.surface,
+        ) {
+            if (onRestore != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "恢复记录",
+                            style = typography.callout,
+                            color = colors.ink,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onRestore()
+                    },
+                )
+            }
             if (onTogglePin != null) {
                 DropdownMenuItem(
-                    text = { Text(if (memo.pinned) "取消置顶" else "置顶") },
-                    onClick = { expanded = false; onTogglePin() },
+                    text = {
+                        Text(
+                            text = if (memo.pinned) "取消置顶" else "置顶记录",
+                            style = typography.callout,
+                            color = colors.ink,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onTogglePin()
+                    },
+                )
+            }
+            if (onToggleArchive != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = if (memo.isArchived) "取消归档" else "归档记录",
+                            style = typography.callout,
+                            color = colors.ink,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onToggleArchive()
+                    },
+                )
+            }
+            if (onCopy != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "复制内容",
+                            style = typography.callout,
+                            color = colors.ink,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onCopy()
+                    },
                 )
             }
             if (onDelete != null) {
                 DropdownMenuItem(
-                    text = { Text("删除") },
-                    onClick = { expanded = false; onDelete() },
+                    text = {
+                        Text(
+                            text = deleteLabel,
+                            style = typography.callout,
+                            color = colors.dangerInk,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onDelete()
+                    },
                 )
             }
         }

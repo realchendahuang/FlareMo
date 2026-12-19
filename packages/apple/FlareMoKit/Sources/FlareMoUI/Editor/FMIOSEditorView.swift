@@ -4,18 +4,15 @@
     import SwiftUI
     import UIKit
 
-    /// iOS 侧的编辑器。
+    /// iOS 侧的原生 Markdown 源码编辑器（UITextView + TextKit 2）。
     ///
-    /// 和 macOS 的 `FMEditorView` 是**同一套规则的两份实现**：那边是 AppKit 的
-    /// `NSTextView`，这边是 UIKit 的 `UITextView`。之所以不硬抽一个「跨平台文本视图」，
-    /// 是因为两边的光标、选区、输入法、滚动行为差异很大，抽象层会立刻变成一堆
-    /// `#if`；而样式规则（字号/行高/颜色/span 映射）是稳定的，那部分照抄即可，
-    /// 两份实现都在同一个 `FMEditorStyler` 的语义下，改动时对照着改。
+    /// - 输入字号 >= 16pt（Tone UI P1-11 移动端防缩放与易读要求）；
+    /// - 监听深浅色外观变化自动重算样式，切深色模式无残影；
+    /// - CJK 输入法组字期（`markedTextRange != nil`）不动样式，绝不打断候选词。
     public struct FMIOSEditorView: UIViewRepresentable {
         @Binding private var text: String
         private let placeholder: String
         private let autoFocus: Bool
-        /// 键盘上方工具栏要通过它改选区文本（包装加粗、插列表前缀）。
         private let controller: FMIOSEditorController?
 
         public init(
@@ -30,15 +27,18 @@
             self.controller = controller
         }
 
-        public func makeUIView(context: Context) -> UITextView {
-            let view = UITextView()
+        public func makeUIView(context: Context) -> FMStylingTextView {
+            let view = FMStylingTextView()
             view.delegate = context.coordinator
             view.backgroundColor = .clear
-            view.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
+            view.tintColor = UIColor(FMTone.ink.color)
+            view.keyboardDismissMode = .interactive
+            view.alwaysBounceVertical = true
+            view.textContainerInset = UIEdgeInsets(top: 16, left: 20, bottom: 24, right: 20)
             view.textContainer.lineFragmentPadding = 0
             view.text = text
-            view.typingAttributes = FMIOSEditorStyler.baseAttributes
-            FMIOSEditorStyler.apply(to: view.textStorage, source: text)
+            view.typingAttributes = FMIOSEditorStyler.baseAttributes(for: view.traitCollection)
+            FMIOSEditorStyler.apply(to: view.textStorage, source: text, traits: view.traitCollection)
             controller?.textView = view
             if autoFocus {
                 DispatchQueue.main.async { view.becomeFirstResponder() }
@@ -46,85 +46,101 @@
             return view
         }
 
-        public func updateUIView(_ view: UITextView, context: Context) {
+        public func updateUIView(_ view: FMStylingTextView, context: Context) {
+            controller?.textView = view
             guard view.text != text else { return }
-            // 外部改写（比如发送后清空）才回填；用户正在打字时不碰，免得光标跳位。
             let selected = view.selectedRange
             view.text = text
             view.selectedRange = NSRange(
                 location: min(selected.location, (text as NSString).length),
                 length: 0
             )
-            FMIOSEditorStyler.apply(to: view.textStorage, source: text)
+            FMIOSEditorStyler.apply(to: view.textStorage, source: text, traits: view.traitCollection)
+            view.typingAttributes = FMIOSEditorStyler.baseAttributes(for: view.traitCollection)
         }
 
         public func makeCoordinator() -> Coordinator {
-            Coordinator(text: $text, placeholder: placeholder)
+            Coordinator(text: $text, controller: controller)
         }
 
         public final class Coordinator: NSObject, UITextViewDelegate {
             private let text: Binding<String>
-            private let placeholder: String
+            private weak var controller: FMIOSEditorController?
 
-            init(text: Binding<String>, placeholder: String) {
+            init(text: Binding<String>, controller: FMIOSEditorController?) {
                 self.text = text
-                self.placeholder = placeholder
+                self.controller = controller
             }
 
             public func textViewDidChange(_ textView: UITextView) {
                 text.wrappedValue = textView.text
                 // 输入法组字期间不动样式：重写 attributes 会打断中文候选。
-                guard !textView.markedTextRange.isSome else { return }
-                FMIOSEditorStyler.apply(to: textView.textStorage, source: textView.text)
-                textView.typingAttributes = FMIOSEditorStyler.baseAttributes
+                guard textView.markedTextRange == nil else { return }
+                FMIOSEditorStyler.apply(to: textView.textStorage, source: textView.text, traits: textView.traitCollection)
+                textView.typingAttributes = FMIOSEditorStyler.baseAttributes(for: textView.traitCollection)
+                controller?.updateTagSuggestion()
             }
 
-            public func textView(
-                _ textView: UITextView,
-                shouldChangeTextIn range: NSRange,
-                replacementText replacement: String
-            ) -> Bool {
-                true
+            public func textViewDidChangeSelection(_ textView: UITextView) {
+                controller?.updateTagSuggestion()
             }
         }
     }
 
-    private extension Optional {
-        var isSome: Bool { self != nil }
+    /// 外观切换时自动按当前 `UITraitCollection` 重新着色的 `UITextView`。
+    public final class FMStylingTextView: UITextView {
+        public override init(frame: CGRect, textContainer: NSTextContainer?) {
+            super.init(frame: frame, textContainer: textContainer)
+            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: FMStylingTextView, _) in
+                guard self.markedTextRange == nil else { return }
+                FMIOSEditorStyler.apply(to: self.textStorage, source: self.text, traits: self.traitCollection)
+                self.typingAttributes = FMIOSEditorStyler.baseAttributes(for: self.traitCollection)
+                self.tintColor = UIColor(FMTone.ink.color)
+            }
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
     }
 
-    /// iOS 侧的样式规则。
-    ///
-    /// 与 macOS 的 `FMEditorStyler` 同口径：正文 15/28、标题 20/18/16、
-    /// 加粗用 semibold、斜体走 descriptor 的 `.italic`（系统字体的 italic 变体只能这么拿）。
+    /// iOS 侧的样式规则（Tone UI 移动端输入 >= 16pt，字重严守 400/500/600）。
     public enum FMIOSEditorStyler {
-        public static let bodyFontSize: CGFloat = 15
+        public static let bodyFontSize: CGFloat = 16
         public static let bodyLineHeight: CGFloat = 28
 
         public static var baseAttributes: [NSAttributedString.Key: Any] {
+            baseAttributes(for: nil)
+        }
+
+        public static func baseAttributes(for traits: UITraitCollection?) -> [NSAttributedString.Key: Any] {
             let paragraph = NSMutableParagraphStyle()
-            paragraph.lineHeightMultiple = bodyLineHeight / (bodyFontSize * 1.2)
-            paragraph.paragraphSpacing = 2
+            paragraph.lineSpacing = 6
+            paragraph.paragraphSpacing = 4
             paragraph.lineBreakMode = .byWordWrapping
+            let inkColor = resolvedColor(FMTone.ink, traits: traits)
             return [
-                .font: UIFont.systemFont(ofSize: bodyFontSize),
-                .foregroundColor: UIColor(FMColor.foreground.color),
+                .font: UIFont.systemFont(ofSize: bodyFontSize, weight: .regular),
+                .foregroundColor: inkColor,
                 .kern: 0,
                 .paragraphStyle: paragraph,
                 .ligature: 0,
             ]
         }
 
-        public static func apply(to storage: NSTextStorage?, source: String) {
+        public static func apply(to storage: NSTextStorage?, source: String, traits: UITraitCollection? = nil) {
             guard let storage else { return }
             let full = NSRange(location: 0, length: (source as NSString).length)
             guard full.length > 0 else { return }
-            storage.setAttributes(baseAttributes, range: full)
+            storage.setAttributes(baseAttributes(for: traits), range: full)
+
+            let accentColor = resolvedColor(FMTone.accent, traits: traits)
+            let mutedColor = resolvedColor(FMTone.inkMuted, traits: traits)
 
             let nsSource = source as NSString
             let spans = FMInlineScanner.spans(in: source)
 
-            // 标题整行放大（扫描器的 heading span 只覆盖 `# ` 前缀）
             var headingLevelByLine: [Int: Int] = [:]
             for span in spans {
                 guard case let .heading(level) = span.kind else { continue }
@@ -156,8 +172,8 @@
                 case .code:
                     storage.addAttributes(
                         [
-                            .font: UIFont.monospacedSystemFont(ofSize: baseSize - 1, weight: .regular),
-                            .foregroundColor: UIColor(FMColor.brand500.color),
+                            .font: UIFont.monospacedSystemFont(ofSize: max(13, baseSize - 2), weight: .regular),
+                            .foregroundColor: accentColor,
                         ],
                         range: range
                     )
@@ -165,14 +181,14 @@
                     storage.addAttributes(
                         [
                             .strikethroughStyle: NSUnderlineStyle.single.rawValue,
-                            .foregroundColor: UIColor(FMColor.mutedForeground.color),
+                            .foregroundColor: mutedColor,
                         ],
                         range: range
                     )
                 case .link:
                     storage.addAttributes(
                         [
-                            .foregroundColor: UIColor(FMColor.brand500.color),
+                            .foregroundColor: accentColor,
                             .underlineStyle: NSUnderlineStyle.single.rawValue,
                         ],
                         range: range
@@ -186,14 +202,13 @@
                 case .listMarker, .quoteMarker, .codeFence, .todoCheckbox:
                     storage.addAttribute(
                         .foregroundColor,
-                        value: UIColor(FMColor.mutedForeground.color),
+                        value: mutedColor,
                         range: range
                     )
                 case .tag:
-                    // 编辑态标签上色（阅读态不上色）：写的时候能看见自己打了标签。
                     storage.addAttribute(
                         .foregroundColor,
-                        value: UIColor(FMColor.brand500.color),
+                        value: accentColor,
                         range: range
                     )
                 case .highlight:
@@ -202,21 +217,26 @@
             }
         }
 
+        private static func resolvedColor(_ token: FMColorToken, traits: UITraitCollection?) -> UIColor {
+            if let traits {
+                return (traits.userInterfaceStyle == .dark ? token.dark : token.light).platform
+            }
+            return UIColor(token.color)
+        }
+
         static func headingSize(level: Int) -> CGFloat {
             switch level {
-            case 1: 20
-            case 2: 18
-            case 3: 16
+            case 1: 22
+            case 2: 19
+            case 3: 17
             default: bodyFontSize
             }
         }
 
-        /// 斜体只能靠 descriptor 拿：`UIFont` 没有直接的 italic 构造函数，
-        /// 而 `.italic` 单独传会丢掉字重，所以粗斜体要把 `.traitBold` 一起传。
         static func font(size: CGFloat, bold: Bool = false, italic: Bool = false) -> UIFont {
             let base = bold
                 ? UIFont.systemFont(ofSize: size, weight: .semibold)
-                : UIFont.systemFont(ofSize: size)
+                : UIFont.systemFont(ofSize: size, weight: .regular)
             guard italic else { return base }
             var traits: UIFontDescriptor.SymbolicTraits = [.traitItalic]
             if bold { traits.insert(.traitBold) }

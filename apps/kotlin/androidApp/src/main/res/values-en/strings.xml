@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlareMo</string>
+    <string name="share_action_label">Save to FlareMo</string>
+</resources>

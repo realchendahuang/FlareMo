@@ -79,6 +79,14 @@ public struct FlareMoAPIClient: Sendable {
         return url
     }
 
+    /// 供移动端输入框调用：用户省略 `https://`（如直接输入 `flaremo.kosx.ai`）时自动补全。
+    public static func normalizeUserInputURL(_ raw: String) throws -> URL {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw FlareMoAPIError.invalidBaseURL(raw) }
+        let candidate = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
+        return try normalizeBaseURL(candidate)
+    }
+
     // MARK: - 匿名能力发现
 
     /// `GET /api/app/instance`（匿名、可缓存；§4.6）。
@@ -103,6 +111,74 @@ public struct FlareMoAPIClient: Sendable {
     public func health() async throws -> FlareMoHealth {
         let data = try await authorizedGet("api/app/health")
         return try APITransport.decode(FlareMoHealth.self, from: data)
+    }
+
+    /// `GET /api/app/review/today?date=YYYY-MM-DD&tzOffset=480`（带 Bearer）。
+    public func todayReview(date: String, tzOffset: Int) async throws -> TodayReviewResponse {
+        var components = URLComponents(
+            url: endpoint("api/app/review/today"),
+            resolvingAgainstBaseURL: false
+        )
+        components?.queryItems = [
+            URLQueryItem(name: "date", value: date),
+            URLQueryItem(name: "tzOffset", value: String(tzOffset)),
+        ]
+        guard let url = components?.url else {
+            throw FlareMoAPIError.invalidBaseURL(baseURL.absoluteString)
+        }
+        let data = try await authorizedRequest(url: url, method: "GET")
+        return try APITransport.decode(TodayReviewResponse.self, from: data)
+    }
+
+    /// `POST /api/app/review/marks`（带 Bearer）：标记已读 / 不再回顾 / 恢复回顾。
+    public func markReview(memoId: String, date: String, action: ReviewMarkAction) async throws {
+        struct MarkBody: Encodable {
+            let memoId: String
+            let date: String
+            let action: String
+        }
+        // 注意：服务端 reviewMarkSchema 字段是 camelCase `memoId`，不能用 convertToSnakeCase。
+        let body = try JSONEncoder().encode(
+            MarkBody(memoId: MemoStore.canonicalID(memoId), date: date, action: action.rawValue)
+        )
+        _ = try await authorizedRequest(
+            url: endpoint("api/app/review/marks"),
+            method: "POST",
+            body: body
+        )
+    }
+
+    /// 使用手动 PAT 直连（服务端 `pat_grant: 0`，但 PAT 可直接作为 `Authorization: Bearer` 调 `/api/app/*`）。
+    ///
+    /// 先用 PAT 调 `GET /api/app/health` 验证令牌与实例有效，再落盘 `.pat` 凭据。
+    @discardableResult
+    public func connectWithPAT(
+        _ rawToken: String,
+        alias: String? = nil,
+        clientName: String? = nil
+    ) async throws -> (credentials: StoredCredentials, health: FlareMoHealth) {
+        let token = rawToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { throw FlareMoAPIError.unauthorized }
+
+        var request = URLRequest(url: endpoint("api/app/health"))
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let data = try await APITransport.send(request, session: session)
+        let health = try APITransport.decode(FlareMoHealth.self, from: data)
+
+        let credentials = StoredCredentials(
+            alias: alias,
+            authMode: .pat,
+            baseURL: baseURL,
+            accessToken: token,
+            refreshToken: "",
+            accessExpiresAt: .distantFuture,
+            scope: "notes",
+            clientName: clientName
+        )
+        try await tokenManager.save(credentials)
+        return (credentials, health)
     }
 
     /// 当前 access token（必要时自动续期）。UI 显示连接状态时用。
@@ -165,9 +241,17 @@ public struct FlareMoAPIClient: Sendable {
 
     /// 带 Bearer 的 GET；401 时强制刷新一次再重试（本地时钟不准 / token 被提前撤销）。
     private func authorizedGet(_ path: String) async throws -> Data {
-        var request = URLRequest(url: endpoint(path))
-        request.httpMethod = "GET"
+        try await authorizedRequest(url: endpoint(path), method: "GET")
+    }
+
+    private func authorizedRequest(url: URL, method: String, body: Data? = nil) async throws -> Data {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+        }
         request.setValue(
             "Bearer \(try await tokenManager.currentAccessToken())",
             forHTTPHeaderField: "Authorization")

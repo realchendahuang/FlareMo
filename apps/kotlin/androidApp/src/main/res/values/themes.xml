@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 启动主题只做一件事：让窗口背景与 Compose 的纸面同色，避免白闪。 -->
+    <!-- Tone UI Radix Sand Light (#F7F7F5) 启动窗口底色，冷启动零白闪。 -->
     <style name="Theme.FlareMo" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FAF7F2</item>
-        <item name="android:statusBarColor">#FAF7F2</item>
+        <item name="android:windowBackground">#F7F7F5</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

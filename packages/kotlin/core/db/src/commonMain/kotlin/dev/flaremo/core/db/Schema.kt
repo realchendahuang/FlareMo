@@ -3,13 +3,10 @@ package dev.flaremo.core.db
 /**
  * 本地库 DDL。
  *
- * 与 Apple 端 `FlareMoCore/Database/DatabaseSchema.swift`、以及服务端 D1 的 memos 表
- * 保持同一批列名与语义（软删 `deleted_at`、`version` 乐观锁、ISO 毫秒文本时间）。
- *
- * 本地库是副本：**不写迁移链**。schema 变了就 bump [SCHEMA_VERSION]，
- * 打开时发现版本不一致 → 整库重建（§7.7）。
+ * 与 Apple 端 `FlareMoCore/Database/DatabaseSchema.swift`、以及服务端 D1 保持同一批表与语义：
+ * `memos` / `memo_relations` / `memos_fts` / `outbox` / `sync_state` / `review_marks` / `app_settings`。
  */
-internal const val SCHEMA_VERSION = 2
+internal const val SCHEMA_VERSION = 4
 
 internal object Schema {
     const val CREATE_MEMOS = """
@@ -33,7 +30,34 @@ internal object Schema {
         ON memos (status, pinned DESC, created_at DESC, id DESC)
     """
 
-    /** 待上送队列。列与 Apple 端一致，同步层两端共用同一套语义。 */
+    /** 记录关联表（含评论关系 `type = 'comment'`），与服务端 D1 `memo_relations` 同构。 */
+    const val CREATE_MEMO_RELATIONS = """
+        CREATE TABLE IF NOT EXISTS memo_relations (
+            memo_id         TEXT NOT NULL,
+            related_memo_id TEXT NOT NULL,
+            type            TEXT NOT NULL DEFAULT 'comment',
+            created_at      TEXT NOT NULL,
+            updated_at      TEXT NOT NULL,
+            PRIMARY KEY (memo_id, related_memo_id, type)
+        )
+    """
+
+    const val CREATE_MEMO_RELATIONS_PARENT_INDEX = """
+        CREATE INDEX IF NOT EXISTS memo_relations_parent_idx
+        ON memo_relations (related_memo_id, type)
+    """
+
+    /** 派生全文索引（FTS5 + trigram）：>=3 字符走 trigram，<3 字符走 LIKE 降级（§7.4）。 */
+    const val CREATE_MEMOS_FTS = """
+        CREATE VIRTUAL TABLE IF NOT EXISTS memos_fts USING fts5(
+            memo_id UNINDEXED,
+            content,
+            tags,
+            tokenize='trigram'
+        )
+    """
+
+    /** 待上送队列。列与 Apple 端一致，排序按 `(created_at, rowid)` 严守入队顺序。 */
     const val CREATE_OUTBOX = """
         CREATE TABLE IF NOT EXISTS outbox (
             id              TEXT PRIMARY KEY NOT NULL,
@@ -64,10 +88,18 @@ internal object Schema {
         INSERT OR IGNORE INTO sync_state (id, seq, generation) VALUES (1, 0, 0)
     """
 
-    /**
-     * 通用键值设置：实例地址、上次同步时间、配对登记的名字等。
-     * 令牌不放这里（平台各自的安全存储），这张表只存非秘密的同步元数据。
-     */
+    /** 今日回顾本地标记：离线可持久化已回顾/不再提示状态，联网时同步到 `/api/app/review/marks`。 */
+    const val CREATE_REVIEW_MARKS = """
+        CREATE TABLE IF NOT EXISTS review_marks (
+            memo_id     TEXT NOT NULL,
+            review_date TEXT NOT NULL,
+            action      TEXT NOT NULL,
+            updated_at  TEXT NOT NULL,
+            PRIMARY KEY (memo_id, review_date, action)
+        )
+    """
+
+    /** 通用键值设置（实例级非秘密同步元数据）。 */
     const val CREATE_APP_SETTINGS = """
         CREATE TABLE IF NOT EXISTS app_settings (
             key   TEXT PRIMARY KEY NOT NULL,

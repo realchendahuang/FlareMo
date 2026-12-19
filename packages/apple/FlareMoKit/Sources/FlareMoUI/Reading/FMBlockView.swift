@@ -50,31 +50,42 @@ public struct FMBlockView: View {
     public let textColor: Color?
     /// 点标签的回调（参数是不含 `#` 的标签名）。为 `nil` 时标签不可点、纯文字。
     public let onTagClick: ((String) -> Void)?
+    /// 点击待办勾选框的回调（参数为正文里 0-based 的第几个待办项）。为 `nil` 时仅只读渲染。
+    public let onToggleTodo: ((Int) -> Void)?
 
     /// 直接渲染 Markdown 源码。
     public init(
         markdown: String,
         textColor: Color? = nil,
-        onTagClick: ((String) -> Void)? = nil
+        onTagClick: ((String) -> Void)? = nil,
+        onToggleTodo: ((Int) -> Void)? = nil
     ) {
-        self.init(contents: FMBlockParser.contents(in: markdown), textColor: textColor, onTagClick: onTagClick)
+        self.init(
+            contents: FMBlockParser.contents(in: markdown),
+            textColor: textColor,
+            onTagClick: onTagClick,
+            onToggleTodo: onToggleTodo
+        )
     }
 
     /// 渲染已经解析好的块。
     public init(
         contents: [FMBlockContent],
         textColor: Color? = nil,
-        onTagClick: ((String) -> Void)? = nil
+        onTagClick: ((String) -> Void)? = nil,
+        onToggleTodo: ((Int) -> Void)? = nil
     ) {
         self.contents = contents
         self.textColor = textColor
         self.onTagClick = onTagClick
+        self.onToggleTodo = onToggleTodo
     }
 
     public var body: some View {
+        let todoOrdinals = Self.todoIndexMap(for: contents)
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(contents.enumerated()), id: \.offset) { index, content in
-                blockView(content)
+                blockView(content, todoIndex: todoOrdinals[index])
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(
                         .top,
@@ -104,7 +115,7 @@ public struct FMBlockView: View {
     // MARK: - 分派
 
     @ViewBuilder
-    private func blockView(_ content: FMBlockContent) -> some View {
+    private func blockView(_ content: FMBlockContent, todoIndex: Int?) -> some View {
         switch content.block {
         case .paragraph:
             paragraph(content)
@@ -127,10 +138,22 @@ public struct FMBlockView: View {
         case .divider:
             divider
         case let .todo(checked, _):
-            todo(content, checked: checked)
+            todo(content, checked: checked, todoIndex: todoIndex)
         case .blankLine:
             blankLine
         }
+    }
+
+    private static func todoIndexMap(for contents: [FMBlockContent]) -> [Int: Int] {
+        var map: [Int: Int] = [:]
+        var ordinal = 0
+        for (idx, item) in contents.enumerated() {
+            if case .todo = item.block {
+                map[idx] = ordinal
+                ordinal += 1
+            }
+        }
+        return map
     }
 
     // MARK: - 块
@@ -245,9 +268,10 @@ public struct FMBlockView: View {
             .accessibilityHidden(true)
     }
 
-    /// 待办：只画勾选状态，不加手势（点击改内容是后续任务）。
-    private func todo(_ content: FMBlockContent, checked: Bool) -> some View {
-        HStack(alignment: .top, spacing: FMReadingMetrics.listMarkerSpacing) {
+    /// 待办：传入 `onToggleTodo` 时支持点击勾选并落库（触控热区 >= 44pt），未传入时保持只读。
+    @ViewBuilder
+    private func todo(_ content: FMBlockContent, checked: Bool, todoIndex: Int?) -> some View {
+        let row = HStack(alignment: .top, spacing: FMReadingMetrics.listMarkerSpacing) {
             todoBox(checked: checked)
                 .padding(.top, FMReadingMetrics.todoBoxTopInset)
             inlineText(
@@ -256,10 +280,27 @@ public struct FMBlockView: View {
                 style: FMReadingMetrics.body,
                 color: checked ? palette.secondary : palette.body
             )
+            .strikethrough(checked, color: palette.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(checked ? "已完成" : "未完成")
+
+        if let onToggleTodo, let todoIndex {
+            Button {
+                onToggleTodo(todoIndex)
+            } label: {
+                row
+                    .frame(minHeight: FMTone.Metrics.minTouchTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(content.text)
+            .accessibilityValue(checked ? "已完成" : "未完成")
+            .accessibilityHint("轻点切换待办状态")
+        } else {
+            row
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(checked ? "已完成" : "未完成")
+        }
     }
 
     private func todoBox(checked: Bool) -> some View {

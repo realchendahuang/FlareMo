@@ -22,6 +22,32 @@ public struct RemoteApplyStore: Sendable {
         }
     }
 
+    /// 批量落库同步拉回的关系行（评论等）。
+    public func apply(relations: [RemoteRelation]) throws {
+        guard !relations.isEmpty else { return }
+        try database.write { db in
+            for relation in relations {
+                try db.execute(
+                    sql: """
+                        INSERT INTO memo_relations (
+                            memo_id, related_memo_id, type, created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(memo_id, related_memo_id, type) DO UPDATE SET
+                            created_at = excluded.created_at,
+                            updated_at = excluded.updated_at
+                        """,
+                    arguments: [
+                        relation.memoId,
+                        relation.relatedMemoId,
+                        relation.type,
+                        relation.createdAt,
+                        relation.updatedAt,
+                    ]
+                )
+            }
+        }
+    }
+
     private static func upsert(memo: RemoteMemo, in db: Database) throws {
         // 用显式 SQL 而不是 record.save：同步来的行可能缺本地默认值，
         // ON CONFLICT 只更新服务端关心的列，本地派生列（embedding_*）保持不动。

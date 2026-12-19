@@ -98,8 +98,9 @@ struct FMEditorStylerTests {
         // 前面有 emoji（UTF-16 里占两个 code unit）和中文，后面的 `code` 仍要等宽
         let source = "😀 中文 `code`"
         let storage = styled(source)
-        let codeIndex = try #require((source as NSString).range(of: "code").location)
-        #expect(isMonospaced(font(at: codeIndex, in: storage)))
+        let codeRange = (source as NSString).range(of: "code")
+        #expect(codeRange.location != NSNotFound)
+        #expect(isMonospaced(font(at: codeRange.location, in: storage)))
     }
 
     @Test("标题：一级标题比正文大，二级标题比一级小")
@@ -107,8 +108,9 @@ struct FMEditorStylerTests {
         let source = "# 一级\n## 二级"
         let storage = styled(source)
         let h1 = try #require(font(at: 2, in: storage))
-        let h2Index = try #require((source as NSString).range(of: "二级").location)
-        let h2 = try #require(font(at: h2Index, in: storage))
+        let h2Range = (source as NSString).range(of: "二级")
+        #expect(h2Range.location != NSNotFound)
+        let h2 = try #require(font(at: h2Range.location, in: storage))
         #expect(h1.pointSize > h2.pointSize)
         // 与 Web `.memo-markdown` 同口径
         #expect(h1.pointSize == 20)

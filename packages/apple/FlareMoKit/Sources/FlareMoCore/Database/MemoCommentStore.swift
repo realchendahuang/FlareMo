@@ -32,7 +32,7 @@ public struct MemoCommentStore: Sendable {
             throw MemoStoreError.contentTooLong(trimmed.count)
         }
 
-        let commentID = UUIDv7.generateString()
+        let commentID = MemoStore.canonicalID(UUIDv7.generateString())
         let nowString = now.string
 
         try database.write { db in
@@ -67,42 +67,23 @@ public struct MemoCommentStore: Sendable {
             )
             try relation.insert(db)
 
-            // 两条 outbox：先建评论、再建关系；关系依赖评论先落地。
-            let commentOutboxID = UUIDv7.generateString()
-            try OutboxItem(
-                id: commentOutboxID,
-                op: .create,
-                entity: .memo,
-                entityId: commentID,
-                payload: [
-                    "id": .string(commentID),
-                    "content": .string(trimmed),
-                    "visibility": .string("private"),
-                    "source": .string(MemoStore.defaultSource),
-                    "client_id": .string(commentID),
-                    "created_at": .string(nowString),
-                    "updated_at": .string(nowString),
-                ],
-                idempotencyKey: commentID,
-                dependsOn: nil,
-                attempts: 0,
-                nextAttemptAt: nil,
-                createdAt: now
-            ).insert(db)
-
+            // 单条评论 outbox：推送层直接调服务端 `POST /api/app/memos/:parentId/comments`（含 client_id 幂等）。
             try OutboxItem(
                 id: UUIDv7.generateString(),
                 op: .create,
                 entity: .relation,
                 entityId: commentID,
                 payload: [
+                    "parent_memo_id": .string(memoID),
                     "memo_id": .string(commentID),
                     "related_memo_id": .string(memoID),
                     "type": .string("comment"),
+                    "content": .string(trimmed),
+                    "client_id": .string(commentID),
                     "created_at": .string(nowString),
                 ],
-                idempotencyKey: "\(commentID):relation",
-                dependsOn: commentOutboxID,
+                idempotencyKey: commentID,
+                dependsOn: nil,
                 attempts: 0,
                 nextAttemptAt: nil,
                 createdAt: now
@@ -113,5 +94,48 @@ public struct MemoCommentStore: Sendable {
             throw MemoStoreError.memoNotFound(commentID)
         }
         return created
+    }
+
+    /// 将离线创建的本地占位评论 ID 原子替换为服务端返回的真实 ID，避免拉取同步后评论翻倍重复。
+    public func reconcileCommentID(localID: String, serverID rawServerID: String) throws {
+        let serverID = MemoStore.canonicalID(rawServerID)
+        guard !serverID.isEmpty, localID != serverID else { return }
+
+        try database.write { db in
+            guard let localMemo = try Memo.fetchOne(db, key: localID) else { return }
+            let localRelations = try MemoRelation
+                .filter(Column("memo_id") == localID)
+                .fetchAll(db)
+
+            // 先删除旧占位关系与旧占位 memo，避免 `UNIQUE(user_id, client_id)` 约束冲突。
+            try db.execute(sql: "DELETE FROM memo_relations WHERE memo_id = ?", arguments: [localID])
+            try db.execute(sql: "DELETE FROM memos WHERE id = ?", arguments: [localID])
+
+            if try Memo.fetchOne(db, key: serverID) == nil {
+                var migrated = localMemo
+                migrated.id = serverID
+                try migrated.insert(db)
+            }
+
+            for relation in localRelations {
+                try db.execute(
+                    sql: """
+                        INSERT INTO memo_relations (
+                            memo_id, related_memo_id, type, created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(memo_id, related_memo_id, type) DO UPDATE SET
+                            created_at = excluded.created_at,
+                            updated_at = excluded.updated_at
+                        """,
+                    arguments: [
+                        serverID,
+                        relation.relatedMemoId,
+                        relation.type.rawValue,
+                        relation.createdAt.string,
+                        relation.updatedAt.string,
+                    ]
+                )
+            }
+        }
     }
 }

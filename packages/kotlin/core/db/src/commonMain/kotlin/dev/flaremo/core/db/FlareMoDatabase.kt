@@ -4,6 +4,13 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dev.flaremo.core.model.Memo
+import dev.flaremo.core.model.MemoComment
+import dev.flaremo.core.model.MemoStatus
+import dev.flaremo.core.model.ReviewEntry
+import dev.flaremo.core.model.SearchQueryParser
+import dev.flaremo.core.model.SearchScope
+import dev.flaremo.core.model.TagSummary
+import kotlin.math.abs
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -13,25 +20,20 @@ import kotlinx.serialization.json.putJsonObject
 /**
  * 本地 SQLite（androidx.sqlite + BundledSQLiteDriver）。
  *
- * 连接参数照 §7.7 的五条 PRAGMA：
- * - `journal_mode=WAL`：读写并发（一个写连接 + 多个读）
- * - `synchronous=FULL`：速记是「打完字就合盖」的场景，宁可多一次 fsync 也不能丢
- * - `foreign_keys=ON`、`busy_timeout=5000`、`temp_store=MEMORY`
- *
- * SQLite 由 BundledSQLiteDriver 自带，版本钉在依赖里，不依赖系统/ROM 的版本。
- *
- * 本文件同时承担两类写路径（刻意分开，§7.7）：
- * - **本地写**：实体 + outbox 同一事务提交，等同步层上送；
- * - **远端落库**（[applyRemoteMemos] / [markRemoteDeleted]）：服务端已是事实，
- *   绝不产生 outbox 行，否则会无限回环。
+ * 所有公开方法均通过 [dbLock] 互斥，避免主线程 Compose 读取与后台同步线程写入发生 SQLiteConnection 竞态。
+ * Outbox 严格按 `(created_at, rowid)` 排序，杜绝同毫秒 `create` / `update` 倒挂。
  */
 class FlareMoDatabase(private val path: String) {
+    private val dbLock = DbLock()
     private val connection: SQLiteConnection = BundledSQLiteDriver().open(path)
+    private var ftsAvailable: Boolean = false
 
     init {
-        configure()
-        migrateIfNeeded()
-        createSchema()
+        dbLock.withLock {
+            configure()
+            migrateIfNeeded()
+            createSchema()
+        }
     }
 
     // MARK: 连接参数
@@ -44,13 +46,20 @@ class FlareMoDatabase(private val path: String) {
         exec("PRAGMA temp_store=MEMORY")
     }
 
-    /** 本地库是副本，不做迁移：版本不一致就整库重建（§7.7）。 */
+    /**
+     * 本地库是副本（§7.7）：
+     * - v2/v3 → v4 保留 `memos`/`outbox`/`sync_state`/`review_marks`/`app_settings`，仅增建新表；
+     * - 其他更老版本则整库重建。
+     */
     private fun migrateIfNeeded() {
         val current = queryLong("PRAGMA user_version")
-        if (current != 0L && current != SCHEMA_VERSION.toLong()) {
+        if (current != 0L && current < 2L) {
             exec("DROP TABLE IF EXISTS memos")
+            exec("DROP TABLE IF EXISTS memo_relations")
+            exec("DROP TABLE IF EXISTS memos_fts")
             exec("DROP TABLE IF EXISTS outbox")
             exec("DROP TABLE IF EXISTS sync_state")
+            exec("DROP TABLE IF EXISTS review_marks")
             exec("DROP TABLE IF EXISTS app_settings")
         }
         exec("PRAGMA user_version=$SCHEMA_VERSION")
@@ -59,65 +68,709 @@ class FlareMoDatabase(private val path: String) {
     private fun createSchema() {
         exec(Schema.CREATE_MEMOS)
         exec(Schema.CREATE_MEMOS_TIMELINE_INDEX)
+        exec(Schema.CREATE_MEMO_RELATIONS)
+        exec(Schema.CREATE_MEMO_RELATIONS_PARENT_INDEX)
         exec(Schema.CREATE_OUTBOX)
         exec(Schema.CREATE_SYNC_STATE)
         exec(Schema.SEED_SYNC_STATE)
+        exec(Schema.CREATE_REVIEW_MARKS)
         exec(Schema.CREATE_APP_SETTINGS)
+
+        ftsAvailable = runCatching {
+            exec(Schema.CREATE_MEMOS_FTS)
+            val memoCount = queryLong("SELECT COUNT(*) FROM memos")
+            val ftsCount = queryLong("SELECT COUNT(*) FROM memos_fts")
+            if (memoCount != ftsCount) {
+                rebuildFtsIndexLocked()
+            }
+            true
+        }.getOrDefault(false)
     }
 
-    // MARK: 时钟（同步层/界面需要，跨模块复用同一套实现）
+    // MARK: 时钟
 
     fun currentIsoTimestamp(): String = nowIso()
 
     fun currentEpochMillis(): Long = currentTimeMillis()
 
-    // MARK: 读
+    // MARK: 读（排除评论行，评论只挂在父记录详情里）
 
-    fun listMemos(limit: Int = 200): List<Memo> {
-        val sql = """
-            SELECT id, content, pinned, tags, created_at, updated_at
-            FROM memos
-            WHERE status = 'normal' AND deleted_at IS NULL
-            ORDER BY pinned DESC, created_at DESC, id DESC
-            LIMIT ?
-        """
-        val statement = connection.prepare(sql)
+    fun listMemos(limit: Int = 200): List<Memo> = dbLock.withLock {
+        queryMemosLocked(
+            sql = """
+                SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at,
+                       (SELECT COUNT(*) FROM memo_relations r
+                        JOIN memos c ON c.id = r.memo_id
+                        WHERE r.related_memo_id = m.id AND r.type = 'comment'
+                          AND c.deleted_at IS NULL AND c.status != 'trashed') AS comment_count
+                FROM memos m
+                WHERE m.status = 'normal'
+                  AND m.deleted_at IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM memo_relations r
+                      WHERE r.memo_id = m.id AND r.type = 'comment'
+                  )
+                ORDER BY m.pinned DESC, m.created_at DESC, m.id DESC
+                LIMIT ?
+            """,
+            bind = { it.bindInt(1, limit) },
+        )
+    }
+
+    fun listArchivedMemos(limit: Int = 200): List<Memo> = dbLock.withLock {
+        queryMemosLocked(
+            sql = """
+                SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at,
+                       (SELECT COUNT(*) FROM memo_relations r
+                        JOIN memos c ON c.id = r.memo_id
+                        WHERE r.related_memo_id = m.id AND r.type = 'comment'
+                          AND c.deleted_at IS NULL AND c.status != 'trashed') AS comment_count
+                FROM memos m
+                WHERE m.status = 'archived'
+                  AND m.deleted_at IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM memo_relations r
+                      WHERE r.memo_id = m.id AND r.type = 'comment'
+                  )
+                ORDER BY m.updated_at DESC, m.id DESC
+                LIMIT ?
+            """,
+            bind = { it.bindInt(1, limit) },
+        )
+    }
+
+    fun listTrashedMemos(limit: Int = 200): List<Memo> = dbLock.withLock {
+        queryMemosLocked(
+            sql = """
+                SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at, 0
+                FROM memos m
+                WHERE (m.status = 'trashed' OR m.deleted_at IS NOT NULL)
+                  AND NOT EXISTS (
+                      SELECT 1 FROM memo_relations r
+                      WHERE r.memo_id = m.id AND r.type = 'comment'
+                  )
+                ORDER BY COALESCE(m.deleted_at, m.updated_at) DESC, m.id DESC
+                LIMIT ?
+            """,
+            bind = { it.bindInt(1, limit) },
+        )
+    }
+
+    fun getMemo(id: String): Memo? = dbLock.withLock {
+        for (candidate in idCandidates(id)) {
+            val found = queryMemosLocked(
+                sql = """
+                    SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at,
+                           (SELECT COUNT(*) FROM memo_relations r
+                            JOIN memos c ON c.id = r.memo_id
+                            WHERE r.related_memo_id = m.id AND r.type = 'comment'
+                              AND c.deleted_at IS NULL AND c.status != 'trashed') AS comment_count
+                    FROM memos m
+                    WHERE m.id = ?
+                    LIMIT 1
+                """,
+                bind = { it.bindText(1, candidate) },
+            ).firstOrNull()
+            if (found != null) return@withLock found
+        }
+        null
+    }
+
+    fun countMemos(): Int = dbLock.withLock {
+        queryLong(
+            """
+            SELECT COUNT(*) FROM memos m
+            WHERE m.status = 'normal' AND m.deleted_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM memo_relations r
+                  WHERE r.memo_id = m.id AND r.type = 'comment'
+              )
+            """,
+        ).toInt()
+    }
+
+    fun countArchivedMemos(): Int = dbLock.withLock {
+        queryLong(
+            """
+            SELECT COUNT(*) FROM memos m
+            WHERE m.status = 'archived' AND m.deleted_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM memo_relations r
+                  WHERE r.memo_id = m.id AND r.type = 'comment'
+              )
+            """,
+        ).toInt()
+    }
+
+    fun countTrashedMemos(): Int = dbLock.withLock {
+        queryLong(
+            """
+            SELECT COUNT(*) FROM memos m
+            WHERE (m.status = 'trashed' OR m.deleted_at IS NOT NULL)
+              AND NOT EXISTS (
+                  SELECT 1 FROM memo_relations r
+                  WHERE r.memo_id = m.id AND r.type = 'comment'
+              )
+            """,
+        ).toInt()
+    }
+
+    fun pendingOutboxCount(): Int = dbLock.withLock {
+        queryLong("SELECT COUNT(*) FROM outbox").toInt()
+    }
+
+    fun listTags(): List<TagSummary> = dbLock.withLock {
+        val statement = connection.prepare(
+            """
+            SELECT m.tags FROM memos m
+            WHERE m.status = 'normal' AND m.deleted_at IS NULL AND m.tags != ''
+              AND NOT EXISTS (
+                  SELECT 1 FROM memo_relations r
+                  WHERE r.memo_id = m.id AND r.type = 'comment'
+              )
+            """,
+        )
+        val counts = LinkedHashMap<String, Int>()
         try {
-            statement.bindInt(1, limit)
-            val result = mutableListOf<Memo>()
             while (statement.step()) {
-                val tagsRaw = statement.getText(3)
-                result += Memo(
-                    id = statement.getText(0),
-                    content = statement.getText(1),
-                    createdAt = statement.getText(4),
-                    updatedAt = statement.getText(5),
-                    pinned = statement.getInt(2) != 0,
-                    tags = if (tagsRaw.isEmpty()) emptyList() else tagsRaw.split('\n'),
-                )
+                val raw = statement.getText(0)
+                if (raw.isEmpty()) continue
+                for (tag in raw.split('\n')) {
+                    val trimmed = tag.trim()
+                    if (trimmed.isNotEmpty()) {
+                        counts[trimmed] = (counts[trimmed] ?: 0) + 1
+                    }
+                }
             }
-            return result
         } finally {
             statement.close()
         }
+        counts.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .map { TagSummary(name = it.key, count = it.value) }
     }
 
-    fun countMemos(): Int = queryLong(
-        "SELECT COUNT(*) FROM memos WHERE status = 'normal' AND deleted_at IS NULL",
-    ).toInt()
+    /**
+     * 本地搜索（对齐 §7.4）：
+     * - 支持 `is:pinned`、`in:timeline|archive|trash`、`#tag` / `tag:foo`
+     * - >=3 字符词条走 FTS5 `trigram`（若可用），<3 字符（中文 1-2 字 / 英文 2 字母）降级 `LIKE`
+     */
+    fun searchMemos(
+        query: String,
+        tag: String? = null,
+        limit: Int = 200,
+    ): List<Memo> = dbLock.withLock {
+        val parsed = SearchQueryParser.parse(query)
+        val requiredTags = buildList {
+            if (!tag.isNullOrBlank()) add(tag.trim().trimStart('#'))
+            addAll(parsed.tags)
+        }.distinct()
 
-    fun pendingOutboxCount(): Int = queryLong("SELECT COUNT(*) FROM outbox").toInt()
+        val whereClauses = mutableListOf(
+            "NOT EXISTS (SELECT 1 FROM memo_relations r WHERE r.memo_id = m.id AND r.type = 'comment')",
+        )
+        val bindings = mutableListOf<(SQLiteStatement, Int) -> Unit>()
 
-    // MARK: 写（本地动作 = 实体 + outbox 一个事务）
+        when (parsed.scope) {
+            SearchScope.ACTIVE_AND_ARCHIVED -> {
+                whereClauses += "m.status IN ('normal', 'archived') AND m.deleted_at IS NULL"
+            }
+            SearchScope.TIMELINE -> {
+                whereClauses += "m.status = 'normal' AND m.deleted_at IS NULL"
+            }
+            SearchScope.ARCHIVE -> {
+                whereClauses += "m.status = 'archived' AND m.deleted_at IS NULL"
+            }
+            SearchScope.TRASH -> {
+                whereClauses += "(m.status = 'trashed' OR m.deleted_at IS NOT NULL)"
+            }
+        }
 
-    /** 新建一条速记：实体 + outbox 在同一个事务里提交（§7.7 写入路径）。 */
+        if (parsed.pinnedOnly) whereClauses += "m.pinned = 1"
+        if (parsed.hasAttachmentOnly) whereClauses += "m.payload LIKE '%attachment%'"
+
+        for (requiredTag in requiredTags) {
+            val escaped = escapeLike(requiredTag.lowercase())
+            whereClauses += "(LOWER('\n' || m.tags || '\n') LIKE ? ESCAPE '\\' OR LOWER('\n' || m.tags || '\n') LIKE ? ESCAPE '\\')"
+            bindings += { stmt, idx -> stmt.bindText(idx, "%\n$escaped\n%") }
+            bindings += { stmt, idx -> stmt.bindText(idx, "%\n$escaped/%") }
+        }
+
+        for (term in parsed.terms) {
+            val useFts = ftsAvailable && term.length >= 3 && !term.all { !it.isLetterOrDigit() }
+            if (useFts) {
+                val ftsLiteral = "\"${term.replace("\"", "\"\"")}\""
+                whereClauses += "m.id IN (SELECT memo_id FROM memos_fts WHERE memos_fts MATCH ?)"
+                bindings += { stmt, idx -> stmt.bindText(idx, ftsLiteral) }
+            } else {
+                val likePattern = "%${escapeLike(term.lowercase())}%"
+                whereClauses += "(LOWER(m.content) LIKE ? ESCAPE '\\' OR LOWER(m.tags) LIKE ? ESCAPE '\\')"
+                bindings += { stmt, idx -> stmt.bindText(idx, likePattern) }
+                bindings += { stmt, idx -> stmt.bindText(idx, likePattern) }
+            }
+        }
+
+        val sql = """
+            SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at,
+                   (SELECT COUNT(*) FROM memo_relations r
+                    JOIN memos c ON c.id = r.memo_id
+                    WHERE r.related_memo_id = m.id AND r.type = 'comment'
+                      AND c.deleted_at IS NULL AND c.status != 'trashed') AS comment_count
+            FROM memos m
+            WHERE ${whereClauses.joinToString(" AND ")}
+            ORDER BY m.pinned DESC, m.created_at DESC, m.id DESC
+            LIMIT ?
+        """
+        runCatching {
+            queryMemosLocked(sql) { stmt ->
+                bindings.forEachIndexed { idx, binder -> binder(stmt, idx + 1) }
+                stmt.bindInt(bindings.size + 1, limit)
+            }
+        }.getOrElse {
+            searchMemosWithLikeFallbackLocked(parsed, requiredTags, limit)
+        }
+    }
+
+    private fun searchMemosWithLikeFallbackLocked(
+        parsed: dev.flaremo.core.model.ParsedSearchQuery,
+        requiredTags: List<String>,
+        limit: Int,
+    ): List<Memo> {
+        val whereClauses = mutableListOf(
+            "NOT EXISTS (SELECT 1 FROM memo_relations r WHERE r.memo_id = m.id AND r.type = 'comment')",
+        )
+        val bindings = mutableListOf<(SQLiteStatement, Int) -> Unit>()
+
+        when (parsed.scope) {
+            SearchScope.ACTIVE_AND_ARCHIVED -> whereClauses += "m.status IN ('normal', 'archived') AND m.deleted_at IS NULL"
+            SearchScope.TIMELINE -> whereClauses += "m.status = 'normal' AND m.deleted_at IS NULL"
+            SearchScope.ARCHIVE -> whereClauses += "m.status = 'archived' AND m.deleted_at IS NULL"
+            SearchScope.TRASH -> whereClauses += "(m.status = 'trashed' OR m.deleted_at IS NOT NULL)"
+        }
+        if (parsed.pinnedOnly) whereClauses += "m.pinned = 1"
+        for (requiredTag in requiredTags) {
+            val escaped = escapeLike(requiredTag.lowercase())
+            whereClauses += "(LOWER('\n' || m.tags || '\n') LIKE ? ESCAPE '\\' OR LOWER('\n' || m.tags || '\n') LIKE ? ESCAPE '\\')"
+            bindings += { stmt, idx -> stmt.bindText(idx, "%\n$escaped\n%") }
+            bindings += { stmt, idx -> stmt.bindText(idx, "%\n$escaped/%") }
+        }
+        for (term in parsed.terms) {
+            val likePattern = "%${escapeLike(term.lowercase())}%"
+            whereClauses += "(LOWER(m.content) LIKE ? ESCAPE '\\' OR LOWER(m.tags) LIKE ? ESCAPE '\\')"
+            bindings += { stmt, idx -> stmt.bindText(idx, likePattern) }
+            bindings += { stmt, idx -> stmt.bindText(idx, likePattern) }
+        }
+        val sql = """
+            SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at, 0
+            FROM memos m
+            WHERE ${whereClauses.joinToString(" AND ")}
+            ORDER BY m.pinned DESC, m.created_at DESC, m.id DESC
+            LIMIT ?
+        """
+        return queryMemosLocked(sql) { stmt ->
+            bindings.forEachIndexed { idx, binder -> binder(stmt, idx + 1) }
+            stmt.bindInt(bindings.size + 1, limit)
+        }
+    }
+
+    // MARK: 评论（`memo_relations`）
+
+    fun listComments(parentMemoId: String): List<MemoComment> = dbLock.withLock {
+        val sql = """
+            SELECT c.id, r.related_memo_id, c.content, c.created_at, c.updated_at
+            FROM memo_relations r
+            JOIN memos c ON c.id = r.memo_id
+            WHERE r.related_memo_id = ?
+              AND r.type = 'comment'
+              AND c.deleted_at IS NULL
+              AND c.status != 'trashed'
+            ORDER BY c.created_at ASC, c.id ASC
+        """
+        val stmt = connection.prepare(sql)
+        try {
+            stmt.bindText(1, parentMemoId)
+            val result = mutableListOf<MemoComment>()
+            while (stmt.step()) {
+                result += MemoComment(
+                    id = stmt.getText(0),
+                    parentMemoId = stmt.getText(1),
+                    content = stmt.getText(2),
+                    createdAt = stmt.getText(3),
+                    updatedAt = stmt.getText(4),
+                )
+            }
+            result
+        } finally {
+            stmt.close()
+        }
+    }
+
+    /**
+     * 新增一条本地评论：
+     * 写本地占位 `memos` 行 + `memo_relations(type='comment')` + 单条 `create_comment` outbox 行。
+     * 上送成功拿到服务端真实 ID 后由 [replaceLocalCommentId] 原子替换，绝不产生双份重复评论。
+     */
+    fun addComment(
+        parentMemoId: String,
+        content: String,
+        source: String = "android",
+    ): MemoComment = dbLock.withLock {
+        val commentId = "memos/${Ids.uuidV7()}"
+        val now = nowIso()
+        val clientId = commentId.removePrefix("memos/")
+        val storedPayload = buildJsonObject {
+            put("client_id", clientId)
+        }
+        val outboxPayload = buildJsonObject {
+            put("parent_memo_id", parentMemoId)
+            put("content", content)
+            put("client_id", clientId)
+        }
+
+        exec("BEGIN IMMEDIATE")
+        try {
+            val insMemo = connection.prepare(
+                """
+                INSERT INTO memos (
+                    id, content, status, pinned, source, tags, payload,
+                    created_at, updated_at, deleted_at, version
+                ) VALUES (?, ?, 'normal', 0, ?, '', ?, ?, ?, NULL, 1)
+                """,
+            )
+            try {
+                insMemo.bindText(1, commentId)
+                insMemo.bindText(2, content)
+                insMemo.bindText(3, source)
+                insMemo.bindText(4, storedPayload.toString())
+                insMemo.bindText(5, now)
+                insMemo.bindText(6, now)
+                insMemo.step()
+            } finally {
+                insMemo.close()
+            }
+
+            val insRel = connection.prepare(
+                """
+                INSERT OR REPLACE INTO memo_relations (
+                    memo_id, related_memo_id, type, created_at, updated_at
+                ) VALUES (?, ?, 'comment', ?, ?)
+                """,
+            )
+            try {
+                insRel.bindText(1, commentId)
+                insRel.bindText(2, parentMemoId)
+                insRel.bindText(3, now)
+                insRel.bindText(4, now)
+                insRel.step()
+            } finally {
+                insRel.close()
+            }
+
+            enqueueOutbox(
+                op = "create_comment",
+                entity = "relation",
+                entityId = commentId,
+                payload = outboxPayload.toString(),
+                idempotencyKey = commentId,
+                createdAt = now,
+            )
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+
+        MemoComment(
+            id = commentId,
+            parentMemoId = parentMemoId,
+            content = content,
+            createdAt = now,
+            updatedAt = now,
+        )
+    }
+
+    /**
+     * 服务端创建评论成功后，把本地占位 ID 原子替换为服务端真实 `memos/<server-uuid>`，
+     * 避免下次同步拉回服务端行时同一评论出现两条。
+     */
+    fun replaceLocalCommentId(
+        localCommentId: String,
+        serverMemo: RemoteMemoRow,
+        parentMemoId: String,
+    ): Unit = dbLock.withLock {
+        exec("BEGIN IMMEDIATE")
+        try {
+            if (localCommentId != serverMemo.id) {
+                val delRel = connection.prepare(
+                    "DELETE FROM memo_relations WHERE memo_id = ? AND related_memo_id = ? AND type = 'comment'",
+                )
+                try {
+                    delRel.bindText(1, localCommentId)
+                    delRel.bindText(2, parentMemoId)
+                    delRel.step()
+                } finally {
+                    delRel.close()
+                }
+                val delMemo = connection.prepare("DELETE FROM memos WHERE id = ?")
+                try {
+                    delMemo.bindText(1, localCommentId)
+                    delMemo.step()
+                } finally {
+                    delMemo.close()
+                }
+                if (ftsAvailable) {
+                    val delFts = connection.prepare("DELETE FROM memos_fts WHERE memo_id = ?")
+                    try {
+                        delFts.bindText(1, localCommentId)
+                        delFts.step()
+                    } finally {
+                        delFts.close()
+                    }
+                }
+            }
+
+            val upsertMemo = connection.prepare(
+                """
+                INSERT INTO memos (
+                    id, content, status, pinned, source, tags, payload,
+                    created_at, updated_at, deleted_at, version
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    content = excluded.content,
+                    status = excluded.status,
+                    updated_at = excluded.updated_at,
+                    deleted_at = excluded.deleted_at,
+                    version = excluded.version
+                """,
+            )
+            try {
+                upsertMemo.bindText(1, serverMemo.id)
+                upsertMemo.bindText(2, serverMemo.content)
+                upsertMemo.bindText(3, serverMemo.status)
+                upsertMemo.bindInt(4, if (serverMemo.pinned) 1 else 0)
+                upsertMemo.bindText(5, serverMemo.source)
+                upsertMemo.bindText(6, serverMemo.tags.joinToString("\n"))
+                upsertMemo.bindText(7, serverMemo.payloadJson)
+                upsertMemo.bindText(8, serverMemo.createdAt)
+                upsertMemo.bindText(9, serverMemo.updatedAt)
+                if (serverMemo.deletedAt == null) upsertMemo.bindNull(10) else upsertMemo.bindText(10, serverMemo.deletedAt)
+                upsertMemo.bindInt(11, serverMemo.version)
+                upsertMemo.step()
+            } finally {
+                upsertMemo.close()
+            }
+
+            val upsertRel = connection.prepare(
+                """
+                INSERT OR REPLACE INTO memo_relations (
+                    memo_id, related_memo_id, type, created_at, updated_at
+                ) VALUES (?, ?, 'comment', ?, ?)
+                """,
+            )
+            try {
+                upsertRel.bindText(1, serverMemo.id)
+                upsertRel.bindText(2, parentMemoId)
+                upsertRel.bindText(3, serverMemo.createdAt)
+                upsertRel.bindText(4, serverMemo.updatedAt)
+                upsertRel.step()
+            } finally {
+                upsertRel.close()
+            }
+
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+    }
+
+    fun applyRemoteRelations(relations: List<RemoteRelationRow>): Unit = dbLock.withLock {
+        if (relations.isEmpty()) return@withLock
+        exec("BEGIN IMMEDIATE")
+        try {
+            val stmt = connection.prepare(
+                """
+                INSERT OR REPLACE INTO memo_relations (
+                    memo_id, related_memo_id, type, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+            )
+            try {
+                for (rel in relations) {
+                    stmt.bindText(1, rel.memoId)
+                    stmt.bindText(2, rel.relatedMemoId)
+                    stmt.bindText(3, rel.type)
+                    stmt.bindText(4, rel.createdAt)
+                    stmt.bindText(5, rel.updatedAt)
+                    stmt.step()
+                    stmt.reset()
+                    stmt.clearBindings()
+                }
+            } finally {
+                stmt.close()
+            }
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+    }
+
+    // MARK: 今日回顾（严格遵循 >= 2 天门槛 + 往年今日 + [7, 21, 60, 150, 300] 天阶梯，上限 7 条）
+
+    fun reviewDeck(todayDate: String, limit: Int = 7): List<ReviewEntry> = dbLock.withLock {
+        val raw = queryMemosLocked(
+            sql = """
+                SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at, 0
+                FROM memos m
+                WHERE m.status = 'normal'
+                  AND m.deleted_at IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM memo_relations r
+                      WHERE r.memo_id = m.id AND r.type = 'comment'
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM review_marks rm
+                      WHERE rm.memo_id = m.id AND rm.action = 'muted'
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM review_marks rm
+                      WHERE rm.memo_id = m.id AND rm.review_date = ? AND rm.action = 'reviewed'
+                  )
+                ORDER BY m.created_at ASC, m.id ASC
+                LIMIT 500
+            """,
+            bind = { it.bindText(1, todayDate) },
+        )
+
+        val monthDay = if (todayDate.length >= 10) todayDate.substring(5, 10) else ""
+        val ladderDays = listOf(7L, 21L, 60L, 150L, 300L)
+
+        data class Scored(val memo: Memo, val bucket: Int, val distance: Long, val reason: String)
+
+        val eligible = raw.mapNotNull { memo ->
+            val createdLocal = isoToLocalDate(memo.createdAt)
+            val ageDays = daysBetweenLocalDates(createdLocal, todayDate)
+            // 硬性规则（orbital/DECISIONS.md）：今天与昨天（<2 天）绝不算回顾
+            if (ageDays < 2L) return@mapNotNull null
+
+            val isOnThisDay = monthDay.isNotEmpty() &&
+                createdLocal.length >= 10 &&
+                createdLocal.substring(5, 10) == monthDay &&
+                ageDays >= 360L
+            if (isOnThisDay) {
+                return@mapNotNull Scored(memo = memo, bucket = 0, distance = 0L, reason = "on_this_day")
+            }
+
+            val nearestMilestone = ladderDays.minByOrNull { abs(ageDays - it) } ?: 7L
+            val distance = abs(ageDays - nearestMilestone)
+            val tolerance = when (nearestMilestone) {
+                7L -> 2L
+                21L -> 4L
+                60L -> 8L
+                150L -> 15L
+                else -> 25L
+            }
+            if (distance <= tolerance) {
+                Scored(memo = memo, bucket = 1, distance = distance, reason = "ladder_${nearestMilestone}d")
+            } else {
+                Scored(memo = memo, bucket = 2, distance = distance, reason = "memory")
+            }
+        }
+
+        eligible
+            .sortedWith(
+                compareBy<Scored>(
+                    { it.bucket },
+                    { it.distance },
+                    { (it.memo.id + todayDate).hashCode() },
+                ),
+            )
+            .take(limit.coerceIn(1, 7))
+            .map { ReviewEntry(memo = it.memo, reason = it.reason, reviewed = false) }
+    }
+
+    fun reviewCandidates(todayDate: String, limit: Int = 7): List<Memo> =
+        reviewDeck(todayDate = todayDate, limit = limit).map { it.memo }
+
+    fun markReview(memoId: String, reviewDate: String, action: String): Unit = dbLock.withLock {
+        val now = nowIso()
+        val effectiveDate = if (action == "muted") "all" else reviewDate
+        val stmt = connection.prepare(
+            """
+            INSERT OR REPLACE INTO review_marks (memo_id, review_date, action, updated_at)
+            VALUES (?, ?, ?, ?)
+            """,
+        )
+        try {
+            stmt.bindText(1, memoId)
+            stmt.bindText(2, effectiveDate)
+            stmt.bindText(3, action)
+            stmt.bindText(4, now)
+            stmt.step()
+        } finally {
+            stmt.close()
+        }
+    }
+
+    fun clearReviewMark(memoId: String, reviewDate: String, action: String): Unit = dbLock.withLock {
+        val effectiveDate = if (action == "muted") "all" else reviewDate
+        val stmt = connection.prepare(
+            "DELETE FROM review_marks WHERE memo_id = ? AND review_date = ? AND action = ?",
+        )
+        try {
+            stmt.bindText(1, memoId)
+            stmt.bindText(2, effectiveDate)
+            stmt.bindText(3, action)
+            stmt.step()
+        } finally {
+            stmt.close()
+        }
+    }
+
+    fun reviewedCount(reviewDate: String): Int = dbLock.withLock {
+        val stmt = connection.prepare(
+            "SELECT COUNT(*) FROM review_marks WHERE review_date = ? AND action = 'reviewed'",
+        )
+        try {
+            stmt.bindText(1, reviewDate)
+            if (stmt.step()) stmt.getInt(0) else 0
+        } finally {
+            stmt.close()
+        }
+    }
+
+    // MARK: 写（本地动作 = 实体 + FTS + outbox 一个事务）
+
     fun insertMemo(
         id: String,
         content: String,
         tags: List<String>,
         now: String,
         source: String,
-    ) {
+    ) = dbLock.withLock {
+        val normalizedTags = tags.map { it.trim().trimStart('#') }.filter { it.isNotEmpty() }.distinct()
+        val payload = buildJsonObject {
+            put("id", id)
+            put("content", content)
+            put("visibility", "private")
+            put("source", source)
+            put("created_at", now)
+            put("updated_at", now)
+            putJsonObject("payload") {
+                put("client_id", id.removePrefix("memos/"))
+                if (normalizedTags.isNotEmpty()) {
+                    putJsonArray("tags") { normalizedTags.forEach { add(it) } }
+                }
+            }
+        }
+        val storedPayload = buildJsonObject {
+            put("client_id", id.removePrefix("memos/"))
+            if (normalizedTags.isNotEmpty()) {
+                putJsonArray("tags") { normalizedTags.forEach { add(it) } }
+            }
+        }
+
         exec("BEGIN IMMEDIATE")
         try {
             val insert = connection.prepare(
@@ -125,39 +778,27 @@ class FlareMoDatabase(private val path: String) {
                 INSERT INTO memos (
                     id, content, status, pinned, source, tags, payload,
                     created_at, updated_at, deleted_at, version
-                ) VALUES (?, ?, 'normal', 0, ?, ?, '{}', ?, ?, NULL, 1)
+                ) VALUES (?, ?, 'normal', 0, ?, ?, ?, ?, ?, NULL, 1)
                 """,
             )
             try {
                 insert.bindText(1, id)
                 insert.bindText(2, content)
                 insert.bindText(3, source)
-                insert.bindText(4, tags.joinToString("\n"))
-                insert.bindText(5, now)
+                insert.bindText(4, normalizedTags.joinToString("\n"))
+                insert.bindText(5, storedPayload.toString())
                 insert.bindText(6, now)
+                insert.bindText(7, now)
                 insert.step()
             } finally {
                 insert.close()
             }
 
-            val payload = buildJsonObject {
-                // 服务端 M0 契约：POST /api/app/memos 接受客户端 id，离线创建的行
-                // 同步前就能被引用；payload.client_id 是服务端的幂等键。
-                put("id", id)
-                put("content", content)
-                put("visibility", "private")
-                put("source", source)
-                put("created_at", now)
-                put("updated_at", now)
-                putJsonObject("payload") {
-                    put("client_id", id)
-                    if (tags.isNotEmpty()) {
-                        putJsonArray("tags") { tags.forEach { add(it) } }
-                    }
-                }
-            }
+            upsertFtsLocked(id, content, normalizedTags.joinToString(" "))
+
             enqueueOutbox(
                 op = "create",
+                entity = "memo",
                 entityId = id,
                 payload = payload.toString(),
                 idempotencyKey = id,
@@ -170,14 +811,73 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    /** 置顶 / 取消置顶：改本地 + 入 outbox（带更新前的版本号做乐观锁）。 */
-    fun setPinned(id: String, pinned: Boolean) {
+    fun updateMemo(
+        id: String,
+        content: String,
+        tags: List<String>,
+        now: String = nowIso(),
+    ): Memo? = dbLock.withLock {
+        val normalizedTags = tags.map { it.trim().trimStart('#') }.filter { it.isNotEmpty() }.distinct()
         exec("BEGIN IMMEDIATE")
         try {
             val version = queryMemoVersion(id)
             if (version == null) {
                 exec("ROLLBACK")
-                return
+                return@withLock null
+            }
+            val storedPayload = buildJsonObject {
+                putJsonArray("tags") { normalizedTags.forEach { add(it) } }
+            }
+            val update = connection.prepare(
+                """
+                UPDATE memos
+                SET content = ?, tags = ?, payload = ?, updated_at = ?, version = version + 1
+                WHERE id = ?
+                """,
+            )
+            try {
+                update.bindText(1, content)
+                update.bindText(2, normalizedTags.joinToString("\n"))
+                update.bindText(3, storedPayload.toString())
+                update.bindText(4, now)
+                update.bindText(5, id)
+                update.step()
+            } finally {
+                update.close()
+            }
+
+            upsertFtsLocked(id, content, normalizedTags.joinToString(" "))
+
+            val outboxPayload = buildJsonObject {
+                put("content", content)
+                putJsonObject("payload") {
+                    putJsonArray("tags") { normalizedTags.forEach { add(it) } }
+                }
+                put("expected_version", version)
+            }
+            enqueueOutbox(
+                op = "update",
+                entity = "memo",
+                entityId = id,
+                payload = outboxPayload.toString(),
+                idempotencyKey = Ids.uuidV7(),
+                createdAt = now,
+            )
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+        getMemo(id)
+    }
+
+    fun setPinned(id: String, pinned: Boolean) = dbLock.withLock {
+        exec("BEGIN IMMEDIATE")
+        try {
+            val version = queryMemoVersion(id)
+            if (version == null) {
+                exec("ROLLBACK")
+                return@withLock
             }
             val now = nowIso()
             val update = connection.prepare(
@@ -197,6 +897,7 @@ class FlareMoDatabase(private val path: String) {
             }
             enqueueOutbox(
                 op = "update",
+                entity = "memo",
                 entityId = id,
                 payload = payload.toString(),
                 idempotencyKey = Ids.uuidV7(),
@@ -209,14 +910,58 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    /** 软删：镜像服务端的 tombstone 语义（status + deleted_at + version）。 */
-    fun softDelete(id: String) {
+    fun setArchived(id: String, archived: Boolean) = dbLock.withLock {
         exec("BEGIN IMMEDIATE")
         try {
             val version = queryMemoVersion(id)
             if (version == null) {
                 exec("ROLLBACK")
-                return
+                return@withLock
+            }
+            val now = nowIso()
+            val targetStatus = if (archived) MemoStatus.ARCHIVED.wireValue else MemoStatus.NORMAL.wireValue
+            val update = connection.prepare(
+                """
+                UPDATE memos
+                SET status = ?, deleted_at = NULL, updated_at = ?, version = version + 1
+                WHERE id = ?
+                """,
+            )
+            try {
+                update.bindText(1, targetStatus)
+                update.bindText(2, now)
+                update.bindText(3, id)
+                update.step()
+            } finally {
+                update.close()
+            }
+            val payload = buildJsonObject {
+                put("status", targetStatus)
+                put("expected_version", version)
+            }
+            enqueueOutbox(
+                op = "update",
+                entity = "memo",
+                entityId = id,
+                payload = payload.toString(),
+                idempotencyKey = Ids.uuidV7(),
+                createdAt = now,
+            )
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+    }
+
+    /** 软删：移入回收站（status = trashed + deleted_at）。 */
+    fun softDelete(id: String) = dbLock.withLock {
+        exec("BEGIN IMMEDIATE")
+        try {
+            val version = queryMemoVersion(id)
+            if (version == null) {
+                exec("ROLLBACK")
+                return@withLock
             }
             val now = nowIso()
             val update = connection.prepare(
@@ -240,6 +985,7 @@ class FlareMoDatabase(private val path: String) {
             }
             enqueueOutbox(
                 op = "delete",
+                entity = "memo",
                 entityId = id,
                 payload = payload.toString(),
                 idempotencyKey = Ids.uuidV7(),
@@ -252,11 +998,210 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
+    /** 撤销删除或从回收站恢复为 normal。 */
+    fun restoreMemo(id: String): Boolean = dbLock.withLock {
+        exec("BEGIN IMMEDIATE")
+        try {
+            val version = queryMemoVersion(id)
+            if (version == null) {
+                exec("ROLLBACK")
+                return@withLock false
+            }
+            val now = nowIso()
+            val update = connection.prepare(
+                """
+                UPDATE memos
+                SET status = 'normal', deleted_at = NULL, updated_at = ?, version = version + 1
+                WHERE id = ?
+                """,
+            )
+            try {
+                update.bindText(1, now)
+                update.bindText(2, id)
+                update.step()
+            } finally {
+                update.close()
+            }
+
+            val pendingDeleteCount = queryLong(
+                "SELECT COUNT(*) FROM outbox WHERE entity_id = ? AND op = 'delete'",
+                id,
+            ) ?: 0L
+
+            if (pendingDeleteCount > 0L) {
+                val del = connection.prepare(
+                    "DELETE FROM outbox WHERE entity_id = ? AND op = 'delete'",
+                )
+                try {
+                    del.bindText(1, id)
+                    del.step()
+                } finally {
+                    del.close()
+                }
+            } else {
+                val payload = buildJsonObject {
+                    put("status", "normal")
+                    put("expected_version", version)
+                }
+                enqueueOutbox(
+                    op = "update",
+                    entity = "memo",
+                    entityId = id,
+                    payload = payload.toString(),
+                    idempotencyKey = Ids.uuidV7(),
+                    createdAt = now,
+                )
+            }
+            exec("COMMIT")
+            true
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+    }
+
+    /**
+     * 彻底删除一条记录（不可逆）：
+     * - 清除本地 `memos`、`memos_fts`、`memo_relations`、`review_marks`；
+     * - 若该记录仍有未发送的 `create` 在 outbox 中，说明服务端从未见过，直接清掉所有相关 outbox 即可；
+     * - 否则清掉旧的待发送更新并入队一条 `hard_delete`（服务端对应 `DELETE /api/app/memos/:id?hard=true`）。
+     */
+    fun hardDeleteMemo(id: String): Unit = dbLock.withLock {
+        exec("BEGIN IMMEDIATE")
+        try {
+            hardDeleteLocked(id)
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+    }
+
+    /** 清空回收站中全部记录（不可逆，需二次确认）。 */
+    fun emptyTrash(): Int = dbLock.withLock {
+        val trashedIds = mutableListOf<String>()
+        val stmt = connection.prepare(
+            """
+            SELECT m.id FROM memos m
+            WHERE (m.status = 'trashed' OR m.deleted_at IS NOT NULL)
+              AND NOT EXISTS (
+                  SELECT 1 FROM memo_relations r
+                  WHERE r.memo_id = m.id AND r.type = 'comment'
+              )
+            """,
+        )
+        try {
+            while (stmt.step()) {
+                trashedIds += stmt.getText(0)
+            }
+        } finally {
+            stmt.close()
+        }
+        if (trashedIds.isEmpty()) return@withLock 0
+
+        exec("BEGIN IMMEDIATE")
+        try {
+            for (id in trashedIds) {
+                hardDeleteLocked(id)
+            }
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+        trashedIds.size
+    }
+
+    private fun hardDeleteLocked(id: String) {
+        // 先找出挂在该记录下的全部子评论，级联彻底清理，杜绝删除父记录后子评论失去关系行而变成孤儿普通记录
+        val childCommentIds = mutableListOf<String>()
+        val childStmt = connection.prepare(
+            "SELECT memo_id FROM memo_relations WHERE related_memo_id = ? AND type = 'comment'",
+        )
+        try {
+            childStmt.bindText(1, id)
+            while (childStmt.step()) {
+                childCommentIds += childStmt.getText(0)
+            }
+        } finally {
+            childStmt.close()
+        }
+
+        for (childId in childCommentIds) {
+            purgeLocalMemoRowLocked(childId)
+        }
+
+        val hadPendingCreate = (queryLong(
+            "SELECT COUNT(*) FROM outbox WHERE entity_id = ? AND op = 'create'",
+            id,
+        ) ?: 0L) > 0L
+
+        purgeLocalMemoRowLocked(id)
+
+        if (!hadPendingCreate) {
+            enqueueOutbox(
+                op = "hard_delete",
+                entity = "memo",
+                entityId = id,
+                payload = "{}",
+                idempotencyKey = Ids.uuidV7(),
+                createdAt = nowIso(),
+            )
+        }
+    }
+
+    private fun purgeLocalMemoRowLocked(memoId: String) {
+        val clearOutbox = connection.prepare("DELETE FROM outbox WHERE entity_id = ?")
+        try {
+            clearOutbox.bindText(1, memoId)
+            clearOutbox.step()
+        } finally {
+            clearOutbox.close()
+        }
+
+        val delRel = connection.prepare(
+            "DELETE FROM memo_relations WHERE memo_id = ? OR related_memo_id = ?",
+        )
+        try {
+            delRel.bindText(1, memoId)
+            delRel.bindText(2, memoId)
+            delRel.step()
+        } finally {
+            delRel.close()
+        }
+
+        val delReview = connection.prepare("DELETE FROM review_marks WHERE memo_id = ?")
+        try {
+            delReview.bindText(1, memoId)
+            delReview.step()
+        } finally {
+            delReview.close()
+        }
+
+        if (ftsAvailable) {
+            val delFts = connection.prepare("DELETE FROM memos_fts WHERE memo_id = ?")
+            try {
+                delFts.bindText(1, memoId)
+                delFts.step()
+            } finally {
+                delFts.close()
+            }
+        }
+
+        val delMemo = connection.prepare("DELETE FROM memos WHERE id = ?")
+        try {
+            delMemo.bindText(1, memoId)
+            delMemo.step()
+        } finally {
+            delMemo.close()
+        }
+    }
+
     // MARK: 同步：水位
 
-    fun syncCursor(): SyncCursor {
+    fun syncCursor(): SyncCursor = dbLock.withLock {
         val statement = connection.prepare("SELECT seq, generation FROM sync_state WHERE id = 1")
-        return try {
+        return@withLock try {
             if (statement.step()) {
                 SyncCursor(seq = statement.getInt(0), generation = statement.getInt(1))
             } else {
@@ -267,8 +1212,15 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    /** 水位只前进不后退（重放同一页不会把游标拉回去）。 */
-    fun advanceSeq(nextSeq: Int) {
+    fun lastPullAt(): String? = dbLock.withLock {
+        queryScalarText("SELECT last_pull_at FROM sync_state WHERE id = 1")
+    }
+
+    fun lastPushAt(): String? = dbLock.withLock {
+        queryScalarText("SELECT last_push_at FROM sync_state WHERE id = 1")
+    }
+
+    fun advanceSeq(nextSeq: Int): Unit = dbLock.withLock {
         val statement = connection.prepare(
             "UPDATE sync_state SET seq = ? WHERE id = 1 AND seq < ?",
         )
@@ -281,23 +1233,21 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    fun recordPull(now: String = nowIso()) {
+    fun recordPull(now: String = nowIso()) = dbLock.withLock {
         updateTimestamp("last_pull_at", now)
     }
 
-    fun recordPush(now: String = nowIso()) {
+    fun recordPush(now: String = nowIso()) = dbLock.withLock {
         updateTimestamp("last_push_at", now)
     }
 
-    /**
-     * 收到 410：换代 + 水位归零 + 清空事实层（保留 outbox 与设置），
-     * 下一轮从 seq=0 全量对齐（§7.7）。
-     */
-    fun prepareFullResync() {
+    fun prepareFullResync() = dbLock.withLock {
         exec("BEGIN IMMEDIATE")
         try {
             exec("UPDATE sync_state SET seq = 0, generation = generation + 1 WHERE id = 1")
             exec("DELETE FROM memos")
+            exec("DELETE FROM memo_relations")
+            if (ftsAvailable) exec("DELETE FROM memos_fts")
             exec("COMMIT")
         } catch (error: Throwable) {
             exec("ROLLBACK")
@@ -305,10 +1255,9 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    // MARK: 同步：outbox 单写者队列
+    // MARK: 同步：outbox 单写者队列（严格 `ORDER BY o.created_at, o.rowid`）
 
-    /** 取下一批可发送的行：按 created_at 串行、跳过未到重试时间的行。 */
-    fun outboxNextBatch(limit: Int = 20, now: String = nowIso()): List<OutboxRow> {
+    fun outboxNextBatch(limit: Int = 20, now: String = nowIso()): List<OutboxRow> = dbLock.withLock {
         val sql = """
             SELECT o.id, o.op, o.entity, o.entity_id, o.payload, o.idempotency_key,
                    o.attempts, o.next_attempt_at, o.created_at
@@ -316,7 +1265,7 @@ class FlareMoDatabase(private val path: String) {
             WHERE (o.next_attempt_at IS NULL OR o.next_attempt_at <= ?)
               AND (o.depends_on IS NULL OR NOT EXISTS (
                     SELECT 1 FROM outbox d WHERE d.id = o.depends_on))
-            ORDER BY o.created_at, o.id
+            ORDER BY o.created_at, o.rowid
             LIMIT ?
         """
         val statement = connection.prepare(sql)
@@ -337,14 +1286,13 @@ class FlareMoDatabase(private val path: String) {
                     createdAt = statement.getText(8),
                 )
             }
-            return result
+            return@withLock result
         } finally {
             statement.close()
         }
     }
 
-    /** 上送成功：删行（幂等）。 */
-    fun outboxComplete(id: String) {
+    fun outboxComplete(id: String): Unit = dbLock.withLock {
         val statement = connection.prepare("DELETE FROM outbox WHERE id = ?")
         try {
             statement.bindText(1, id)
@@ -354,14 +1302,8 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    /**
-     * 上送失败：`attempts += 1`，按指数退避写 `next_attempt_at`。
-     * 第 1 次失败 2s、第 2 次 4s、第 3 次 8s……上限 300s（与 Apple 端一致）。
-     *
-     * @return 新的失败次数；行不存在时返回 null。
-     */
-    fun outboxRecordFailure(id: String, now: String = nowIso()): Int? {
-        val attempts = queryLong("SELECT attempts FROM outbox WHERE id = ?", id)?.toInt() ?: return null
+    fun outboxRecordFailure(id: String, now: String = nowIso()): Int? = dbLock.withLock {
+        val attempts = queryLong("SELECT attempts FROM outbox WHERE id = ?", id)?.toInt() ?: return@withLock null
         val nextAttempt = attempts + 1
         val delaySeconds = backoffSecondsFor(nextAttempt)
         val statement = connection.prepare(
@@ -375,7 +1317,7 @@ class FlareMoDatabase(private val path: String) {
         } finally {
             statement.close()
         }
-        return nextAttempt
+        nextAttempt
     }
 
     private fun backoffSecondsFor(attempt: Int): Long {
@@ -387,8 +1329,8 @@ class FlareMoDatabase(private val path: String) {
 
     // MARK: 同步：远端落库（不写 outbox）
 
-    fun applyRemoteMemos(memos: List<RemoteMemoRow>) {
-        if (memos.isEmpty()) return
+    fun applyRemoteMemos(memos: List<RemoteMemoRow>) = dbLock.withLock {
+        if (memos.isEmpty()) return@withLock
         exec("BEGIN IMMEDIATE")
         try {
             val statement = connection.prepare(
@@ -412,6 +1354,10 @@ class FlareMoDatabase(private val path: String) {
             )
             try {
                 for (memo in memos) {
+                    if (memo.id.startsWith("memos/")) {
+                        val bareId = memo.id.removePrefix("memos/")
+                        deleteLegacyBareRowLocked(bareId)
+                    }
                     statement.bindText(1, memo.id)
                     statement.bindText(2, memo.content)
                     statement.bindText(3, memo.status)
@@ -430,6 +1376,8 @@ class FlareMoDatabase(private val path: String) {
                     statement.step()
                     statement.reset()
                     statement.clearBindings()
+
+                    upsertFtsLocked(memo.id, memo.content, memo.tags.joinToString(" "))
                 }
             } finally {
                 statement.close()
@@ -441,9 +1389,8 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    /** 服务端说这条没了：本地落墓碑（保留行，等 30 天清理）。 */
-    fun markRemoteDeleted(ids: List<String>, now: String = nowIso()) {
-        if (ids.isEmpty()) return
+    fun markRemoteDeleted(ids: List<String>, now: String = nowIso()) = dbLock.withLock {
+        if (ids.isEmpty()) return@withLock
         exec("BEGIN IMMEDIATE")
         try {
             val statement = connection.prepare(
@@ -454,13 +1401,15 @@ class FlareMoDatabase(private val path: String) {
                 """,
             )
             try {
-                for (id in ids) {
-                    statement.bindText(1, now)
-                    statement.bindText(2, now)
-                    statement.bindText(3, id)
-                    statement.step()
-                    statement.reset()
-                    statement.clearBindings()
+                for (rawId in ids) {
+                    for (candidate in idCandidates(rawId)) {
+                        statement.bindText(1, now)
+                        statement.bindText(2, now)
+                        statement.bindText(3, candidate)
+                        statement.step()
+                        statement.reset()
+                        statement.clearBindings()
+                    }
                 }
             } finally {
                 statement.close()
@@ -472,11 +1421,11 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    // MARK: 设置（实例地址、上次同步时间等非秘密状态的通用键值表）
+    // MARK: 设置（实例级元数据）
 
-    fun getSetting(key: String): String? {
+    fun getSetting(key: String): String? = dbLock.withLock {
         val statement = connection.prepare("SELECT value FROM app_settings WHERE key = ?")
-        return try {
+        return@withLock try {
             statement.bindText(1, key)
             if (statement.step()) statement.getText(0) else null
         } finally {
@@ -484,7 +1433,7 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    fun setSetting(key: String, value: String) {
+    fun setSetting(key: String, value: String): Unit = dbLock.withLock {
         val statement = connection.prepare(
             "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)",
         )
@@ -499,8 +1448,97 @@ class FlareMoDatabase(private val path: String) {
 
     // MARK: 内部
 
+    private fun queryMemosLocked(
+        sql: String,
+        bind: (SQLiteStatement) -> Unit,
+    ): List<Memo> {
+        val statement = connection.prepare(sql)
+        try {
+            bind(statement)
+            val result = mutableListOf<Memo>()
+            while (statement.step()) {
+                val tagsRaw = statement.getText(3)
+                result += Memo(
+                    id = statement.getText(0),
+                    content = statement.getText(1),
+                    createdAt = statement.getText(4),
+                    updatedAt = statement.getText(5),
+                    pinned = statement.getInt(2) != 0,
+                    tags = if (tagsRaw.isEmpty()) emptyList() else tagsRaw.split('\n'),
+                    status = statement.getText(6),
+                    deletedAt = if (statement.isNull(7)) null else statement.getText(7),
+                    commentCount = statement.getInt(8),
+                )
+            }
+            return result
+        } finally {
+            statement.close()
+        }
+    }
+
+    private fun idCandidates(id: String): List<String> {
+        val bare = id.removePrefix("memos/")
+        val prefixed = "memos/$bare"
+        return if (id == prefixed) listOf(prefixed, bare) else listOf(id, prefixed)
+    }
+
+    private fun deleteLegacyBareRowLocked(bareId: String) {
+        val delMemo = connection.prepare("DELETE FROM memos WHERE id = ?")
+        try {
+            delMemo.bindText(1, bareId)
+            delMemo.step()
+        } finally {
+            delMemo.close()
+        }
+        if (ftsAvailable) {
+            val delFts = connection.prepare("DELETE FROM memos_fts WHERE memo_id = ?")
+            try {
+                delFts.bindText(1, bareId)
+                delFts.step()
+            } finally {
+                delFts.close()
+            }
+        }
+    }
+
+    private fun upsertFtsLocked(id: String, content: String, tagsSpaceSeparated: String) {
+        if (!ftsAvailable) return
+        val del = connection.prepare("DELETE FROM memos_fts WHERE memo_id = ?")
+        try {
+            del.bindText(1, id)
+            del.step()
+        } finally {
+            del.close()
+        }
+        val ins = connection.prepare(
+            "INSERT INTO memos_fts (memo_id, content, tags) VALUES (?, ?, ?)",
+        )
+        try {
+            ins.bindText(1, id)
+            ins.bindText(2, content)
+            ins.bindText(3, tagsSpaceSeparated)
+            ins.step()
+        } finally {
+            ins.close()
+        }
+    }
+
+    private fun rebuildFtsIndexLocked() {
+        exec("DELETE FROM memos_fts")
+        exec(
+            """
+            INSERT INTO memos_fts (memo_id, content, tags)
+            SELECT id, content, REPLACE(tags, char(10), ' ') FROM memos
+            """,
+        )
+    }
+
+    private fun escapeLike(value: String): String =
+        value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
     private fun enqueueOutbox(
         op: String,
+        entity: String,
         entityId: String,
         payload: String,
         idempotencyKey: String,
@@ -511,16 +1549,17 @@ class FlareMoDatabase(private val path: String) {
             INSERT INTO outbox (
                 id, op, entity, entity_id, payload, idempotency_key,
                 depends_on, attempts, next_attempt_at, created_at
-            ) VALUES (?, ?, 'memo', ?, ?, ?, NULL, 0, NULL, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, NULL, 0, NULL, ?)
             """,
         )
         try {
             statement.bindText(1, Ids.uuidV7())
             statement.bindText(2, op)
-            statement.bindText(3, entityId)
-            statement.bindText(4, payload)
-            statement.bindText(5, idempotencyKey)
-            statement.bindText(6, createdAt)
+            statement.bindText(3, entity)
+            statement.bindText(4, entityId)
+            statement.bindText(5, payload)
+            statement.bindText(6, idempotencyKey)
+            statement.bindText(7, createdAt)
             statement.step()
         } finally {
             statement.close()
@@ -551,7 +1590,16 @@ class FlareMoDatabase(private val path: String) {
         val statement = connection.prepare(sql)
         return try {
             statement.bindText(1, param)
-            if (statement.step()) statement.getText(0) else null
+            if (statement.step() && !statement.isNull(0)) statement.getText(0) else null
+        } finally {
+            statement.close()
+        }
+    }
+
+    private fun queryScalarText(sql: String): String? {
+        val statement = connection.prepare(sql)
+        return try {
+            if (statement.step() && !statement.isNull(0)) statement.getText(0) else null
         } finally {
             statement.close()
         }
@@ -587,22 +1635,25 @@ class FlareMoDatabase(private val path: String) {
 
     // MARK: 诊断 / 测试用的只读查询
 
-    /** 行状态（normal / archived / trashed）；不存在返回 null。同步测试断言墓碑用。 */
-    fun memoStatus(id: String): String? = queryText("SELECT status FROM memos WHERE id = ?", id)
+    fun memoStatus(id: String): String? = dbLock.withLock {
+        queryText("SELECT status FROM memos WHERE id = ?", id)
+    }
 
-    fun memoDeletedAt(id: String): String? =
+    fun memoDeletedAt(id: String): String? = dbLock.withLock {
         queryText("SELECT deleted_at FROM memos WHERE id = ?", id)
+    }
 
-    /** outbox 全部行（测试/诊断用，按入队顺序）。 */
-    fun outboxAll(): List<OutboxRow> {
+    fun isFtsReady(): Boolean = ftsAvailable
+
+    fun outboxAll(): List<OutboxRow> = dbLock.withLock {
         val statement = connection.prepare(
             """
             SELECT id, op, entity, entity_id, payload, idempotency_key,
                    attempts, next_attempt_at, created_at
-            FROM outbox ORDER BY created_at, id
+            FROM outbox ORDER BY created_at, rowid
             """,
         )
-        return try {
+        return@withLock try {
             val rows = mutableListOf<OutboxRow>()
             while (statement.step()) {
                 rows += OutboxRow(
@@ -623,7 +1674,7 @@ class FlareMoDatabase(private val path: String) {
         }
     }
 
-    fun close() {
+    fun close() = dbLock.withLock {
         connection.close()
     }
 }

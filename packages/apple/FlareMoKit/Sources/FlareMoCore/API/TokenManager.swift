@@ -74,6 +74,10 @@ public actor TokenManager {
         guard let credentials = try await store.load() else {
             throw FlareMoAPIError.notAuthenticated
         }
+        // PAT 模式无 refresh_token，401 表示令牌已被吊销或无效，直接提示重新配置。
+        if credentials.authMode == .pat || credentials.refreshToken.isEmpty {
+            throw FlareMoAPIError.unauthorized
+        }
         return try await refreshed(credentials)
     }
 

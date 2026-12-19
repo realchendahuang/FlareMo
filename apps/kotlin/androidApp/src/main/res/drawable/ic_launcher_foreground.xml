@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 严格控制在 66dp 圆形安全区内（距中心 (54,54) 最大半径 <= 29.5dp < 33dp） -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M55,36.5 L43,36.5 Q34,36.5 34,45.5 L34,63 Q34,72 43,72 L59,72 Q68,72 68,63 L68,53.5"
+        android:strokeWidth="5.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="72"
+                android:endY="32"
+                android:startX="32"
+                android:startY="74"
+                android:type="linear">
+                <item android:color="#F14254" android:offset="0.0" />
+                <item android:color="#E4512C" android:offset="0.45" />
+                <item android:color="#FB794A" android:offset="0.82" />
+                <item android:color="#FF9C42" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 右上角四角星火（顶点距中心 <= 26.3dp，完全位于圆形安全区内） -->
+    <path
+        android:pathData="M68.5,32 Q70.6,37.4 76,39.5 Q70.6,41.6 68.5,47 Q66.4,41.6 61,39.5 Q66.4,37.4 68.5,32 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="76"
+                android:endY="32"
+                android:startX="61"
+                android:startY="47"
+                android:type="linear">
+                <item android:color="#FB794A" android:offset="0.0" />
+                <item android:color="#FF9C42" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

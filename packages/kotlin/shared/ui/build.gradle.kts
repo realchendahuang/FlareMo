@@ -30,12 +30,14 @@ kotlin {
             api(compose.ui)
             implementation(compose.components.resources)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
     }
 }
-
 
 compose.resources {
     publicResClass = false

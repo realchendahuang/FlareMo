@@ -12,6 +12,10 @@ plugins {
 kotlin {
     jvmToolchain(21)
 
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     androidLibrary {
         namespace = "dev.flaremo.core.db"
         compileSdk = libs.versions.androidCompileSdk.get().toInt()

@@ -1,8 +1,8 @@
-// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/index.css 生成，请勿手改。
+// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/styles/tone.css 与 apps/web/src/index.css 生成，请勿手改。
 // 重新生成：node scripts/apple/gen-theme.mjs（或 pnpm apple:theme）
 //
 // Compose 没有 oklch，颜色在生成期就转成 ARGB；同一份转换也用于 Swift 侧，
-// 两端色值逐位相同。禁止在 Kotlin 里手写十六进制色值。
+// 两端色值逐位相同。禁止在 Kotlin 业务代码里手写十六进制色值。
 
 package dev.flaremo.ui.theme
 
@@ -22,9 +22,49 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Tone UI (TN-BRAND-111 · Radix Sand × Pure Ink) 全部颜色 token，亮/暗各一份。 */
+/** Tone UI (TN-BRAND-111 v1.3 · Radix Sand × Pure Ink) 全部颜色 token，亮/暗各一份。 */
 @Immutable
 data class FlareMoColors(
+    /** `--tone-bg` */
+    val canvas: Color,
+    /** `--tone-bg-surface` */
+    val surface: Color,
+    /** `--tone-bg-subtle` */
+    val surfaceSubtle: Color,
+    /** `--tone-bg-elevated` */
+    val surfaceElevated: Color,
+    /** `--tone-glass-bar-bg` */
+    val overlayBar: Color,
+    /** `--tone-ink` */
+    val ink: Color,
+    /** `--tone-ink-secondary` */
+    val inkSecondary: Color,
+    /** `--tone-ink-muted` */
+    val inkMuted: Color,
+    /** `--tone-ink-faint` */
+    val inkFaint: Color,
+    /** `--tone-primary` */
+    val purePrimary: Color,
+    /** `--tone-ink-on-primary` */
+    val onPurePrimary: Color,
+    /** `--tone-border-control` */
+    val borderControl: Color,
+    /** `--tone-specular-top` */
+    val specularTop: Color,
+    /** `--tone-accent` */
+    val brandAccent: Color,
+    /** `--brand-gradient-foreground` */
+    val onBrandAccent: Color,
+    /** `--tone-danger` */
+    val danger: Color,
+    /** `--tone-ink-on-danger` */
+    val onDanger: Color,
+    /** `--tone-danger-ink` */
+    val dangerInk: Color,
+    /** `--tone-danger-soft` */
+    val dangerSoft: Color,
+    /** `--tone-danger-border` */
+    val dangerBorder: Color,
     /** `--brand-50` */
     val brand50: Color,
     /** `--brand-100` */
@@ -67,9 +107,9 @@ data class FlareMoColors(
     val muted: Color,
     /** `--muted-foreground` */
     val mutedForeground: Color,
-    /** `--primary` */
+    /** `--tone-primary` */
     val primary: Color,
-    /** `--primary-foreground` */
+    /** `--tone-ink-on-primary` */
     val primaryForeground: Color,
     /** `--destructive` */
     val destructive: Color,
@@ -93,21 +133,41 @@ data class FlareMoColors(
     val infoEmphasis: Color,
     /** `--border` */
     val border: Color,
-    /** `--input` */
+    /** `--tone-border-control` */
     val input: Color,
     /** `--ring` */
     val ring: Color,
-    /** `--glass-tint` */
+    /** `--tone-glass-bg` */
     val glassTint: Color,
-    /** `--glass-rim` */
+    /** `--tone-glass-specular` */
     val glassRim: Color,
-    /** `--glass-edge` */
+    /** `--tone-glass-border` */
     val glassEdge: Color,
-    /** `--glass-shadow` */
+    /** `--tone-border-subtle` */
     val glassShadow: Color,
 )
 
 val FlareMoLightColors = FlareMoColors(
+        canvas = Color(0xFFF7F7F5),
+        surface = Color(0xFFFFFFFF),
+        surfaceSubtle = Color(0xFFF2F2EF),
+        surfaceElevated = Color(0xFFFFFFFF),
+        overlayBar = Color(0xDBF7F7F5),
+        ink = Color(0xFF1A1A17),
+        inkSecondary = Color(0xFF383733),
+        inkMuted = Color(0xFF504F4A),
+        inkFaint = Color(0xFF63625D),
+        purePrimary = Color(0xFF1A1A17),
+        onPurePrimary = Color(0xFFFDFDFC),
+        borderControl = Color(0xFF8F8D86),
+        specularTop = Color(0x00FFFFFF),
+        brandAccent = Color(0xFFE4512C),
+        onBrandAccent = Color(0xFFFFFFFF),
+        danger = Color(0xFFCE2D32),
+        onDanger = Color(0xFFFFFFFF),
+        dangerInk = Color(0xFFBF2328),
+        dangerSoft = Color(0xFFFDF1F2),
+        dangerBorder = Color(0xFFF4D1D2),
         brand50 = Color(0xFFFFEEE3),
         brand100 = Color(0xFFFFDFCB),
         brand200 = Color(0xFFFFC2A2),
@@ -129,8 +189,8 @@ val FlareMoLightColors = FlareMoColors(
         accentForeground = Color(0xFF1A1A17),
         muted = Color(0xFFF2F2EF),
         mutedForeground = Color(0xFF504F4A),
-        primary = Color(0xFFE4512C),
-        primaryForeground = Color(0xFFFDFBFA),
+        primary = Color(0xFF1A1A17),
+        primaryForeground = Color(0xFFFDFDFC),
         destructive = Color(0xFFCE2D32),
         success = Color(0xFF1A7E64),
         successForeground = Color(0xFFF4FAF5),
@@ -142,15 +202,35 @@ val FlareMoLightColors = FlareMoColors(
         warningEmphasis = Color(0xFF804D0C),
         infoEmphasis = Color(0xFF185A89),
         border = Color(0xFFE6E6E1),
-        input = Color(0xFFD2D1CB),
+        input = Color(0xFF8F8D86),
         ring = Color(0xFFFB794A),
-        glassTint = Color(0xC7FFFFFF),
-        glassRim = Color(0xE6FFFFFF),
-        glassEdge = Color(0x47FFFFFF),
-        glassShadow = Color(0x291D140D),
+        glassTint = Color(0xB8FFFFFF),
+        glassRim = Color(0xEBFFFFFF),
+        glassEdge = Color(0x141A1A17),
+        glassShadow = Color(0x0E1A1A17),
 )
 
 val FlareMoDarkColors = FlareMoColors(
+        canvas = Color(0xFF111110),
+        surface = Color(0xFF191918),
+        surfaceSubtle = Color(0xFF141413),
+        surfaceElevated = Color(0xFF222220),
+        overlayBar = Color(0xD1111110),
+        ink = Color(0xFFF0F0EC),
+        inkSecondary = Color(0xFFD2D0C9),
+        inkMuted = Color(0xFFB3B1A9),
+        inkFaint = Color(0xFF929088),
+        purePrimary = Color(0xFFF0F0EC),
+        onPurePrimary = Color(0xFF111110),
+        borderControl = Color(0xFF696760),
+        specularTop = Color(0x0EFFFFFF),
+        brandAccent = Color(0xFFFB794A),
+        onBrandAccent = Color(0xFFFFFFFF),
+        danger = Color(0xFFC6292E),
+        onDanger = Color(0xFFFFFFFF),
+        dangerInk = Color(0xFFFF9592),
+        dangerSoft = Color(0x29CF2E33),
+        dangerBorder = Color(0x57E5484D),
         brand50 = Color(0xFFFFEEE3),
         brand100 = Color(0xFFFFDFCB),
         brand200 = Color(0xFFFFC2A2),
@@ -172,7 +252,7 @@ val FlareMoDarkColors = FlareMoColors(
         accentForeground = Color(0xFFF0F0EC),
         muted = Color(0xFF222220),
         mutedForeground = Color(0xFFB3B1A9),
-        primary = Color(0xFFFB794A),
+        primary = Color(0xFFF0F0EC),
         primaryForeground = Color(0xFF111110),
         destructive = Color(0xFFC6292E),
         success = Color(0xFF17785E),
@@ -185,29 +265,30 @@ val FlareMoDarkColors = FlareMoColors(
         warningEmphasis = Color(0xFFF0C781),
         infoEmphasis = Color(0xFF8DCCF9),
         border = Color(0xFF252522),
-        input = Color(0xFF43423D),
+        input = Color(0xFF696760),
         ring = Color(0xFFFB794A),
-        glassTint = Color(0xB81B1B19),
-        glassRim = Color(0x38FFFFFF),
-        glassEdge = Color(0x14FFFFFF),
-        glassShadow = Color(0x00000000),
+        glassTint = Color(0xB8181817),
+        glassRim = Color(0x3DFFFFFF),
+        glassEdge = Color(0x21FFFFFF),
+        glassShadow = Color(0x0FF0F0EC),
 )
 
-/** 圆角阶梯（基准 10dp）。控件/卡片/弹窗是常用三档。 */
+/** Tone UI Apple G² 连续曲率圆角阶梯（6 / 10 / 16 / 22 / 999dp）。控件/卡片/弹窗对应 md/lg/xl。 */
 @Immutable
 data class FlareMoRadii(
     val sm: Dp = 6.dp,
-    val md: Dp = 8.dp,
-    val lg: Dp = 10.dp,
-    val xl: Dp = 14.dp,
-    val xxl: Dp = 18.dp,
-    val xxxl: Dp = 22.dp,
+    val md: Dp = 10.dp,
+    val lg: Dp = 16.dp,
+    val xl: Dp = 22.dp,
+    val xxl: Dp = 22.dp,
+    val xxxl: Dp = 26.dp,
+    val pill: Dp = 999.dp,
     val control: Dp = 10.dp,
-    val card: Dp = 14.dp,
-    val dialog: Dp = 18.dp,
+    val card: Dp = 16.dp,
+    val dialog: Dp = 22.dp,
 )
 
-/** 动效时长三档（毫秒）与曲线。 */
+/** 动效时长三档（毫秒，均 <= 250ms）。 */
 @Immutable
 data class FlareMoMotion(
     val feedbackMs: Int = 120,
@@ -215,27 +296,29 @@ data class FlareMoMotion(
     val surfaceMs: Int = 220,
 )
 
-/** 全站排版阶梯，字号/行高（sp）与 Web 端 Type Scale 对齐。 */
+/** 全站排版阶梯，字号/行高（sp）与 Web 端 Tone UI Type Scale 对齐（硬下限 12sp，字重 400/500/600）。 */
 @Immutable
 data class FlareMoTypography(
-    /** 统计大数 text-2xl */
-    val display: TextStyle = TextStyle(fontSize = 24.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+    /** 统计大数 text-2xl + tabular-nums */
+    val display: TextStyle = TextStyle(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
     /** 页面大标题 text-xl */
-    val title: TextStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+    val title: TextStyle = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
     /** 弹窗/区域标题 text-base */
-    val headline: TextStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    val headline: TextStyle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
     /** 卡片标题 */
     val cardTitle: TextStyle = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
     /** 笔记正文 15sp / leading-7 */
     val body: TextStyle = TextStyle(fontSize = 15.sp, lineHeight = 28.sp),
+    /** 移动端输入框（硬下限 16sp） */
+    val input: TextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
     /** UI 说明 text-sm */
     val callout: TextStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
     /** 侧栏/导航项 13.5sp */
     val navigation: TextStyle = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp),
     /** 分组标签 text-xs */
     val label: TextStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
-    /** 辅助信息（硬下限 12sp，汉字再小会粘连） */
-    val caption: TextStyle = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
+    /** 辅助信息（硬下限 12sp + tabular-nums） */
+    val caption: TextStyle = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
     /** 代码 */
     val monospace: TextStyle = TextStyle(fontSize = 13.sp, lineHeight = 20.sp),
 )
@@ -258,33 +341,35 @@ fun FlareMoTheme(
         LocalFlareMoTypography provides FlareMoTypography(),
         LocalFlareMoMotion provides FlareMoMotion(),
     ) {
-        // 把 token 映射进 Material3，让 M3 组件（TextField 等）也吃到同一套颜色。
+        // 把 Tone UI Pure Ink token 映射进 Material3，让 M3 组件也吃到同一套颜色。
         MaterialTheme(
             colorScheme = if (darkTheme) {
                 darkColorScheme(
-                    primary = colors.primary,
-                    onPrimary = colors.primaryForeground,
-                    background = colors.background,
-                    onBackground = colors.foreground,
-                    surface = colors.card,
-                    onSurface = colors.cardForeground,
-                    surfaceVariant = colors.muted,
-                    onSurfaceVariant = colors.mutedForeground,
+                    primary = colors.purePrimary,
+                    onPrimary = colors.onPurePrimary,
+                    background = colors.canvas,
+                    onBackground = colors.ink,
+                    surface = colors.surface,
+                    onSurface = colors.ink,
+                    surfaceVariant = colors.surfaceSubtle,
+                    onSurfaceVariant = colors.inkMuted,
                     outline = colors.border,
-                    error = colors.destructive,
+                    error = colors.danger,
+                    onError = colors.onDanger,
                 )
             } else {
                 lightColorScheme(
-                    primary = colors.primary,
-                    onPrimary = colors.primaryForeground,
-                    background = colors.background,
-                    onBackground = colors.foreground,
-                    surface = colors.card,
-                    onSurface = colors.cardForeground,
-                    surfaceVariant = colors.muted,
-                    onSurfaceVariant = colors.mutedForeground,
+                    primary = colors.purePrimary,
+                    onPrimary = colors.onPurePrimary,
+                    background = colors.canvas,
+                    onBackground = colors.ink,
+                    surface = colors.surface,
+                    onSurface = colors.ink,
+                    surfaceVariant = colors.surfaceSubtle,
+                    onSurfaceVariant = colors.inkMuted,
                     outline = colors.border,
-                    error = colors.destructive,
+                    error = colors.danger,
+                    onError = colors.onDanger,
                 )
             },
             content = content,

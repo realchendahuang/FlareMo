@@ -45,7 +45,9 @@ public struct FMSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        #if os(macOS)
         .frame(width: 460, height: 420)
+        #endif
         .background(FMColor.background.color)
         .task { await sync.restoreSession() }
     }
@@ -62,7 +64,7 @@ public struct FMSettingsView: View {
             Button("连接") { sync.connect(instanceURL: instanceInput) }
                 .disabled(instanceInput.trimmingCharacters(in: .whitespaces).isEmpty)
             Text("在本机浏览器里打开实例的「连接应用」页，输入配对码即可。")
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(FMColor.mutedForeground.color)
 
         case .requestingCode:
@@ -88,7 +90,7 @@ public struct FMSettingsView: View {
                 Link("打开浏览器确认", destination: verificationURL)
                     .font(.system(size: 12))
                 Text("在浏览器里确认后，这里会自动连上。")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(FMColor.mutedForeground.color)
                 Button("取消") { sync.cancelPairing() }
                     .controlSize(.small)
@@ -175,11 +177,29 @@ public enum FMAppearancePreference: String, CaseIterable, Identifiable, Sendable
         case .dark: "深色"
         }
     }
+
+    public var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
 }
 
-/// App 元信息。
+/// App 元信息（动态读取 Info.plist 版本与 Build 号，脱离 Bundle 时回落基准号）。
 public enum FMAppInfo {
-    public static let version = "0.1.0 (1)"
+    public static var marketingVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.33.0"
+    }
+
+    public static var buildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    }
+
+    public static var version: String {
+        "\(marketingVersion) (\(buildNumber))"
+    }
 }
 
 /// 时间显示：今天只显示时分，其余显示月日 + 时分。

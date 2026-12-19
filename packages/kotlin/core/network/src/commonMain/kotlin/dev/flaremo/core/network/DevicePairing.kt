@@ -14,15 +14,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * 设备授权（RFC 8628「配对码」）客户端。
- *
- * 对应服务端 `apps/worker/src/routes/connect-api.ts`：`POST /connect/device`
- * 申请配对码，`POST /connect/token`（form-urlencoded）轮询兑换令牌。
- * 状态机与 Apple 端 `DeviceAuthorizationClient.swift` 的表格一一对应。
- */
+interface DevicePairingApi {
+    suspend fun start(
+        baseUrl: String,
+        clientName: String,
+        clientType: String = "device",
+        scopes: List<String> = listOf("notes"),
+    ): DeviceAuthorization
 
-/** `POST /connect/device` 请求体。`client_type` 只能是 device/web/script。 */
+    suspend fun poll(baseUrl: String, deviceCode: String): TokenPollResult
+
+    suspend fun refresh(baseUrl: String, refreshToken: String): IssuedTokens
+}
+
 @Serializable
 private data class StartDeviceRequest(
     @SerialName("client_name") val clientName: String,
@@ -30,7 +34,6 @@ private data class StartDeviceRequest(
     val scopes: List<String>,
 )
 
-/** `POST /connect/device` 响应（字段可选 + 默认值，旧实例少字段时不至于整条炸掉）。 */
 @Serializable
 data class DeviceAuthorization(
     @SerialName("device_code") val deviceCode: String,
@@ -41,7 +44,6 @@ data class DeviceAuthorization(
     @SerialName("interval") val interval: Int = 5,
 )
 
-/** `POST /connect/token` 的成功响应。`access_token` 就是 `memos_pat_…`。 */
 @Serializable
 data class IssuedTokens(
     @SerialName("access_token") val accessToken: String,
@@ -51,7 +53,6 @@ data class IssuedTokens(
     val scope: String = "",
 )
 
-/** 一次轮询的语义化结果。 */
 sealed interface TokenPollResult {
     data class Issued(val tokens: IssuedTokens) : TokenPollResult
     data object Pending : TokenPollResult
@@ -67,45 +68,53 @@ private data class OAuthErrorResponse(
     @SerialName("error_description") val errorDescription: String? = null,
 )
 
-class DevicePairingClient(private val client: HttpClient) {
-    // MARK: 1. 申请配对码
-
-    suspend fun start(
+class DevicePairingClient(private val client: HttpClient) : DevicePairingApi {
+    override suspend fun start(
         baseUrl: String,
         clientName: String,
-        clientType: String = "device",
-        scopes: List<String> = listOf("notes"),
+        clientType: String,
+        scopes: List<String>,
     ): DeviceAuthorization {
         val normalized = InstanceUrls.normalize(baseUrl)
-            ?: throw ApiError.Retryable("实例地址不合法：$baseUrl")
-        val response = client.post("$normalized/connect/device") {
-            contentType(ContentType.Application.Json)
-            header(HttpHeaders.Accept, ContentType.Application.Json.toString())
-            setBody(
-                FlareMoJson.encodeToString(
-                    StartDeviceRequest.serializer(),
-                    StartDeviceRequest(clientName = clientName, clientType = clientType, scopes = scopes),
-                ),
-            )
+            ?: throw ApiError.Retryable("实例地址不合法，请输入完整域名或 URL")
+        val response = try {
+            client.post("$normalized/connect/device") {
+                contentType(ContentType.Application.Json)
+                header(HttpHeaders.Accept, ContentType.Application.Json.toString())
+                setBody(
+                    FlareMoJson.encodeToString(
+                        StartDeviceRequest.serializer(),
+                        StartDeviceRequest(clientName = clientName, clientType = clientType, scopes = scopes),
+                    ),
+                )
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ApiError.Retryable(NetworkErrorMessages.toUserMessage(error), error)
         }
         val text = response.bodyAsText()
         if (response.status.value !in 200..299) {
-            throw ApiError.Retryable("申请配对码失败（HTTP ${response.status.value}）：${text.take(200)}")
+            throw ApiError.Retryable(
+                when (response.status.value) {
+                    404 -> "该实例暂不支持设备配对，请升级实例或改用访问令牌 (PAT) 连接"
+                    429 -> "申请过于频繁，请稍后再试"
+                    else -> "申请配对码失败（HTTP ${response.status.value}），请稍后重试"
+                },
+            )
         }
         return try {
             FlareMoJson.decodeFromString(DeviceAuthorization.serializer(), text)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            throw ApiError.Decoding("解析配对响应失败：${error.message}", error)
+            throw ApiError.Decoding("解析配对响应失败，请确认填写的是 FlareMo 实例地址", error)
         }
     }
 
-    // MARK: 2. 轮询兑换
-
-    suspend fun poll(baseUrl: String, deviceCode: String): TokenPollResult {
+    override suspend fun poll(baseUrl: String, deviceCode: String): TokenPollResult {
         val normalized = InstanceUrls.normalize(baseUrl)
-            ?: return TokenPollResult.Failure("实例地址不合法：$baseUrl")
+            ?: return TokenPollResult.Failure("实例地址不合法")
         val response = try {
             client.post("$normalized/connect/token") {
                 setBody(
@@ -120,7 +129,7 @@ class DevicePairingClient(private val client: HttpClient) {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            return TokenPollResult.Failure(error.message ?: "网络错误")
+            return TokenPollResult.Failure(NetworkErrorMessages.toUserMessage(error))
         }
         val text = response.bodyAsText()
         val status = response.status.value
@@ -131,10 +140,10 @@ class DevicePairingClient(private val client: HttpClient) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                return TokenPollResult.Failure("解析令牌响应失败：${error.message}")
+                return TokenPollResult.Failure("解析令牌响应失败，请重试")
             }
             return if (tokens.accessToken.isBlank()) {
-                TokenPollResult.Failure("令牌响应里没有 access_token")
+                TokenPollResult.Failure("服务器未返回有效访问令牌")
             } else {
                 TokenPollResult.Issued(tokens)
             }
@@ -150,27 +159,28 @@ class DevicePairingClient(private val client: HttpClient) {
             "slow_down" -> TokenPollResult.SlowDown
             "access_denied" -> TokenPollResult.Denied
             "expired_token", "invalid_grant" -> TokenPollResult.Expired
-            else -> TokenPollResult.Failure(
-                oauth?.errorDescription ?: code ?: "HTTP $status",
-            )
+            else -> TokenPollResult.Failure("配对验证失败（HTTP $status），请重新获取配对码")
         }
     }
 
-    // MARK: 3. 续期
-
-    /** 服务端每次刷新都会轮换 access/refresh 一对，调用方必须把新的 refreshToken 存回去。 */
-    suspend fun refresh(baseUrl: String, refreshToken: String): IssuedTokens {
+    override suspend fun refresh(baseUrl: String, refreshToken: String): IssuedTokens {
         val normalized = InstanceUrls.normalize(baseUrl)
-            ?: throw ApiError.Retryable("实例地址不合法：$baseUrl")
-        val response = client.post("$normalized/connect/token") {
-            setBody(
-                FormDataContent(
-                    Parameters.build {
-                        append("grant_type", REFRESH_TOKEN_GRANT_TYPE)
-                        append("refresh_token", refreshToken)
-                    },
-                ),
-            )
+            ?: throw ApiError.Retryable("实例地址不合法")
+        val response = try {
+            client.post("$normalized/connect/token") {
+                setBody(
+                    FormDataContent(
+                        Parameters.build {
+                            append("grant_type", REFRESH_TOKEN_GRANT_TYPE)
+                            append("refresh_token", refreshToken)
+                        },
+                    ),
+                )
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ApiError.Retryable(NetworkErrorMessages.toUserMessage(error), error)
         }
         val text = response.bodyAsText()
         if (response.status.value !in 200..299) {
@@ -181,7 +191,7 @@ class DevicePairingClient(private val client: HttpClient) {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            throw ApiError.Decoding("解析刷新响应失败：${error.message}", error)
+            throw ApiError.Decoding("解析刷新令牌响应失败", error)
         }
     }
 

@@ -19,7 +19,8 @@ struct MemoStoreTests {
             visibility: .private,
             now: TestTime.t0)
 
-        #expect(memo.id.count == 36)
+        #expect(memo.id.hasPrefix("memos/"))
+        #expect(memo.id.dropFirst("memos/".count).count == 36)
         #expect(memo.userId == "user-1")
         #expect(memo.content == "今天的第一条速记", "内容应被 trim（对齐服务端 createMemoSchema）")
         #expect(memo.status == .normal)

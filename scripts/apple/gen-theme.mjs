@@ -1,16 +1,21 @@
 #!/usr/bin/env node
 /**
- * 设计 token 生成器：apps/web/src/index.css → FlareMoDesign/Generated/Theme.swift
+ * 设计 token 生成器：
+ *   apps/web/src/styles/tone.css + apps/web/src/index.css
+ *     → packages/apple/FlareMoKit/Sources/FlareMoDesign/Generated/Theme.swift
+ *     → packages/kotlin/shared/ui/src/commonMain/kotlin/dev/flaremo/ui/theme/Theme.kt
  *
- * 为什么生成而不是手抄：颜色只有一处事实源（Web 的 Tone UI / Radix Sand token），手抄必然漂。
- * oklch 是 CSS Color 4 的写法，Apple 平台没有对应类型，所以在这里做
- * oklch → oklab → linear sRGB → sRGB gamma 的转换，输出 0–255 整数分量。
+ * 为什么生成而不是手抄：颜色与圆角只有一处事实源（Web 的 Tone UI TN-BRAND-111 +
+ * FlareMo Radix Sand × Pure Ink 覆盖层），手抄必然漂。
+ * 本脚本做三件事：合并 tone.css 与 index.css 的 :root / .dark → 展开 var() →
+ * oklch / hex / rgb(a) 统一转成 sRGB 0–255 整数分量，同时保证 Swift 侧值类型标注
+ * `nonisolated` 以兼容 Swift 6 `defaultIsolation(MainActor)` 与 iOS 26/27 动态渲染线程。
  *
  * 用法：
- *   node scripts/apple/gen-theme.mjs            # 生成
+ *   node scripts/apple/gen-theme.mjs            # 生成 Theme.swift 与 Theme.kt
  *   node scripts/apple/gen-theme.mjs --check    # 只校验生成物是否最新（CI/门禁用）
  *
- * 相关文档：docs/native-clients.md §7.2、docs/design-system.md（字体与排版、形状与层级、动效）。
+ * 相关文档：docs/native-clients.md §7.2、docs/design-system.md。
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,7 +24,8 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../..");
-const CSS_PATH = resolve(REPO, "apps/web/src/index.css");
+const TONE_CSS_PATH = resolve(REPO, "apps/web/src/styles/tone.css");
+const INDEX_CSS_PATH = resolve(REPO, "apps/web/src/index.css");
 const OUT_PATH = resolve(
   REPO,
   "packages/apple/FlareMoKit/Sources/FlareMoDesign/Generated/Theme.swift",
@@ -30,14 +36,13 @@ const KT_OUT_PATH = resolve(
 );
 
 /* ------------------------------------------------------------------ *
- * 1. 解析 CSS
+ * 1. 解析 CSS（支持 @layer 容器与逗号分隔选择器）
  * ------------------------------------------------------------------ */
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /**
- * 极简 CSS 规则解析器。只服务本仓库的 index.css：
- * 不需要支持嵌套选择器、`&`、容器查询等——碰到就跳过，宁可漏也不猜。
+ * 极简 CSS 规则解析器。只服务本仓库的 tone.css 与 index.css：
  * 返回 [{ selector, atRules: string[], body: string }]
  */
 function parseRules(css) {
@@ -55,7 +60,7 @@ function parseRules(css) {
       const head = prelude.trim();
       prelude = "";
       const isAt = head.startsWith("@");
-      // 只有选择器块与 @theme 块能装声明；@layer/@media 只是容器。
+      // 选择器块与 @theme 块装声明；@layer / @media / @supports 只是容器。
       stack.push({
         selector: head,
         isAt,
@@ -92,7 +97,7 @@ function parseRules(css) {
   return rules;
 }
 
-/** 按括号深度切分，避免 var(...)/oklch(...) 里的逗号与分号被误切。 */
+/** 按括号深度切分，避免 var(...)/oklch(...)/rgba(...) 里的逗号与分号被误切。 */
 function splitTopLevel(text, separator) {
   const parts = [];
   let depth = 0;
@@ -123,9 +128,31 @@ function declarationsOf(body) {
   return map;
 }
 
+/**
+ * 收集匹配某精确选择器（支持逗号列表中的一项，且不在 @media/@supports 媒体块内）的全部声明。
+ * 允许顶层块或 `@layer tone.tokens` 块，后者在 tone.css 中承载全站基础 token。
+ */
+function collectDecls(rules, targetSelector, { allowedLayers = [] } = {}) {
+  const merged = new Map();
+  for (const rule of rules) {
+    const validAtRules = rule.atRules.every((at) =>
+      allowedLayers.some((layer) => at === layer),
+    );
+    if (!validAtRules) continue;
+    const selectors = splitTopLevel(rule.selector, ",").map((s) =>
+      s.replace(/\s+/g, " ").trim(),
+    );
+    if (!selectors.includes(targetSelector)) continue;
+    for (const [k, v] of declarationsOf(rule.body)) {
+      merged.set(k, v);
+    }
+  }
+  return merged;
+}
+
 /* ------------------------------------------------------------------ *
- * 2. 色彩空间转换：oklch → sRGB
- *    公式来源：CSS Color 4 / Björn Ottosson 的 oklab 参考实现
+ * 2. 色彩空间转换：oklch / #hex / rgb(a) → sRGB
+ *    oklch 公式来源：CSS Color 4 / Björn Ottosson oklab 参考实现
  * ------------------------------------------------------------------ */
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -178,29 +205,97 @@ function oklchToSRGB({ lightness: L, chroma: C, hue: H, alpha }) {
   return { r, g, b: bl, a: Number(clamp01(alpha).toFixed(4)) };
 }
 
+function parseHex(value) {
+  const match = value.match(
+    /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/,
+  );
+  if (!match) return null;
+  const hex = match[1];
+  if (hex.length === 3) {
+    return {
+      r: parseInt(hex[0] + hex[0], 16),
+      g: parseInt(hex[1] + hex[1], 16),
+      b: parseInt(hex[2] + hex[2], 16),
+      a: 1,
+    };
+  }
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const a =
+    hex.length === 8
+      ? Number((parseInt(hex.slice(6, 8), 16) / 255).toFixed(4))
+      : 1;
+  return { r, g, b, a };
+}
+
+function parseRgb(value) {
+  const match = value.match(
+    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+%?))?\s*\)$/,
+  );
+  if (!match) return null;
+  const [, rRaw, gRaw, bRaw, aRaw] = match;
+  let alpha = 1;
+  if (aRaw !== undefined) {
+    alpha = aRaw.endsWith("%") ? parseFloat(aRaw) / 100 : parseFloat(aRaw);
+  }
+  return {
+    r: Math.round(Math.min(255, Math.max(0, parseFloat(rRaw)))),
+    g: Math.round(Math.min(255, Math.max(0, parseFloat(gRaw)))),
+    b: Math.round(Math.min(255, Math.max(0, parseFloat(bRaw)))),
+    a: Number(clamp01(alpha).toFixed(4)),
+  };
+}
+
 /* ------------------------------------------------------------------ *
- * 3. 取值：把 var(--x) 展开、合并 :root 与 .dark
+ * 3. 取值：合并 tone.css 与 index.css 的 :root / .dark，展开 var(--x)
  * ------------------------------------------------------------------ */
 
 function resolveValue(prop, layerOwn, fallback, seen = new Set()) {
-  if (seen.has(prop)) throw new Error(`--${prop} 存在循环 var() 引用`);
+  if (seen.has(prop)) throw new Error(`${prop} 存在循环 var() 引用`);
   seen.add(prop);
   const raw = layerOwn.get(prop) ?? fallback.get(prop);
   if (raw === undefined) return undefined;
-  const varMatch = raw.match(/^var\(\s*--([\w-]+)\s*\)$/);
-  if (varMatch)
-    return resolveValue(`--${varMatch[1]}`, layerOwn, fallback, seen);
+  const varMatch = raw.match(/^var\(\s*(--[\w-]+)(?:\s*,\s*([^)]+))?\s*\)$/);
+  if (varMatch) {
+    const resolved = resolveValue(varMatch[1], layerOwn, fallback, seen);
+    if (resolved !== undefined) return resolved;
+    return varMatch[2]?.trim();
+  }
   return raw;
 }
 
 function parseColorValue(raw, prop) {
-  if (raw === undefined) throw new Error(`缺少 token --${prop}`);
-  if (raw === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
-  const oklch = parseOklch(raw);
+  if (raw === undefined) throw new Error(`缺少 token ${prop}`);
+  const trimmed = raw.trim();
+  if (trimmed === "transparent" || trimmed === "none") {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
+  const hex = parseHex(trimmed);
+  if (hex) return hex;
+  const rgb = parseRgb(trimmed);
+  if (rgb) return rgb;
+  const oklch = parseOklch(trimmed);
   if (oklch) return oklchToSRGB(oklch);
   throw new Error(
-    `--${prop} 的值「${raw}」不是 oklch() 或 transparent，生成器不认这种写法`,
+    `${prop} 的值「${trimmed}」不是 hex / rgb(a) / oklch() / transparent，生成器不认这种写法`,
   );
+}
+
+/** 从类似 `inset 0 1px 0 rgba(255, 255, 255, 0.055)` 或 `none` 的声明里抽出颜色值。 */
+function parseEmbeddedColor(raw, prop) {
+  if (raw === undefined) throw new Error(`缺少 token ${prop}`);
+  const trimmed = raw.trim();
+  if (trimmed === "none" || trimmed === "transparent") {
+    return { r: 255, g: 255, b: 255, a: 0 };
+  }
+  const colorMatch = trimmed.match(
+    /(oklch\([^)]*\)|rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}|transparent)\s*$/,
+  );
+  if (!colorMatch) {
+    throw new Error(`${prop} 中未找到合法颜色：${trimmed}`);
+  }
+  return parseColorValue(colorMatch[1], prop);
 }
 
 const px = (raw) => {
@@ -210,6 +305,13 @@ const px = (raw) => {
   if (value.endsWith("px")) return parseFloat(value);
   if (value.endsWith("rem")) return parseFloat(value) * 16;
   throw new Error(`看不懂的长度值：${value}`);
+};
+
+const percentOrFactor = (raw) => {
+  if (raw === undefined) return undefined;
+  const value = raw.trim();
+  if (value.endsWith("%")) return Number((parseFloat(value) / 100).toFixed(4));
+  return parseFloat(value);
 };
 
 const ms = (raw) => {
@@ -236,7 +338,7 @@ function parseShadow(raw, prop) {
     const colorMatch = layer.match(
       /(oklch\([^)]*\)|transparent|#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))\s*$/,
     );
-    if (!colorMatch) throw new Error(`--${prop} 的阴影层缺颜色：${layer}`);
+    if (!colorMatch) throw new Error(`${prop} 的阴影层缺颜色：${layer}`);
     const color = parseColorValue(colorMatch[1], prop);
     const lengths = layer
       .slice(0, colorMatch.index)
@@ -245,170 +347,226 @@ function parseShadow(raw, prop) {
       .filter(Boolean)
       .map(px);
     if (lengths.length < 3)
-      throw new Error(`--${prop} 的阴影层长度不足：${layer}`);
+      throw new Error(`${prop} 的阴影层长度不足：${layer}`);
     const [x = 0, y = 0, blur = 0, spread = 0] = lengths;
     return { x, y, blur, spread, color };
   });
 }
 
 /* ------------------------------------------------------------------ *
- * 4. 主流程
+ * 4. 主流程：合并 tone.css（基础 Tone UI）+ index.css（FlareMo 覆盖层）
  * ------------------------------------------------------------------ */
 
-const css = stripComments(readFileSync(CSS_PATH, "utf8"));
-const rules = parseRules(css);
+const toneCss = stripComments(readFileSync(TONE_CSS_PATH, "utf8"));
+const indexCss = stripComments(readFileSync(INDEX_CSS_PATH, "utf8"));
+const toneRules = parseRules(toneCss);
+const indexRules = parseRules(indexCss);
 
-const findDecls = (selector) => {
-  const rule = rules.find(
-    (r) => r.selector === selector && r.atRules.length === 0,
-  );
-  if (!rule) throw new Error(`index.css 里找不到顶层 ${selector} 规则`);
-  return declarationsOf(rule.body);
-};
+const toneLight = collectDecls(toneRules, ":root", {
+  allowedLayers: ["@layer tone.tokens"],
+});
+const toneDark = collectDecls(toneRules, ".dark", {
+  allowedLayers: ["@layer tone.tokens"],
+});
+const indexLight = collectDecls(indexRules, ":root");
+const indexDark = collectDecls(indexRules, ".dark");
 
-const light = findDecls(":root");
-const darkOwn = findDecls(".dark");
+const light = new Map([...toneLight, ...indexLight]);
+const darkOwn = new Map([...toneDark, ...indexDark]);
+
+if (light.size === 0 || darkOwn.size === 0) {
+  throw new Error("未能解析 tone.css / index.css 的 :root 或 .dark 规则");
+}
 
 // @theme inline 里放的是 Tailwind 的别名与动效曲线（--ease-*），
 // 它们不在 :root 里，取标量时要一起看。
-const themeRule = rules.find(
+const themeRule = indexRules.find(
   (r) => r.selector === "@theme inline" && r.atRules.length === 0,
 );
 const themeDecls = themeRule ? declarationsOf(themeRule.body) : new Map();
-/** 取标量 token：先看 :root，再看 @theme inline。 */
+/** 取标量 token：先看合并后的 :root，再看 @theme inline。 */
 const scalar = (prop) => light.get(prop) ?? themeDecls.get(prop);
 
-const colorToken = (prop) => {
+const colorToken = (prop, { embedded = false } = {}) => {
   const lightRaw = resolveValue(prop, light, new Map());
   const darkRaw = resolveValue(prop, darkOwn, light);
+  const parser = embedded ? parseEmbeddedColor : parseColorValue;
   return {
-    light: parseColorValue(lightRaw, prop),
-    dark: parseColorValue(darkRaw, prop),
+    light: parser(lightRaw, prop),
+    dark: parser(darkRaw, prop),
   };
 };
 
-/** Swift 命名：`--card-foreground` → `cardForeground` */
-const camel = (cssName) =>
-  cssName
-    .replace(/^--/, "")
-    .split("-")
-    .map((part, index) =>
-      index === 0 ? part : part.charAt(0).toUpperCase() + part.slice(1),
-    )
-    .join("");
-
+/**
+ * 统一颜色规格清单：
+ * - `name`: 生成的 Swift/Kotlin 标识符
+ * - `prop`: 来源 CSS 变量
+ * - `embedded`: 是否从 box-shadow 声明中提取颜色（如 `--tone-specular-top`）
+ * - 完整覆盖 Tone UI (TN-BRAND-111 v1.3) 90/9/1 语义色，同时保留所有历史属性名零破坏兼容。
+ */
 const COLOR_GROUPS = [
   {
+    title: "Tone UI · 90% Radix Sand 中性表面",
+    note: "画布/卡片/内凹/抬升/浮层玻璃条，严格遵循单调暗色明度阶梯（无噪点纸纹）。",
+    entries: [
+      { name: "canvas", prop: "--tone-bg" },
+      { name: "surface", prop: "--tone-bg-surface" },
+      { name: "surfaceSubtle", prop: "--tone-bg-subtle" },
+      { name: "surfaceElevated", prop: "--tone-bg-elevated" },
+      { name: "overlayBar", prop: "--tone-glass-bar-bg" },
+    ],
+  },
+  {
+    title: "Tone UI · 9% Pure Ink 墨阶与主行动",
+    note: "四阶暖墨 + 单色 Pure Ink 主行动 CTA；严禁对 muted/faint 再叠 opacity 变淡。",
+    entries: [
+      { name: "ink", prop: "--tone-ink" },
+      { name: "inkSecondary", prop: "--tone-ink-secondary" },
+      { name: "inkMuted", prop: "--tone-ink-muted" },
+      { name: "inkFaint", prop: "--tone-ink-faint" },
+      { name: "purePrimary", prop: "--tone-primary" },
+      { name: "onPurePrimary", prop: "--tone-ink-on-primary" },
+      { name: "borderControl", prop: "--tone-border-control" },
+      { name: "specularTop", prop: "--tone-specular-top", embedded: true },
+    ],
+  },
+  {
+    title: "Tone UI · <= 1% 品牌点缀与危险状态",
+    note: "火焰橙仅用于品牌印记、置顶与关键高亮；彩色实底文字恒为 #FFFFFF（--brand-gradient-foreground）。",
+    entries: [
+      { name: "brandAccent", prop: "--tone-accent" },
+      { name: "onBrandAccent", prop: "--brand-gradient-foreground" },
+      { name: "danger", prop: "--tone-danger" },
+      { name: "onDanger", prop: "--tone-ink-on-danger" },
+      { name: "dangerInk", prop: "--tone-danger-ink" },
+      { name: "dangerSoft", prop: "--tone-danger-soft" },
+      { name: "dangerBorder", prop: "--tone-danger-border" },
+    ],
+  },
+  {
     title: "品牌色阶",
-    note: "火焰橙 → 珊瑚，来自 logo 渐变采样。品牌色只用于主操作、激活态与置顶标记，不铺大面积。",
-    tokens: [
-      "--brand-50",
-      "--brand-100",
-      "--brand-200",
-      "--brand-300",
-      "--brand-400",
-      "--brand-500",
-      "--brand-600",
-      "--brand-700",
-      "--brand-coral",
+    note: "火焰橙 → 珊瑚，来自 logo 渐变采样。品牌色仅作 <= 1% 点缀，不铺大面积。",
+    entries: [
+      { name: "brand50", prop: "--brand-50" },
+      { name: "brand100", prop: "--brand-100" },
+      { name: "brand200", prop: "--brand-200" },
+      { name: "brand300", prop: "--brand-300" },
+      { name: "brand400", prop: "--brand-400" },
+      { name: "brand500", prop: "--brand-500" },
+      { name: "brand600", prop: "--brand-600" },
+      { name: "brand700", prop: "--brand-700" },
+      { name: "brandCoral", prop: "--brand-coral" },
     ],
   },
   {
-    title: "表面与文字",
-    note: "Tone UI (TN-BRAND-111) Radix Sand 暖中性承担约 90% 的面积。暗色靠单调表面明度阶梯 + 1px 顶部高光区分层级。",
-    tokens: [
-      "--background",
-      "--foreground",
-      "--card",
-      "--card-foreground",
-      "--popover",
-      "--popover-foreground",
-      "--secondary",
-      "--secondary-foreground",
-      "--accent",
-      "--accent-foreground",
-      "--muted",
-      "--muted-foreground",
+    title: "表面与文字（兼容槽位）",
+    note: "与 Tone UI Radix Sand 暖中性完全同值，保障桌面与既有视图无缝升级。",
+    entries: [
+      { name: "background", prop: "--background" },
+      { name: "foreground", prop: "--foreground" },
+      { name: "card", prop: "--card" },
+      { name: "cardForeground", prop: "--card-foreground" },
+      { name: "popover", prop: "--popover" },
+      { name: "popoverForeground", prop: "--popover-foreground" },
+      { name: "secondary", prop: "--secondary" },
+      { name: "secondaryForeground", prop: "--secondary-foreground" },
+      { name: "accent", prop: "--accent" },
+      { name: "accentForeground", prop: "--accent-foreground" },
+      { name: "muted", prop: "--muted" },
+      { name: "mutedForeground", prop: "--muted-foreground" },
     ],
   },
   {
-    title: "交互与状态",
-    note: "primary 在暗色指向 brand-400（更亮），保证暗底上仍有足够对比。",
-    tokens: [
-      "--primary",
-      "--primary-foreground",
-      "--destructive",
-      "--success",
-      "--success-foreground",
-      "--warning",
-      "--warning-foreground",
-      "--info",
-      "--info-foreground",
-      "--success-emphasis",
-      "--warning-emphasis",
-      "--info-emphasis",
+    title: "交互与状态（兼容槽位 · primary 已对齐 Tone UI Pure Ink）",
+    note: "primary / primaryForeground 统一对齐 --tone-primary / --tone-ink-on-primary（单色主 CTA）；品牌橙请显式用 brandAccent / onBrandAccent。",
+    entries: [
+      { name: "primary", prop: "--tone-primary" },
+      { name: "primaryForeground", prop: "--tone-ink-on-primary" },
+      { name: "destructive", prop: "--destructive" },
+      { name: "success", prop: "--success" },
+      { name: "successForeground", prop: "--success-foreground" },
+      { name: "warning", prop: "--warning" },
+      { name: "warningForeground", prop: "--warning-foreground" },
+      { name: "info", prop: "--info" },
+      { name: "infoForeground", prop: "--info-foreground" },
+      { name: "successEmphasis", prop: "--success-emphasis" },
+      { name: "warningEmphasis", prop: "--warning-emphasis" },
+      { name: "infoEmphasis", prop: "--info-emphasis" },
     ],
   },
   {
     title: "描边",
-    note: "分隔一律发丝线，不要粗边框。",
-    tokens: ["--border", "--input", "--ring"],
+    note: "分隔一律 1px 发丝线（border）；交互控件描边用 borderControl（>= 3:1）。",
+    entries: [
+      { name: "border", prop: "--border" },
+      { name: "input", prop: "--tone-border-control" },
+      { name: "ring", prop: "--ring" },
+    ],
   },
   {
-    title: "玻璃材质",
-    note: "中性玻璃：accent 预设永不染色玻璃。带 alpha，叠在 NSVisualEffectView / .ultraThinMaterial 之上。",
-    tokens: ["--glass-tint", "--glass-rim", "--glass-edge", "--glass-shadow"],
+    title: "玻璃材质（仅限临时浮层）",
+    note: "来自 Tone UI --tone-glass-*：严禁用于普通卡片/侧栏，仅用于浮层与吸顶栏。",
+    entries: [
+      { name: "glassTint", prop: "--tone-glass-bg" },
+      { name: "glassRim", prop: "--tone-glass-specular" },
+      { name: "glassEdge", prop: "--tone-glass-border" },
+      { name: "glassShadow", prop: "--tone-border-subtle" },
+    ],
   },
 ];
+
+const RESOLVED_GROUPS = COLOR_GROUPS.map((group) => ({
+  ...group,
+  entries: group.entries.map((entry) => ({
+    ...entry,
+    token: colorToken(entry.prop, { embedded: entry.embedded }),
+  })),
+}));
+
+const ALL_COLOR_ENTRIES = RESOLVED_GROUPS.flatMap((g) => g.entries);
 
 const fmtRGBA = (c) =>
   `FMRGBA(red: ${c.r}, green: ${c.g}, blue: ${c.b}, alpha: ${c.a})`;
 
-const colorGroups = COLOR_GROUPS.map((group) => {
-  const entries = group.tokens.map((prop) => {
-    const token = colorToken(prop);
-    return `    /// \`${prop}\`\n    public static let ${camel(prop)} = FMColorToken(\n        light: ${fmtRGBA(token.light)},\n        dark: ${fmtRGBA(token.dark)}\n    )`;
-  });
+const colorGroupsSwift = RESOLVED_GROUPS.map((group) => {
+  const entries = group.entries.map(
+    ({ name, prop, token }) =>
+      `    /// \`${prop}\`\n    public static let ${name} = FMColorToken(\n        light: ${fmtRGBA(token.light)},\n        dark: ${fmtRGBA(token.dark)}\n    )`,
+  );
   return `    // MARK: ${group.title}\n\n    /// ${group.note}\n${entries.join("\n\n")}`;
 }).join("\n\n");
 
-/** 所有颜色 token 收在一个 enum 里：Swift 不允许同模块内重名类型。 */
-const colorSection = `/// Tone UI (TN-BRAND-111 · Radix Sand × Pure Ink) 全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。\npublic enum FMColor {\n${colorGroups}\n}`;
+const colorSection = `/// Tone UI (TN-BRAND-111 v1.3 · Radix Sand × Pure Ink) 全部颜色 token。每一项都是亮/暗成对的，跟随系统外观解析。\nnonisolated public enum FMColor {\n${colorGroupsSwift}\n}`;
 
-/** 每个颜色再给一个 ShapeStyle 静态量，调用处可写 backgroundColor(.fmBackground)。 */
-const shapeStyleSection = `extension ShapeStyle where Self == Color {\n${COLOR_GROUPS.flatMap(
-  (g) => g.tokens,
-)
+const shapeStyleSection = `extension ShapeStyle where Self == Color {\n${ALL_COLOR_ENTRIES.map(
+  ({ name }) =>
+    `    /// FMColor.${name}\n    public static var fm${name.charAt(0).toUpperCase() + name.slice(1)}: Color { FMColor.${name}.color }`,
+).join("\n\n")}\n}`;
+
+// 圆角：采用 Tone UI Apple G² 连续曲率阶梯（sm=6 / md=10 / lg=16 / xl=22 / pill=9999）
+const toneRadiusSm = px(scalar("--tone-radius-sm"));
+const toneRadiusMd = px(scalar("--tone-radius-md"));
+const toneRadiusLg = px(scalar("--tone-radius-lg"));
+const toneRadiusXl = px(scalar("--tone-radius-xl"));
+const toneRadiusPill = px(scalar("--tone-radius-pill"));
+
+const swiftRadii = [
+  ["xs", 4, "紧凑角标兜底"],
+  ["sm", toneRadiusSm, "`--tone-radius-sm`（标签/小徽章）"],
+  ["md", toneRadiusMd, "`--tone-radius-md`（控件/输入框/按钮）"],
+  ["lg", toneRadiusLg, "`--tone-radius-lg`（卡片/面板）"],
+  ["xl", toneRadiusXl, "`--tone-radius-xl`（弹窗/抽屉）"],
+  ["xxl", toneRadiusXl, "兼容别名（= xl）"],
+  ["xxxl", toneRadiusXl + 4, "兼容别名"],
+  ["xxxxl", toneRadiusXl + 8, "兼容别名"],
+  ["pill", toneRadiusPill, "`--tone-radius-pill`（全胶囊）"],
+];
+
+const radiusSection = swiftRadii
   .map(
-    (prop) =>
-      `    /// FMColor.${camel(prop)}\n    public static var fm${camel(prop).charAt(0).toUpperCase() + camel(prop).slice(1)}: Color { FMColor.${camel(prop)}.color }`,
+    ([name, val, note]) =>
+      `    /// ${note} = ${val}pt\n    public static let ${name}: CGFloat = ${val}`,
   )
-  .join("\n\n")}\n}`;
-
-// 圆角：--radius 是基准，@theme 里的倍数是官方阶梯（sm 0.6 / md 0.8 / lg 1 / xl 1.4 / 2xl 1.8 / 3xl 2.2 / 4xl 2.6）
-const radiusBase = px(light.get("--radius"));
-const radiusMultipliers = new Map();
-if (themeRule) {
-  for (const [name, value] of declarationsOf(themeRule.body)) {
-    const match = name.match(/^--radius-([\w]+)$/);
-    if (!match) continue;
-    const factor = value.match(/calc\(\s*var\(--radius\)\s*\*\s*([\d.]+)\s*\)/);
-    if (factor) radiusMultipliers.set(match[1], parseFloat(factor[1]));
-  }
-}
-
-const radiusNames = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"];
-/** CSS 的 `2xl` 不是合法 Swift 标识符，转成 `xxl`（3xl→xxxl，4xl→xxxxl）。 */
-const swiftRadiusName = (name) =>
-  name.replace(/^(\d)xl$/, (_, digits) => "x".repeat(Number(digits)));
-const radiusSection = radiusNames
-  .map((name) => {
-    const factor =
-      radiusMultipliers.get(name) ?? (name === "lg" ? 1 : undefined);
-    if (factor === undefined) return null;
-    return `    /// \`--radius-${name}\` = ${radiusBase}pt × ${factor} = ${(radiusBase * factor).toFixed(2)}pt\n    public static let ${swiftRadiusName(name)}: CGFloat = ${Number((radiusBase * factor).toFixed(2))}`;
-  })
-  .filter(Boolean)
   .join("\n\n");
 
 // 阴影
@@ -427,7 +585,7 @@ const shadowSection = shadowPropNames
       if (layers.length === 0) return "[]";
       return `[\n${layers.map((l) => `            FMShadowLayer(x: ${l.x}, y: ${l.y}, blur: ${l.blur}, spread: ${l.spread}, rgba: FMRGBA(red: ${l.color.r}, green: ${l.color.g}, blue: ${l.color.b}, alpha: ${l.color.a}))`).join(",\n")}\n        ]`;
     };
-    return `    /// \`${prop}\`，暗色下三层全部归零（层级改由表面明度表达）\n    public static let ${name} = FMShadowToken(\n        light: ${render(lightLayers)},\n        dark: ${render(darkLayers)}\n    )`;
+    return `    /// \`${prop}\`，暗色下全部归零（层级改由表面明度 + 1px 顶部高光表达）\n    public static let ${name} = FMShadowToken(\n        light: ${render(lightLayers)},\n        dark: ${render(darkLayers)}\n    )`;
   })
   .join("\n\n");
 
@@ -446,6 +604,7 @@ const motionSection = [
       ["expo", "--ease-out-expo", "长尾减速，入场"],
       ["signal", "--ease-signal", "KOSX 签名曲线，默认用它"],
       ["spring", "--ease-spring", "微小弹跳，只给 <140ms 的小元素"],
+      ["exit", "--tone-ease-exit", "退出加速曲线（退出快于进入）"],
     ].map(([name, prop, note]) => {
       const [x1, y1, x2, y2] = parseCubicBezier(scalar(prop), prop);
       return `    /// ${note}：\`${prop}\`\n    public static let ${name} = FMCurve(x1: ${x1}, y1: ${y1}, x2: ${x2}, y2: ${y2})`;
@@ -453,18 +612,19 @@ const motionSection = [
   )
   .join("\n\n");
 
-const glassBlur = px(light.get("--glass-blur"));
-const glassSaturate = parseFloat(light.get("--glass-saturate"));
+const glassBlur = px(scalar("--tone-glass-blur"));
+const glassBarBlur = px(scalar("--tone-glass-bar-blur"));
+const glassSaturate = percentOrFactor(scalar("--tone-glass-saturate"));
 
 /* ------------------------------------------------------------------ *
  * 5. 输出 Swift
  * ------------------------------------------------------------------ */
 
-const swift = `// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/index.css 生成，请勿手改。
+const swift = `// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/styles/tone.css 与 apps/web/src/index.css 生成，请勿手改。
 // 重新生成：node scripts/apple/gen-theme.mjs（或 pnpm apple:theme）
 //
 // 为什么原生端不手写色值：Web 的 Tone UI token 是唯一事实源，手抄必然漂。
-// 生成器做三件事：展开 var() → 合并 :root/.dark → oklch 转 sRGB。
+// 生成器做三件事：合并 tone.css + index.css → 展开 var() → 统一转成 sRGB 整数分量。
 
 import Foundation
 import SwiftUI
@@ -472,8 +632,8 @@ import SwiftUI
 // MARK: - 基础类型
 
 /// 一个 sRGB 颜色，分量是 0–255 整数、alpha 是 0–1。
-/// 用整数而不是浮点：生成的代码更短，且能和设计稿里的十六进制逐位对上。
-public struct FMRGBA: Sendable, Hashable {
+/// 标记 \`nonisolated\`：避免 SwiftUI 后台渲染线程（iOS \`ViewGraphDisplayLink.asyncThread\`）访问触发 MainActor 隔离崩溃。
+nonisolated public struct FMRGBA: Sendable, Hashable {
     public let red: UInt8
     public let green: UInt8
     public let blue: UInt8
@@ -504,8 +664,9 @@ public struct FMRGBA: Sendable, Hashable {
     #endif
 }
 
-/// 亮/暗成对的颜色 token。解析是懒的：跟随系统外观自动切换，不缓存。
-public struct FMColorToken: Sendable {
+/// 亮/暗成对的颜色 token。解析是懒的：跟随系统外观自动切换，且标记 \`nonisolated\`，
+/// 避免 SwiftUI 后台渲染线程（iOS \`ViewGraphDisplayLink.asyncThread\`）解析动态颜色时触发 MainActor 隔离崩溃。
+nonisolated public struct FMColorToken: Sendable, Hashable {
     public let light: FMRGBA
     public let dark: FMRGBA
 
@@ -516,14 +677,16 @@ public struct FMColorToken: Sendable {
 
     /// 跟随系统外观的 SwiftUI 颜色。
     public var color: Color {
+        let lightColor = light.platform
+        let darkColor = dark.platform
         #if os(macOS)
-        Color(nsColor: NSColor(name: nil) { appearance in
+        return Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return (isDark ? dark : light).platform
+            return isDark ? darkColor : lightColor
         })
         #else
-        Color(uiColor: UIColor { traits in
-            (traits.userInterfaceStyle == .dark ? dark : light).platform
+        return Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? darkColor : lightColor
         })
         #endif
     }
@@ -536,7 +699,7 @@ public struct FMColorToken: Sendable {
 
 /// 一层阴影。CSS 的 \`spread\` 在 SwiftUI 没有对应参数，数值保留下来，
 /// 由 \`View.fmShadow(_:)\` 用「放大 blur 抵消 spread」的方式近似。
-public struct FMShadowLayer: Sendable, Hashable {
+nonisolated public struct FMShadowLayer: Sendable, Hashable {
     public let x: CGFloat
     public let y: CGFloat
     public let blur: CGFloat
@@ -555,7 +718,7 @@ public struct FMShadowLayer: Sendable, Hashable {
 }
 
 /// 亮/暗成对的阴影 token。暗色下全部归零属于设计决定，不是缺失。
-public struct FMShadowToken: Sendable {
+nonisolated public struct FMShadowToken: Sendable, Hashable {
     public let light: [FMShadowLayer]
     public let dark: [FMShadowLayer]
 
@@ -570,7 +733,7 @@ public struct FMShadowToken: Sendable {
 }
 
 /// 动效时长。三档是硬约束（见 docs/design-system.md「动效」），不要新增档位。
-public struct FMDuration: Sendable, Hashable {
+nonisolated public struct FMDuration: Sendable, Hashable {
     public let milliseconds: Double
 
     public init(milliseconds: Double) {
@@ -587,7 +750,7 @@ public struct FMDuration: Sendable, Hashable {
 }
 
 /// 三次贝塞尔曲线，与 CSS 的 cubic-bezier(x1,y1,x2,y2) 一一对应。
-public struct FMCurve: Sendable, Hashable {
+nonisolated public struct FMCurve: Sendable, Hashable {
     public let x1: Double
     public let y1: Double
     public let x2: Double
@@ -612,60 +775,48 @@ ${colorSection}
 
 ${shapeStyleSection}
 
-/// 圆角阶梯（基准 \`--radius\` = ${radiusBase}pt）。
-/// 控件 10 / 卡片 14 / 弹窗 18 是常用三档，其余按倍数推导。
-public enum FMRadius {
+/// Tone UI Apple G² 连续曲率圆角阶梯（sm=6 / md=10 / lg=16 / xl=22 / pill=9999）。
+nonisolated public enum FMRadius {
 ${radiusSection}
 }
 
 /// 两层阴影：贴边的 contact + 弥散的 ambient。亮色暖调，暗色归零。
-public enum FMShadow {
+nonisolated public enum FMShadow {
 ${shadowSection}
 }
 
-/// 动效：时长三档 + 曲线三条。
-public enum FMMotion {
+/// 动效：时长三档 + 曲线四条（含退出加速曲线 \`exit\`）。
+nonisolated public enum FMMotion {
 ${motionSection}
 }
 
-/// 玻璃材质参数（docs/liquid-glass-design.md）。原生端对应 .ultraThinMaterial + 这层 tint。
-public enum FMGlass {
-    /// \`--glass-blur\`：backdrop 模糊半径
+/// 玻璃材质参数（仅限临时浮层 / 吸顶条；普通卡片一律不透明）。
+nonisolated public enum FMGlass {
+    /// \`--tone-glass-blur\`：浮层 backdrop 模糊半径
     public static let blur: CGFloat = ${glassBlur}
-    /// \`--glass-saturate\`：backdrop 饱和度
+    /// \`--tone-glass-bar-blur\`：吸顶/吸底条模糊半径
+    public static let barBlur: CGFloat = ${glassBarBlur}
+    /// \`--tone-glass-saturate\`：backdrop 饱和度系数
     public static let saturate: Double = ${glassSaturate}
 }
 
-extension UIColor {
-    /// 让 FMRGBA.platform 在 iOS 侧也能直接变成 Color。
-    fileprivate var swiftUIColor: Color { Color(self) }
-}
-`;
-
-// macOS 侧需要同一份便利属性；用一个统一扩展处理，避免上面分支重复。
-const normalized = swift.replace(
-  `extension UIColor {
-    /// 让 FMRGBA.platform 在 iOS 侧也能直接变成 Color。
-    fileprivate var swiftUIColor: Color { Color(self) }
-}`,
-  `#if os(macOS)
+#if os(macOS)
 extension NSColor {
     /// FMRGBA.platform → SwiftUI Color。
-    fileprivate var swiftUIColor: Color { Color(nsColor: self) }
+    nonisolated fileprivate var swiftUIColor: Color { Color(nsColor: self) }
 }
 #else
 extension UIColor {
     /// FMRGBA.platform → SwiftUI Color。
-    fileprivate var swiftUIColor: Color { Color(self) }
+    nonisolated fileprivate var swiftUIColor: Color { Color(self) }
 }
-#endif`,
-);
+#endif
+`;
 
 /* ------------------------------------------------------------------ *
  * 6. 输出 Kotlin（Compose Multiplatform）
  *
- * Compose 同样没有 oklch，走的是同一套转换；颜色值必须与 Swift 侧逐位相同，
- * 否则 Android/Windows 与 macOS/iOS 的观感会漂。
+ * Compose 没有 oklch，颜色在生成期统一转为 ARGB；与 Swift 侧逐位同源。
  * ------------------------------------------------------------------ */
 
 const ktColor = (c) => {
@@ -680,36 +831,20 @@ const ktColor = (c) => {
   return `Color(0x${alpha}${hex})`;
 };
 
-const ktColorsBlock = (themeKey) => {
-  const lines = [];
-  for (const group of COLOR_GROUPS) {
-    for (const prop of group.tokens) {
-      const token = colorToken(prop);
-      lines.push(`        ${camel(prop)} = ${ktColor(token[themeKey])},`);
-    }
-  }
-  return lines.join("\n");
-};
+const ktColorsBlock = (themeKey) =>
+  ALL_COLOR_ENTRIES.map(
+    ({ name, token }) => `        ${name} = ${ktColor(token[themeKey])},`,
+  ).join("\n");
 
-const ktRadius = (name) => {
-  const factor = radiusMultipliers.get(name) ?? (name === "lg" ? 1 : undefined);
-  if (factor === undefined) {
-    throw new Error(
-      `圆角阶梯里没有 --radius-${name}，检查 index.css 的 @theme 块`,
-    );
-  }
-  return `${Number((radiusBase * factor).toFixed(2))}.dp`;
-};
+const KT_COLOR_FIELDS = ALL_COLOR_ENTRIES.map(
+  ({ name, prop }) => `    /** \`${prop}\` */\n    val ${name}: Color,`,
+).join("\n");
 
-const KT_COLOR_FIELDS = COLOR_GROUPS.flatMap((g) => g.tokens)
-  .map((prop) => `    /** \`${prop}\` */\n    val ${camel(prop)}: Color,`)
-  .join("\n");
-
-const kotlin = `// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/index.css 生成，请勿手改。
+const kotlin = `// 本文件由 scripts/apple/gen-theme.mjs 从 apps/web/src/styles/tone.css 与 apps/web/src/index.css 生成，请勿手改。
 // 重新生成：node scripts/apple/gen-theme.mjs（或 pnpm apple:theme）
 //
 // Compose 没有 oklch，颜色在生成期就转成 ARGB；同一份转换也用于 Swift 侧，
-// 两端色值逐位相同。禁止在 Kotlin 里手写十六进制色值。
+// 两端色值逐位相同。禁止在 Kotlin 业务代码里手写十六进制色值。
 
 package dev.flaremo.ui.theme
 
@@ -729,7 +864,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Tone UI (TN-BRAND-111 · Radix Sand × Pure Ink) 全部颜色 token，亮/暗各一份。 */
+/** Tone UI (TN-BRAND-111 v1.3 · Radix Sand × Pure Ink) 全部颜色 token，亮/暗各一份。 */
 @Immutable
 data class FlareMoColors(
 ${KT_COLOR_FIELDS}
@@ -743,49 +878,52 @@ val FlareMoDarkColors = FlareMoColors(
 ${ktColorsBlock("dark")}
 )
 
-/** 圆角阶梯（基准 ${radiusBase}dp）。控件/卡片/弹窗是常用三档。 */
+/** Tone UI Apple G² 连续曲率圆角阶梯（6 / 10 / 16 / 22 / 999dp）。控件/卡片/弹窗对应 md/lg/xl。 */
 @Immutable
 data class FlareMoRadii(
-    val sm: Dp = ${ktRadius("sm")},
-    val md: Dp = ${ktRadius("md")},
-    val lg: Dp = ${ktRadius("lg")},
-    val xl: Dp = ${ktRadius("xl")},
-    val xxl: Dp = ${ktRadius("2xl")},
-    val xxxl: Dp = ${ktRadius("3xl")},
-    val control: Dp = ${ktRadius("lg")},
-    val card: Dp = ${ktRadius("xl")},
-    val dialog: Dp = ${ktRadius("2xl")},
+    val sm: Dp = ${toneRadiusSm}.dp,
+    val md: Dp = ${toneRadiusMd}.dp,
+    val lg: Dp = ${toneRadiusLg}.dp,
+    val xl: Dp = ${toneRadiusXl}.dp,
+    val xxl: Dp = ${toneRadiusXl}.dp,
+    val xxxl: Dp = ${toneRadiusXl + 4}.dp,
+    val pill: Dp = 999.dp,
+    val control: Dp = ${toneRadiusMd}.dp,
+    val card: Dp = ${toneRadiusLg}.dp,
+    val dialog: Dp = ${toneRadiusXl}.dp,
 )
 
-/** 动效时长三档（毫秒）与曲线。 */
+/** 动效时长三档（毫秒，均 <= 250ms）。 */
 @Immutable
 data class FlareMoMotion(
-    val feedbackMs: Int = ${ms(light.get("--duration-fast"))},
-    val overlayMs: Int = ${ms(light.get("--duration-overlay"))},
-    val surfaceMs: Int = ${ms(light.get("--duration-surface"))},
+    val feedbackMs: Int = ${ms(scalar("--duration-fast"))},
+    val overlayMs: Int = ${ms(scalar("--duration-overlay"))},
+    val surfaceMs: Int = ${ms(scalar("--duration-surface"))},
 )
 
-/** 全站排版阶梯，字号/行高（sp）与 Web 端 Type Scale 对齐。 */
+/** 全站排版阶梯，字号/行高（sp）与 Web 端 Tone UI Type Scale 对齐（硬下限 12sp，字重 400/500/600）。 */
 @Immutable
 data class FlareMoTypography(
-    /** 统计大数 text-2xl */
-    val display: TextStyle = TextStyle(fontSize = 24.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+    /** 统计大数 text-2xl + tabular-nums */
+    val display: TextStyle = TextStyle(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
     /** 页面大标题 text-xl */
-    val title: TextStyle = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+    val title: TextStyle = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
     /** 弹窗/区域标题 text-base */
-    val headline: TextStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    val headline: TextStyle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
     /** 卡片标题 */
     val cardTitle: TextStyle = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
     /** 笔记正文 15sp / leading-7 */
     val body: TextStyle = TextStyle(fontSize = 15.sp, lineHeight = 28.sp),
+    /** 移动端输入框（硬下限 16sp） */
+    val input: TextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
     /** UI 说明 text-sm */
     val callout: TextStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
     /** 侧栏/导航项 13.5sp */
     val navigation: TextStyle = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp),
     /** 分组标签 text-xs */
     val label: TextStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, lineHeight = 16.sp),
-    /** 辅助信息（硬下限 12sp，汉字再小会粘连） */
-    val caption: TextStyle = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
+    /** 辅助信息（硬下限 12sp + tabular-nums） */
+    val caption: TextStyle = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
     /** 代码 */
     val monospace: TextStyle = TextStyle(fontSize = 13.sp, lineHeight = 20.sp),
 )
@@ -808,33 +946,35 @@ fun FlareMoTheme(
         LocalFlareMoTypography provides FlareMoTypography(),
         LocalFlareMoMotion provides FlareMoMotion(),
     ) {
-        // 把 token 映射进 Material3，让 M3 组件（TextField 等）也吃到同一套颜色。
+        // 把 Tone UI Pure Ink token 映射进 Material3，让 M3 组件也吃到同一套颜色。
         MaterialTheme(
             colorScheme = if (darkTheme) {
                 darkColorScheme(
-                    primary = colors.primary,
-                    onPrimary = colors.primaryForeground,
-                    background = colors.background,
-                    onBackground = colors.foreground,
-                    surface = colors.card,
-                    onSurface = colors.cardForeground,
-                    surfaceVariant = colors.muted,
-                    onSurfaceVariant = colors.mutedForeground,
+                    primary = colors.purePrimary,
+                    onPrimary = colors.onPurePrimary,
+                    background = colors.canvas,
+                    onBackground = colors.ink,
+                    surface = colors.surface,
+                    onSurface = colors.ink,
+                    surfaceVariant = colors.surfaceSubtle,
+                    onSurfaceVariant = colors.inkMuted,
                     outline = colors.border,
-                    error = colors.destructive,
+                    error = colors.danger,
+                    onError = colors.onDanger,
                 )
             } else {
                 lightColorScheme(
-                    primary = colors.primary,
-                    onPrimary = colors.primaryForeground,
-                    background = colors.background,
-                    onBackground = colors.foreground,
-                    surface = colors.card,
-                    onSurface = colors.cardForeground,
-                    surfaceVariant = colors.muted,
-                    onSurfaceVariant = colors.mutedForeground,
+                    primary = colors.purePrimary,
+                    onPrimary = colors.onPurePrimary,
+                    background = colors.canvas,
+                    onBackground = colors.ink,
+                    surface = colors.surface,
+                    onSurface = colors.ink,
+                    surfaceVariant = colors.surfaceSubtle,
+                    onSurfaceVariant = colors.inkMuted,
                     outline = colors.border,
-                    error = colors.destructive,
+                    error = colors.danger,
+                    onError = colors.onDanger,
                 )
             },
             content = content,
@@ -864,16 +1004,16 @@ if (process.argv.includes("--check")) {
     process.exit(1);
   }
   const current = readFileSync(OUT_PATH, "utf8");
-  if (current !== normalized) {
+  if (current !== swift) {
     console.error(
-      "✗ Theme.swift 与 index.css 不一致，跑 node scripts/apple/gen-theme.mjs 重新生成",
+      "✗ Theme.swift 与 tone.css / index.css 不一致，跑 node scripts/apple/gen-theme.mjs 重新生成",
     );
     process.exit(1);
   }
   if (existsSync(KT_OUT_PATH)) {
     if (readFileSync(KT_OUT_PATH, "utf8") !== kotlin) {
       console.error(
-        "✗ Theme.kt 与 index.css 不一致，跑 node scripts/apple/gen-theme.mjs 重新生成",
+        "✗ Theme.kt 与 tone.css / index.css 不一致，跑 node scripts/apple/gen-theme.mjs 重新生成",
       );
       process.exit(1);
     }
@@ -884,9 +1024,9 @@ if (process.argv.includes("--check")) {
   process.exit(0);
 }
 
-writeFileSync(OUT_PATH, normalized, "utf8");
+writeFileSync(OUT_PATH, swift, "utf8");
 console.log(
-  `✓ 已生成 ${OUT_PATH.replace(`${REPO}/`, "")} (${normalized.length} 字节)`,
+  `✓ 已生成 ${OUT_PATH.replace(`${REPO}/`, "")} (${swift.length} 字节)`,
 );
 
 // Kotlin 工程还没建时（目录不存在）只提示不报错——生成器要能在骨架之前跑。

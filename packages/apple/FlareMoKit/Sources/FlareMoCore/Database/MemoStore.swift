@@ -123,8 +123,14 @@ public struct MemoStore: Sendable {
         now: ISOTimestamp = .now()
     ) throws -> Memo {
         let trimmedContent = try Self.validatedContent(content)
-        let id = UUIDv7.generateString()
+        let id = Self.canonicalID(UUIDv7.generateString())
         var memoPayload = payload
+        if memoPayload.tags == nil {
+            let extracted = MemoTagExtractor.extract(from: trimmedContent)
+            if !extracted.isEmpty {
+                memoPayload.tags = extracted
+            }
+        }
         if memoPayload.clientID == nil {
             memoPayload.clientID = id
         }
@@ -199,6 +205,15 @@ public struct MemoStore: Sendable {
             if let trimmedContent {
                 memo.content = trimmedContent
                 changes["content"] = .string(trimmedContent)
+                if payload == nil {
+                    let extracted = MemoTagExtractor.extract(from: trimmedContent)
+                    var updatedPayload = memo.payload
+                    updatedPayload.tags = extracted.isEmpty ? nil : extracted
+                    if updatedPayload != memo.payload {
+                        memo.payload = updatedPayload
+                        changes["payload"] = try JSONValue.encoding(updatedPayload)
+                    }
+                }
             }
             if let payload {
                 memo.payload = payload
@@ -230,6 +245,81 @@ public struct MemoStore: Sendable {
         id: String, isPinned: Bool, now: ISOTimestamp = .now()
     ) throws -> Memo {
         try update(id: id, pinned: isPinned, now: now)
+    }
+
+    /// 归档：`status='archived'`，版本 +1，可随时恢复。
+    @discardableResult
+    public func archive(id: String, now: ISOTimestamp = .now()) throws -> Memo {
+        try database.write { db in
+            guard let existing = try Memo.fetchOne(db, key: id) else {
+                throw MemoStoreError.memoNotFound(id)
+            }
+            if existing.status == .archived, existing.deletedAt == nil {
+                return existing
+            }
+            var memo = existing
+            memo.status = .archived
+            memo.deletedAt = nil
+            memo.version = existing.version + 1
+            memo.updatedAt = now
+            try memo.update(db)
+            try enqueueMemoUpdate(
+                db: db, memo: memo, expectedVersion: existing.version,
+                changes: [
+                    "status": .string(MemoStatus.archived.rawValue),
+                ],
+                op: .update, now: now)
+            return memo
+        }
+    }
+
+    /// 取消归档（移回时间线）。
+    @discardableResult
+    public func unarchive(id: String, now: ISOTimestamp = .now()) throws -> Memo {
+        try restore(id: id, now: now)
+    }
+
+    /// 批量查每条记录的评论数（排除已软删评论），避免列表 N+1 查询。
+    public func commentCounts(for memoIDs: [String]) throws -> [String: Int] {
+        guard !memoIDs.isEmpty else { return [:] }
+        return try database.read { db in
+            var counts: [String: Int] = [:]
+            let placeholders = Array(repeating: "?", count: memoIDs.count).joined(separator: ",")
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT r.related_memo_id AS parent_id, COUNT(*) AS cnt
+                    FROM memo_relations r
+                    JOIN memos m ON m.id = r.memo_id
+                    WHERE r.type = 'comment'
+                      AND m.status = 'normal'
+                      AND m.deleted_at IS NULL
+                      AND r.related_memo_id IN (\(placeholders))
+                    GROUP BY r.related_memo_id
+                    """,
+                arguments: StatementArguments(memoIDs)
+            )
+            for row in rows {
+                if let parentID: String = row["parent_id"], let count: Int = row["cnt"] {
+                    counts[parentID] = count
+                }
+            }
+            return counts
+        }
+    }
+
+    /// 生成/归一化服务端标准 ID：`memos/<lowercase-uuid>`。
+    public static func canonicalID(_ raw: String) -> String {
+        let lower = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return lower.hasPrefix("memos/") ? lower : "memos/\(lower)"
+    }
+
+    /// 剥离 `memos/` 前缀，供 `PATCH/DELETE /api/app/memos/:id` 路径段使用。
+    public static func bareID(_ id: String) -> String {
+        if id.hasPrefix("memos/") {
+            return String(id.dropFirst("memos/".count))
+        }
+        return id
     }
 
     /// 软删（进回收站）：`status='trashed'` + `deleted_at`，版本 +1。
@@ -284,6 +374,73 @@ public struct MemoStore: Sendable {
                 ],
                 op: .update, now: now)
             return memo
+        }
+    }
+
+    /// 彻底删除一条记录（本地直接移除行与关联关系；若尚未上送过 `create`，仅移除待发队列，否则入队 `DELETE ?hard=true`）。
+    public func hardDelete(id: String, now: ISOTimestamp = .now()) throws {
+        try database.write { db in
+            try Self.hardDeleteInTransaction(db: db, id: id, now: now)
+        }
+    }
+
+    /// 清空回收站（批量彻底删除全部 `status = 'trashed'` 的非评论记录），返回清理条数。
+    @discardableResult
+    public func emptyTrash(now: ISOTimestamp = .now()) throws -> Int {
+        try database.write { db in
+            let ids = try String.fetchAll(
+                db,
+                sql: """
+                    SELECT m.id FROM memos m
+                    WHERE m.status = 'trashed' AND \(Self.notCommentCondition(alias: "m"))
+                    """
+            )
+            for id in ids {
+                try Self.hardDeleteInTransaction(db: db, id: id, now: now)
+            }
+            return ids.count
+        }
+    }
+
+    private static func hardDeleteInTransaction(db: Database, id: String, now: ISOTimestamp) throws {
+        // 先找出挂在这条记录下的评论 ID，一并清理本地孤儿评论行。
+        let childCommentIDs = try String.fetchAll(
+            db,
+            sql: "SELECT memo_id FROM memo_relations WHERE related_memo_id = ? AND type = 'comment'",
+            arguments: [id]
+        )
+        let hadPendingCreate = try Int.fetchOne(
+            db,
+            sql: "SELECT COUNT(*) FROM outbox WHERE entity = 'memo' AND entity_id = ? AND op = 'create'",
+            arguments: [id]
+        ) ?? 0
+
+        try db.execute(
+            sql: "DELETE FROM outbox WHERE entity_id = ? AND entity IN ('memo', 'relation')",
+            arguments: [id]
+        )
+        for commentID in childCommentIDs {
+            try db.execute(sql: "DELETE FROM outbox WHERE entity_id = ?", arguments: [commentID])
+            try db.execute(sql: "DELETE FROM memos WHERE id = ?", arguments: [commentID])
+        }
+        try db.execute(
+            sql: "DELETE FROM memo_relations WHERE memo_id = ? OR related_memo_id = ?",
+            arguments: [id, id]
+        )
+        try db.execute(sql: "DELETE FROM memos WHERE id = ?", arguments: [id])
+
+        // 仅当记录已经存在于远端（本地没有未发送的 create）时，才向服务端排入硬删请求。
+        if hadPendingCreate == 0 {
+            let item = OutboxItem(
+                id: UUIDv7.generateString(),
+                op: .delete,
+                entity: .memo,
+                entityId: id,
+                payload: ["hard": .bool(true)],
+                idempotencyKey: UUIDv7.generateString(),
+                createdAt: now
+            )
+            try OutboxStore.enqueue(item, in: db)
         }
     }
 

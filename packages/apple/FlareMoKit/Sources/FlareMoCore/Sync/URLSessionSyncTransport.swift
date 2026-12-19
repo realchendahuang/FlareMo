@@ -9,17 +9,21 @@ import Foundation
 /// （下面的单测夹具就是后端实际吐出来的 JSON）。
 public struct SyncHTTPConfiguration: Sendable {
     public var baseURL: URL
-    /// 取 access token。401 时由认证层负责刷新后再调一次。
+    /// 取 access token。
     public var accessToken: @Sendable () async throws -> String
+    /// 收到 401 时强制刷新令牌并返回新 token（可选；未设置时直接抛 `.unauthorized`）。
+    public var onUnauthorizedRefresh: (@Sendable () async throws -> String)?
     public var session: URLSession
 
     public init(
         baseURL: URL,
         accessToken: @escaping @Sendable () async throws -> String,
+        onUnauthorizedRefresh: (@Sendable () async throws -> String)? = nil,
         session: URLSession = .shared
     ) {
         self.baseURL = baseURL
         self.accessToken = accessToken
+        self.onUnauthorizedRefresh = onUnauthorizedRefresh
         self.session = session
     }
 }
@@ -76,6 +80,9 @@ public struct URLSessionSyncTransport: SyncTransport {
     }
 
     private func pushOne(_ operation: PushOperation) async throws -> PushResult {
+        if operation.entity == "relation" {
+            return try await pushCommentRelation(operation)
+        }
         let memoPath = "api/app/memos"
         var urlRequest: URLRequest
         switch operation.op {
@@ -84,19 +91,39 @@ public struct URLSessionSyncTransport: SyncTransport {
             urlRequest.httpMethod = "POST"
             urlRequest.httpBody = try Self.encoder.encode(operation.payload)
         case "update", "delete":
-            urlRequest = URLRequest(
-                url: configuration.baseURL.appendingPathComponent("\(memoPath)/\(operation.entityId)")
-            )
-            urlRequest.httpMethod = "PATCH"
-            var body = operation.payload
-            if let expected = operation.expectedVersion {
-                // 服务端能力位 `optimistic_lock` 为 0 时忽略这个字段（§4.6），不会报错。
-                body["expected_version"] = .int(expected)
+            let bareID = MemoStore.bareID(operation.entityId)
+            let isHardDelete: Bool = {
+                guard operation.op == "delete", case let .bool(flag) = operation.payload["hard"] else {
+                    return false
+                }
+                return flag
+            }()
+            if isHardDelete {
+                var components = URLComponents(
+                    url: configuration.baseURL.appendingPathComponent("\(memoPath)/\(bareID)"),
+                    resolvingAgainstBaseURL: false
+                )
+                components?.queryItems = [URLQueryItem(name: "hard", value: "true")]
+                guard let url = components?.url else {
+                    throw SyncError.retryable("URL 组合失败")
+                }
+                urlRequest = URLRequest(url: url)
+                urlRequest.httpMethod = "DELETE"
+            } else {
+                urlRequest = URLRequest(
+                    url: configuration.baseURL.appendingPathComponent("\(memoPath)/\(bareID)")
+                )
+                urlRequest.httpMethod = "PATCH"
+                var body = operation.payload
+                if let expected = operation.expectedVersion {
+                    // 服务端能力位 `optimistic_lock` 为 0 时忽略这个字段（§4.6），不会报错。
+                    body["expected_version"] = .int(expected)
+                }
+                if operation.op == "delete" {
+                    body["status"] = .string("trashed")
+                }
+                urlRequest.httpBody = try Self.encoder.encode(body)
             }
-            if operation.op == "delete" {
-                body["status"] = .string("trashed")
-            }
-            urlRequest.httpBody = try Self.encoder.encode(body)
         default:
             return PushResult(
                 idempotencyKey: operation.idempotencyKey,
@@ -120,6 +147,15 @@ public struct URLSessionSyncTransport: SyncTransport {
             )
         } catch SyncError.unauthorized {
             throw SyncError.unauthorized
+        } catch let SyncHTTPFailure.status(code, _) where code == 404 && operation.op == "delete" {
+            // 服务端已彻底删除该记录：视为幂等完成，避免无限退避重试。
+            return PushResult(
+                idempotencyKey: operation.idempotencyKey,
+                status: "applied",
+                version: nil,
+                message: nil,
+                serverMemo: nil
+            )
         } catch let SyncHTTPFailure.status(code, data) where code == 409 {
             // 冲突：服务端带回最新正文时用它覆盖本地（LWW）。
             let memo = try? Self.decoder.decode(RemoteMemo.self, from: data)
@@ -141,11 +177,69 @@ public struct URLSessionSyncTransport: SyncTransport {
         }
     }
 
+    private func pushCommentRelation(_ operation: PushOperation) async throws -> PushResult {
+        guard operation.op == "create",
+              case let .string(parentID) = operation.payload["parent_memo_id"] ?? operation.payload["related_memo_id"],
+              case let .string(content) = operation.payload["content"]
+        else {
+            return PushResult(
+                idempotencyKey: operation.idempotencyKey,
+                status: "error",
+                version: nil,
+                message: "不支持的关系操作：\(operation.op)",
+                serverMemo: nil
+            )
+        }
+        let bareParent = MemoStore.bareID(parentID)
+        var urlRequest = URLRequest(
+            url: configuration.baseURL.appendingPathComponent("api/app/memos/\(bareParent)/comments")
+        )
+        urlRequest.httpMethod = "POST"
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var body: [String: JSONValue] = ["content": .string(content)]
+        if let clientId = operation.clientId, !clientId.isEmpty {
+            body["client_id"] = .string(clientId)
+        }
+        urlRequest.httpBody = try Self.encoder.encode(body)
+        do {
+            let data = try await send(urlRequest, method: "POST")
+            let serverID = Self.extractCreatedCommentID(from: data)
+            return PushResult(
+                idempotencyKey: operation.idempotencyKey,
+                status: "applied",
+                version: nil,
+                message: nil,
+                serverMemo: nil,
+                serverEntityId: serverID
+            )
+        } catch SyncError.unauthorized {
+            throw SyncError.unauthorized
+        } catch {
+            return PushResult(
+                idempotencyKey: operation.idempotencyKey,
+                status: "error",
+                version: nil,
+                message: String(describing: error),
+                serverMemo: nil
+            )
+        }
+    }
+
     // MARK: 公共
 
-    private func send(_ request: URLRequest, method: String) async throws -> Data {
+    private func send(
+        _ request: URLRequest,
+        method: String,
+        allowRefreshRetry: Bool = true,
+        overrideToken: String? = nil
+    ) async throws -> Data {
         var request = request
-        let token = try await configuration.accessToken()
+        let token: String
+        if let overrideToken {
+            token = overrideToken
+        } else {
+            token = try await configuration.accessToken()
+        }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
         let (data, response): (Data, URLResponse)
@@ -160,15 +254,54 @@ public struct URLSessionSyncTransport: SyncTransport {
         switch http.statusCode {
         case 200..<300:
             return data
-        case 401, 403:
+        case 401:
+            if allowRefreshRetry, let refresh = configuration.onUnauthorizedRefresh {
+                do {
+                    let freshToken = try await refresh()
+                    return try await send(
+                        request,
+                        method: method,
+                        allowRefreshRetry: false,
+                        overrideToken: freshToken
+                    )
+                } catch {
+                    throw SyncError.unauthorized
+                }
+            }
+            throw SyncError.unauthorized
+        case 403:
             throw SyncError.unauthorized
         case 410:
             throw SyncError.cursorExpired
+        case 404:
+            throw SyncHTTPFailure.status(404, data)
         case 409:
             throw SyncHTTPFailure.status(409, data)
         default:
             throw SyncError.retryable("HTTP \(http.statusCode)")
         }
+    }
+
+    /// 解析 `POST /api/app/memos/:parentId/comments` 返回的服务端评论 ID（兼容 `name` / `id` / `memo.name` / `memo.id`）。
+    static func extractCreatedCommentID(from data: Data) -> String? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        if let name = object["name"] as? String, !name.isEmpty {
+            return MemoStore.canonicalID(name)
+        }
+        if let id = object["id"] as? String, !id.isEmpty {
+            return MemoStore.canonicalID(id)
+        }
+        if let nested = object["memo"] as? [String: Any] {
+            if let name = nested["name"] as? String, !name.isEmpty {
+                return MemoStore.canonicalID(name)
+            }
+            if let id = nested["id"] as? String, !id.isEmpty {
+                return MemoStore.canonicalID(id)
+            }
+        }
+        return nil
     }
 
     static var decoder: JSONDecoder {

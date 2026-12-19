@@ -22,24 +22,73 @@ public struct SyncEngine: Sendable {
         self.remoteApply = RemoteApplyStore(database: database)
     }
 
-    /// 一轮完整同步：先拉（拿到别人的改动），再推（把自己的改动送出去）。
+    /// 一轮完整同步：先拉（排空所有增量分页），再推（连续送完就绪 outbox 批次）。
     ///
     /// 顺序不是随意的：先拉能把服务端的最新版本取回来，后面推的时候
     /// `expected_version` 才是准的，冲突会显著变少。
     public func runOnce(pageLimit: Int = 200, pushLimit: Int = 20) async -> SyncRunSummary {
         var summary = SyncRunSummary()
         do {
-            summary.pull = try await pullOnce(pageLimit: pageLimit)
+            summary.pull = try await pullAllPages(pageLimit: pageLimit)
+        } catch SyncError.cursorExpired {
+            // 服务端 410：游标早于裁剪窗口，清空事实层（保留 outbox/blobs）后全量重拉。
+            do {
+                _ = try database.prepareFullResync()
+                summary.pull = try await pullAllPages(pageLimit: pageLimit)
+            } catch {
+                summary.pullError = String(describing: error)
+                return summary
+            }
         } catch {
             summary.pullError = String(describing: error)
             return summary
         }
         do {
-            summary.push = try await pushOnce(limit: pushLimit)
+            summary.push = try await pushAllBatches(limit: pushLimit)
         } catch {
             summary.pushError = String(describing: error)
         }
         return summary
+    }
+
+    private func pullAllPages(pageLimit: Int, maxPages: Int = 20) async throws -> PullSummary {
+        var totalApplied = 0
+        var lastNextSince = 0
+        var hasMore = false
+        for _ in 0..<maxPages {
+            let page = try await pullOnce(pageLimit: pageLimit)
+            totalApplied += page.applied
+            lastNextSince = page.nextSince
+            hasMore = page.hasMore
+            if !page.hasMore || page.applied == 0 {
+                break
+            }
+        }
+        return PullSummary(applied: totalApplied, nextSince: lastNextSince, hasMore: hasMore)
+    }
+
+    private func pushAllBatches(limit: Int, maxBatches: Int = 10) async throws -> PushSummary {
+        var totalAttempted = 0
+        var totalApplied = 0
+        var totalConflicts = 0
+        var totalRetried = 0
+        for _ in 0..<maxBatches {
+            let batch = try await pushOnce(limit: limit)
+            totalAttempted += batch.attempted
+            totalApplied += batch.applied
+            totalConflicts += batch.conflicts
+            totalRetried += batch.retried
+            // 没有剩余项或本批全部进入退避时立即收手，避免死循环。
+            if batch.attempted < limit || (batch.applied == 0 && batch.conflicts == 0) {
+                break
+            }
+        }
+        return PushSummary(
+            attempted: totalAttempted,
+            applied: totalApplied,
+            conflicts: totalConflicts,
+            retried: totalRetried
+        )
     }
 
     // MARK: 拉
@@ -58,14 +107,30 @@ public struct SyncEngine: Sendable {
             return PullSummary(applied: 0, nextSince: state.seq, hasMore: page.hasMore)
         }
 
-        // v1 只落 memo（附件/文章等实体在 M1+ 接），其余引用先跳过但不阻塞水位。
-        let memoIDs = page.changes
-            .filter { $0.entity == "memo" && $0.op != "delete" }
-            .map(\.entityId)
+        // 拉回 memo 与 relation 正文；单次 hydrate 服务端上限 200 id，按 180 分片。
+        let memoIDs = Array(
+            Set(
+                page.changes
+                    .filter { $0.entity == "memo" && $0.op != "delete" }
+                    .map(\.entityId)
+            )
+        ).sorted()
+        let relationIDs = Array(
+            Set(
+                page.changes
+                    .filter { $0.entity == "relation" && $0.op != "delete" }
+                    .map(\.entityId)
+            )
+        ).sorted()
 
-        if !memoIDs.isEmpty {
-            let hydration = try await transport.hydrate(HydrateRequest(memoIds: memoIDs))
+        for chunk in Self.chunked(memoIDs, size: 180) {
+            let hydration = try await transport.hydrate(HydrateRequest(memoIds: chunk))
             try remoteApply.apply(memos: hydration.memos)
+            try remoteApply.apply(relations: hydration.relations)
+        }
+        for chunk in Self.chunked(relationIDs, size: 180) {
+            let hydration = try await transport.hydrate(HydrateRequest(relationIds: chunk))
+            try remoteApply.apply(relations: hydration.relations)
         }
 
         // 删除也是变更：服务端 hydrate 不会返回已删除的行，这里直接落墓碑。
@@ -128,6 +193,15 @@ public struct SyncEngine: Sendable {
             }
             switch result.status {
             case "applied", "duplicate":
+                if item.entity == .relation,
+                   item.op == .create,
+                   let serverID = result.serverEntityId,
+                   !serverID.isEmpty,
+                   serverID != item.entityId
+                {
+                    try MemoCommentStore(database: database, userId: "")
+                        .reconcileCommentID(localID: item.entityId, serverID: serverID)
+                }
                 try outbox.complete(id: item.id)
                 applied += 1
             case "conflict":
@@ -162,6 +236,18 @@ public struct SyncEngine: Sendable {
         if case let .int(number) = value { return number }
         if case let .double(number) = value { return Int(number) }
         return nil
+    }
+
+    private static func chunked(_ items: [String], size: Int) -> [[String]] {
+        guard !items.isEmpty, size > 0 else { return [] }
+        var chunks: [[String]] = []
+        var offset = 0
+        while offset < items.count {
+            let end = min(offset + size, items.count)
+            chunks.append(Array(items[offset..<end]))
+            offset = end
+        }
+        return chunks
     }
 
     private static func operation(from item: OutboxItem) -> PushOperation {

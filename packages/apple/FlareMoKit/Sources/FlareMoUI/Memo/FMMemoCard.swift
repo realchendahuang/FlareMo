@@ -154,9 +154,9 @@ public struct FMMemoCard: View {
     private var commentBadge: some View {
         HStack(spacing: 3) {
             Image(systemName: "bubble.left")
-                .font(.system(size: 11))
+                .font(.system(size: 12))
             Text("\(memo.commentCount)")
-                .font(.system(size: 11).monospacedDigit())
+                .font(.system(size: 12).monospacedDigit())
         }
         .foregroundStyle(FMColor.mutedForeground.color)
         .accessibilityLabel("\(memo.commentCount) 条评论")
