@@ -21,12 +21,12 @@ export function ComposerCanvasHeader({
     <div className="flex h-12 shrink-0 items-center justify-between border-b border-tone-border px-4 sm:px-6">
       <div className="flex items-center gap-2 text-[13px] text-tone-ink-muted">
         <DialogTitle className="sr-only">{t("composer.type.memo")}</DialogTitle>
-        <div className="flex items-center gap-1.5">
-          <CheckIcon className="size-3.5 text-[var(--tone-success-ink)]" />
-          <span>{t("composer.fullscreen.savedLocally")}</span>
-        </div>
         {charCount > 0 && (
           <>
+            <div className="flex items-center gap-1.5">
+              <CheckIcon className="size-3.5 text-[var(--tone-success-ink)]" />
+              <span>{t("composer.fullscreen.savedLocally")}</span>
+            </div>
             <span aria-hidden="true" className="text-tone-ink-faint">
               ·
             </span>
@@ -38,7 +38,7 @@ export function ComposerCanvasHeader({
                 <span aria-hidden="true" className="text-tone-ink-faint">
                   ·
                 </span>
-                <span>
+                <span className="tone-tabular">
                   {t("composer.fullscreen.readingTime", {
                     minutes: readingTimeMinutes,
                   })}

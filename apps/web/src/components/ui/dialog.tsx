@@ -40,7 +40,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-ink/25 dark:bg-tone-bg/65 duration-200 ease-signal supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards",
+        "fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-ink/30 dark:bg-tone-bg/70 duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards",
         className
       )}
       {...props}
@@ -63,7 +63,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "tone-glass-floating tone-focus fixed top-1/2 left-1/2 z-[var(--tone-z-modal)] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[var(--tone-radius-xl)] border border-tone-border bg-tone-popover p-5 text-sm text-tone-ink shadow-[var(--tone-shadow-popover)] duration-200 ease-signal sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-97",
+          "tone-glass-floating tone-focus fixed top-1/2 left-1/2 z-[var(--tone-z-modal)] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[var(--tone-radius-xl)] border border-tone-border p-5 text-sm text-tone-ink shadow-[var(--tone-shadow-popover)] duration-200 ease-signal sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-97",
           className
         )}
         {...props}

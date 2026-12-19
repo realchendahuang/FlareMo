@@ -260,15 +260,21 @@ export function FlareMoApp() {
           )}
           {showOnThisDayBanner && (
             <Link
-              className="tone-focus mb-3 flex items-center gap-2.5 rounded-[var(--tone-radius-lg)] border border-tone-accent-border bg-tone-accent-soft px-3.5 py-2.5 text-sm text-tone-ink motion-safe:animate-rise motion-safe:transition-[background-color,border-color] motion-safe:duration-150 hover:border-tone-accent"
+              className="tone-focus flex items-center gap-2.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface px-3.5 py-2 text-sm text-tone-ink-secondary motion-safe:transition-[background-color,border-color,color] motion-safe:duration-150 hover:border-tone-border-strong hover:bg-tone-hover hover:text-tone-ink"
               data-testid="on-this-day-banner"
               to="/review/daily"
             >
-              <CalendarDaysIcon className="shrink-0 text-tone-accent-ink" />
+              <CalendarDaysIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-tone-ink-muted"
+              />
               <span className="min-w-0 flex-1 truncate">
                 {t("review.onThisDayBanner", { count: reviewRemaining })}
               </span>
-              <ChevronRightIcon className="shrink-0 text-tone-ink-muted" />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-tone-ink-faint rtl:-scale-x-100"
+              />
             </Link>
           )}
           {semanticEnabled &&

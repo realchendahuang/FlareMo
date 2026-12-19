@@ -175,7 +175,7 @@ export const MemoCard = memo(function MemoCard({
         isEditing &&
           "border-tone-border-strong shadow-[var(--tone-shadow-card)]",
       )}
-      style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }}
+      style={{ animationDelay: `${Math.min(index, 4) * 20}ms` }}
     >
       <MemoCardHeader
         commentAction={

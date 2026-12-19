@@ -1,5 +1,6 @@
-import { KeyRoundIcon, MailIcon, RefreshCcwIcon } from "lucide-react";
+import { KeyRoundIcon, MailIcon } from "lucide-react";
 import { useState } from "react";
+import { Spinner } from "@/components/ui/spinner";
 import { InfoTip } from "@/components/info-tip";
 import {
   SettingsRow,
@@ -182,13 +183,7 @@ export function AccountCredentialsSection({
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={changeEmailIsPending} type="submit">
-                {changeEmailIsPending && (
-                  <RefreshCcwIcon
-                    className="animate-spin"
-                    data-icon="inline-start"
-                  />
-                )}
+              <Button loading={changeEmailIsPending} type="submit">
                 {t("auth.changeEmail")}
               </Button>
             </DialogFooter>
@@ -267,13 +262,7 @@ export function AccountCredentialsSection({
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={changePasswordIsPending} type="submit">
-                {changePasswordIsPending && (
-                  <RefreshCcwIcon
-                    className="animate-spin"
-                    data-icon="inline-start"
-                  />
-                )}
+              <Button loading={changePasswordIsPending} type="submit">
                 {t("auth.changePassword")}
               </Button>
             </DialogFooter>
@@ -348,7 +337,6 @@ export function DeleteAccountSection({
           <AlertDialogFooter>
             <AlertDialogCancel
               disabled={deleteAccountIsPending}
-              variant="ghost"
               onClick={() => {
                 setDeletePassword("");
               }}
@@ -365,12 +353,7 @@ export function DeleteAccountSection({
                 });
               }}
             >
-              {deleteAccountIsPending && (
-                <RefreshCcwIcon
-                  className="animate-spin"
-                  data-icon="inline-start"
-                />
-              )}
+              {deleteAccountIsPending && <Spinner data-icon="inline-start" />}
               {t("auth.deleteAccountSubmit")}
             </AlertDialogAction>
           </AlertDialogFooter>

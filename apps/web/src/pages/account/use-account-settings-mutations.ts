@@ -114,6 +114,7 @@ export function useAccountSettingsMutations({
   const updateProfileMutation = useMutation({
     mutationFn: updateCurrentUserProfile,
     onSuccess: async () => {
+      toast.success(t("toast.saved"));
       await queryClient.invalidateQueries({
         queryKey: queryKeys.currentUser,
       });
@@ -124,6 +125,7 @@ export function useAccountSettingsMutations({
   const uploadAvatarMutation = useMutation({
     mutationFn: uploadAvatar,
     onSuccess: async () => {
+      toast.success(t("toast.saved"));
       await queryClient.invalidateQueries({
         queryKey: queryKeys.currentUser,
       });
@@ -134,6 +136,7 @@ export function useAccountSettingsMutations({
   const deleteAvatarMutation = useMutation({
     mutationFn: deleteAvatar,
     onSuccess: async () => {
+      toast.success(t("toast.saved"));
       await queryClient.invalidateQueries({
         queryKey: queryKeys.currentUser,
       });
@@ -156,6 +159,7 @@ export function useAccountSettingsMutations({
       if (result.error) throw result.error;
     },
     onSuccess: async () => {
+      toast.success(t("toast.saved"));
       await session.refetch();
       await queryClient.invalidateQueries({
         queryKey: queryKeys.currentUser,
@@ -176,12 +180,22 @@ export function useAccountSettingsMutations({
       });
       if (result.error) throw result.error;
     },
+    onSuccess: () => {
+      toast.success(t("toast.saved"));
+    },
   });
 
   const changeEmailMutation = useMutation({
     mutationFn: changeEmail,
     onSuccess: async (result) => {
       setEmailVerificationPending(result.verification_sent === true);
+      toast.success(
+        t(
+          result.verification_sent
+            ? "auth.emailChangeVerificationSent"
+            : "toast.saved",
+        ),
+      );
       await session.refetch();
     },
   });
@@ -203,6 +217,7 @@ export function useAccountSettingsMutations({
   const revokeTokenMutation = useMutation({
     mutationFn: revokePersonalAccessToken,
     onSuccess: async () => {
+      toast.success(t("toast.updated"));
       await queryClient.invalidateQueries({
         queryKey: queryKeys.personalAccessTokens,
       });
@@ -212,6 +227,7 @@ export function useAccountSettingsMutations({
   const deleteTokenMutation = useMutation({
     mutationFn: deletePersonalAccessToken,
     onSuccess: async () => {
+      toast.success(t("toast.deleted"));
       await queryClient.invalidateQueries({
         queryKey: queryKeys.personalAccessTokens,
       });

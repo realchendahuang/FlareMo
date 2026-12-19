@@ -16,18 +16,14 @@ import {
 } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { toast } from "sonner";
-import { deleteTask, type Task, type TaskStatus, updateTask } from "@/api";
-import { formatScheduleDay } from "@/components/composer/composer-schedule-menu";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+  deleteTask,
+  restoreTask,
+  type Task,
+  type TaskStatus,
+  updateTask,
+} from "@/api";
+import { formatScheduleDay } from "@/components/composer/composer-schedule-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -79,7 +75,6 @@ export function TaskCard({
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   // Optimistic status flips so slow connections still feel instant; the
   // board re-syncs from the server on settle.
@@ -115,6 +110,16 @@ export function TaskCard({
     },
   });
 
+  const restoreMutation = useMutation({
+    mutationFn: () => restoreTask(stripResourceName(task.id, "tasks")),
+    onSuccess: () => {
+      toast.success(t("toast.restored"));
+      onMutated();
+    },
+    onError: (error) =>
+      toast.error(errorMessage(error, t("toast.requestFailed"))),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: () => deleteTask(stripResourceName(task.id, "tasks")),
     onMutate: async () => {
@@ -129,7 +134,12 @@ export function TaskCard({
       return snapshots;
     },
     onSuccess: () => {
-      toast.success(t("toast.taskDeleted"));
+      toast.success(t("toast.movedToTrash"), {
+        action: {
+          label: t("common.undo"),
+          onClick: () => restoreMutation.mutate(),
+        },
+      });
       onMutated();
     },
     onError: (error, _input, snapshots) => {
@@ -204,7 +214,7 @@ export function TaskCard({
           <div className="flex items-start gap-2">
             <button
               aria-label={t(ADVANCE_KEY[task.status])}
-              className="tone-focus mt-0.5 shrink-0 cursor-pointer rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:text-tone-ink"
+              className="tone-focus relative mt-0.5 shrink-0 cursor-pointer rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:text-tone-ink [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']"
               title={t(ADVANCE_KEY[task.status])}
               type="button"
               onClick={advance}
@@ -269,10 +279,10 @@ export function TaskCard({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
-                  onClick={() => setConfirmingDelete(true)}
+                  onClick={() => deleteMutation.mutate()}
                 >
                   <Trash2Icon data-icon="inline-start" />
-                  {t("common.delete")}
+                  {t("memo.moveToTrash")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -312,25 +322,6 @@ export function TaskCard({
         onOpenChange={setEditing}
         onSaved={onMutated}
       />
-      <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("projects.deleteTaskTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("projects.deleteTaskDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteMutation.mutate()}
-              variant="destructive"
-            >
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

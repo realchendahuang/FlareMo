@@ -57,6 +57,12 @@ export const KO_SHOWCASE: ShowcaseContent = {
     justNow: "방금",
     clearFilter: "✕ 전체",
     recordPrefix: "기록",
+    emptyTitle: "일치하는 기록이 없습니다",
+    emptyReset: "필터 해제",
+    openMenuLabel: "탐색 메뉴 열기",
+    closeMenuLabel: "사이드바 닫기",
+    insertTagLabel: "태그 삽입",
+    insertListLabel: "목록 삽입",
     months: ["6월", "7월", "8월", "9월"],
     tags: [
       { name: "프로덕트", count: 22 },

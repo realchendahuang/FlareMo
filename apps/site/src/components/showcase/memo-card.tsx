@@ -69,6 +69,7 @@ type MemoCardProps = {
   variant: ShowcaseDevice;
   isHighlighted: boolean;
   recordPrefix: string;
+  onTagClick?: (tag: string) => void;
 };
 
 /** 桌面 / 手机共用的笔记卡（密度、排版与标签行样式由 variant 决定） */
@@ -77,6 +78,7 @@ export function MemoCard({
   variant,
   isHighlighted,
   recordPrefix,
+  onTagClick,
 }: MemoCardProps) {
   const isMobile = variant === "mobile";
 
@@ -126,24 +128,21 @@ export function MemoCard({
         <div className={QUOTE_CLASS[variant]}>{memo.quote}</div>
       ) : null}
 
-      {/* 标签行 */}
-      {memo.tags.length > 0 &&
-        (isMobile ? (
-          <div className="flex flex-wrap gap-1 border-t border-tone-border pt-1.5">
-            {memo.tags.map((t) => (
-              <span
-                key={t}
-                className="tone-badge rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary"
-              >
-                #{t}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <div className="text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary">
-            {memo.tags.map((t) => `#${t}`).join(" ")}
-          </div>
-        ))}
+      {/* 标签行（移动端直接显示；桌面端收在底栏，避免卡片内重复两遍） */}
+      {isMobile && memo.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1 border-t border-tone-border pt-1.5">
+          {memo.tags.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => onTagClick?.(t)}
+              className="tone-badge tone-focus cursor-pointer rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
+            >
+              #{t}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 卡片底部操作栏（仅桌面端） */}
       {!isMobile && (
@@ -151,14 +150,16 @@ export function MemoCard({
           <span>
             {recordPrefix} {memo.orderNumber}
           </span>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {memo.tags.map((t) => (
-              <span
+              <button
                 key={t}
-                className="tone-badge rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] text-tone-ink-secondary"
+                type="button"
+                onClick={() => onTagClick?.(t)}
+                className="tone-badge tone-focus cursor-pointer rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 text-[length:var(--tone-text-xs)] text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
               >
                 #{t}
-              </span>
+              </button>
             ))}
           </div>
         </div>
@@ -172,15 +173,42 @@ type MemoCardListProps = {
   variant: ShowcaseDevice;
   lastSyncedId: string | null;
   recordPrefix: string;
+  emptyTitle?: string;
+  emptyResetLabel?: string;
+  onReset?: () => void;
+  onTagClick?: (tag: string) => void;
 };
 
-/** 笔记流容器：两端的卡片间距不同，其余交给 MemoCard */
+/** 笔记流容器：两端的卡片间距不同，空态提供一键复位出口 */
 export function MemoCardList({
   memos,
   variant,
   lastSyncedId,
   recordPrefix,
+  emptyTitle,
+  emptyResetLabel,
+  onReset,
+  onTagClick,
 }: MemoCardListProps) {
+  if (memos.length === 0) {
+    return (
+      <div className="tone-card flex flex-col items-center justify-center gap-3 rounded-[var(--tone-radius-lg)] bg-tone-surface px-4 py-10 text-center">
+        <p className="text-[length:var(--tone-text-sm)] text-tone-ink-secondary">
+          {emptyTitle}
+        </p>
+        {onReset && emptyResetLabel ? (
+          <button
+            type="button"
+            onClick={onReset}
+            className="tone-btn tone-focus tone-touch-target cursor-pointer rounded-[var(--tone-radius-pill)] border border-[var(--tone-border-control)] bg-tone-surface px-3.5 py-1.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover"
+          >
+            {emptyResetLabel}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className={variant === "mobile" ? "space-y-2.5" : "space-y-3"}>
       <AnimatePresence initial={false}>
@@ -191,6 +219,7 @@ export function MemoCardList({
             variant={variant}
             isHighlighted={memo.id === lastSyncedId}
             recordPrefix={recordPrefix}
+            onTagClick={onTagClick}
           />
         ))}
       </AnimatePresence>

@@ -240,7 +240,7 @@ export function FormatBubbleMenu({
     >
       <div
         aria-label={t("composer.formatMenu")}
-        className="tone-glass-floating flex items-center gap-0.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-popover p-1 text-tone-ink shadow-[var(--tone-shadow-popover)]"
+        className="tone-glass-floating flex items-center gap-0.5 rounded-[var(--tone-radius-md)] border border-tone-border p-1 text-tone-ink shadow-[var(--tone-shadow-popover)]"
         data-testid="format-bubble-menu"
         role="toolbar"
       >
@@ -250,7 +250,7 @@ export function FormatBubbleMenu({
               aria-label={t("composer.link")}
               autoCapitalize="off"
               autoComplete="off"
-              className="h-7 w-56 rounded-[var(--tone-radius-sm)] border-transparent bg-transparent px-2 text-sm shadow-none hover:border-transparent focus-visible:border-transparent"
+              className="h-7 w-56 rounded-[var(--tone-radius-sm)] border-transparent bg-transparent px-2 text-base shadow-none hover:border-transparent focus-visible:border-transparent sm:text-sm"
               inputMode="url"
               placeholder={t("composer.linkPlaceholder")}
               ref={inputRef}
@@ -259,9 +259,16 @@ export function FormatBubbleMenu({
               value={href}
               onChange={(event) => setHref(event.target.value)}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || event.keyCode === 229) {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                  return;
+                }
                 // The menu lives inside the composer form: Enter must apply
                 // the link, never submit the memo.
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                if (event.key === "Enter") {
                   event.preventDefault();
                   event.stopPropagation();
                   applyLink();

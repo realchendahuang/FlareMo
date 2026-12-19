@@ -1,5 +1,6 @@
-import { Settings, X } from "lucide-react";
+import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useEffect } from "react";
 import type { ShowcaseContent } from "@/content/showcase-i18n";
 import { BrandMark, DeviceSidebar } from "./device-sidebar";
 import type { ShowcaseMenu, ShowcaseTag } from "./fixtures";
@@ -16,7 +17,7 @@ type MobileDrawerProps = {
   onClose: () => void;
 };
 
-/** 移动端侧边抽屉：遮罩 + 从起始侧滑入的导航面板 */
+/** 移动端侧边抽屉：遮罩 + 从起始侧滑入的导航面板（支持 Esc 关闭与 RTL 方向） */
 export function MobileDrawer({
   open,
   showcase,
@@ -28,6 +29,22 @@ export function MobileDrawer({
   onToggleTag,
   onClose,
 }: MobileDrawerProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  const isRtl =
+    typeof document !== "undefined" && document.documentElement.dir === "rtl";
+  const hiddenX = isRtl ? "100%" : "-100%";
+
   return (
     <AnimatePresence>
       {open && (
@@ -42,9 +59,12 @@ export function MobileDrawer({
           />
 
           <motion.aside
-            initial={{ x: "-100%" }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={showcase.ui.openMenuLabel}
+            initial={{ x: hiddenX }}
             animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
+            exit={{ x: hiddenX }}
             transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
             className="tone-sheet absolute inset-y-0 start-0 z-[var(--tone-z-modal)] flex w-[84%] flex-col overflow-hidden border-e border-tone-border bg-tone-surface shadow-[var(--tone-shadow-popover)]"
           >
@@ -52,15 +72,12 @@ export function MobileDrawer({
             <div className="flex items-center justify-between border-b border-tone-border bg-tone-surface p-3.5">
               <div className="flex items-center gap-2">
                 <BrandMark />
-                <span className="inline-flex items-center rounded-[var(--tone-radius-pill)] bg-tone-subtle px-2 py-0.5 font-mono text-[length:var(--tone-text-xs)] text-tone-ink-muted">
-                  v0.20
-                </span>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="tone-icon-btn tone-focus cursor-pointer rounded-[var(--tone-radius-sm)] p-1 text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
-                aria-label="关闭侧边栏"
+                className="tone-icon-btn tone-focus tone-touch-target cursor-pointer rounded-[var(--tone-radius-sm)] p-1 text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
+                aria-label={showcase.ui.closeMenuLabel}
               >
                 <X className="size-4" />
               </button>
@@ -77,23 +94,6 @@ export function MobileDrawer({
                 activeTag={activeTag}
                 onSelectMenu={onSelectMenu}
                 onToggleTag={onToggleTag}
-                onClose={onClose}
-              />
-            </div>
-
-            {/* 抽屉底部设置 */}
-            <div className="flex items-center justify-between border-t border-tone-border bg-tone-subtle p-2.5 text-[length:var(--tone-text-xs)] text-tone-ink-secondary">
-              <div className="flex items-center gap-2">
-                <span className="flex size-5 items-center justify-center rounded-[var(--tone-radius-pill)] bg-tone-elevated text-[length:var(--tone-text-xs)] font-medium text-tone-ink shadow-[var(--tone-shadow-border)]">
-                  K
-                </span>
-                <span className="text-[length:var(--tone-text-xs)] font-medium text-tone-ink">
-                  flaremo-user
-                </span>
-              </div>
-              <Settings
-                aria-hidden="true"
-                className="size-3.5 text-tone-ink-muted"
               />
             </div>
           </motion.aside>

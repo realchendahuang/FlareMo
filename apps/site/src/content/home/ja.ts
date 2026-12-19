@@ -1,13 +1,12 @@
 import type { HomeContent } from "../copy";
 
 export const JA_HOME: HomeContent = {
-  heroEyebrow: "オープンソース · Cloudflare ネイティブ · ナレッジ管理",
   heroTitleLine1: "サーバーは要りません。",
   heroTitleLine2: "考えとともに育つ AI セカンドブレイン。",
   heroSubtitle:
     "Cloudflare のエッジで開いてすぐ書く。ノートはタスクと記事、検索できる知識ベースへ自然に育ち、AI エージェントも MCP で同じノートを読み書きできます。",
   primaryCta: "デプロイガイドを読む",
-  secondaryCta: "GitHub ソースコード",
+  secondaryCta: "GitHub を見る",
   heroFacts: [
     { label: "D1 ストレージ", value: "5 GB", detail: "約 250 万件のテキスト" },
     {
@@ -18,10 +17,7 @@ export const JA_HOME: HomeContent = {
     { label: "エッジ拠点", value: "300+", detail: "拠点、100ms 以内" },
     { label: "デプロイ時間", value: "5 分", detail: "クローンから公開まで" },
   ],
-  featuresBadge: "コア機能",
   featuresHeading: "FlareMoを選ぶ理由",
-  featuresSubtitle:
-    "煩雑なサーバー運用を手放し、純粋で堅牢なAIネイティブ知識管理を実現",
   features: [
     {
       title: "マルチリージョンでデータを守る",
@@ -59,9 +55,7 @@ export const JA_HOME: HomeContent = {
         "短いメモはさっと書き、長文は全画面キャンバスでじっくり。メモに日付を設定すると、中のTODOがタスクになり双方向に同期されます。「今日」「今後7日間」やプロジェクトボードで確認でき、期限当日の通知と任意の Web Push に対応します。",
     },
   ],
-  comparisonBadge: "比較表",
   comparisonHeading: "3 つの自ホスト方式を並べて比較",
-  comparisonSubtitle: "自宅NASや従来型VPSと比較して分かる、真のゼロ保守運用",
   comparisonRows: [
     {
       label: "データの保存場所",
@@ -103,6 +97,11 @@ export const JA_HOME: HomeContent = {
   screenshotsHeading: "中をのぞいてみる",
   screenshotsSubtitle:
     "ライト・ダーク・スマートフォン。すべて出荷中のアプリの実画面です。",
+  screenshotsAlt: {
+    light: "FlareMo デスクトップ画面（ライトモード）",
+    dark: "FlareMo デスクトップ画面（ダークモード）",
+    mobile: "FlareMo モバイル画面",
+  },
   faqHeading: "よくある質問",
   faqItems: [
     {

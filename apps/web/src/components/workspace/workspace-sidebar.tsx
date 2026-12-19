@@ -97,7 +97,7 @@ export function SidebarToggle({
       className={cn(
         "absolute top-3.5 z-[var(--tone-z-header)] hidden md:block",
         animate &&
-          "motion-safe:transition-[inset-inline-start] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+          "motion-safe:transition-[inset-inline-start] motion-safe:duration-[220ms] motion-safe:ease-out",
       )}
       // Expanded: 8px resize handle + the sidebar header's 16px padding +
       // the 28px button to the left of the column. Collapsed: the page
@@ -146,7 +146,7 @@ export function SidebarToggleSlot({ collapsed }: { collapsed: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="hidden shrink-0 motion-safe:transition-[width] motion-safe:duration-[400ms] motion-safe:ease-in-out md:block"
+      className="hidden shrink-0 motion-safe:transition-[width] motion-safe:duration-[220ms] motion-safe:ease-out md:block"
       style={{ width: collapsed ? TOGGLE_SLOT : 0 }}
     />
   );
@@ -286,7 +286,7 @@ export function WorkspaceSidebar({
         className={cn(
           "hidden h-full shrink-0 justify-end overflow-hidden md:flex",
           animate &&
-            "motion-safe:transition-[width,opacity] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+            "motion-safe:transition-[width,opacity] motion-safe:duration-[220ms] motion-safe:ease-out",
           collapsed && "opacity-0",
         )}
         inert={collapsed}
@@ -305,7 +305,7 @@ export function WorkspaceSidebar({
         className={cn(
           "group/resizer relative hidden h-full shrink-0 cursor-col-resize md:block",
           animate &&
-            "motion-safe:transition-[width] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+            "motion-safe:transition-[width] motion-safe:duration-[220ms] motion-safe:ease-out",
           collapsed ? "pointer-events-none w-0" : "w-2",
         )}
         data-testid="sidebar-resizer"

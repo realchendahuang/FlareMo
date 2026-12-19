@@ -19,19 +19,20 @@ export function FaqSection({
         </h2>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="max-w-3xl divide-y divide-tone-border border-y border-tone-border">
         {items.map((item) => (
           <details
-            className="tone-card group p-5 transition-[box-shadow] duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)] open:shadow-[var(--tone-shadow-border),var(--tone-shadow-md)] cursor-pointer [&_summary::-webkit-details-marker]:hidden"
+            className="group [&_summary::-webkit-details-marker]:hidden"
             key={item.q}
           >
-            <summary className="tone-focus flex list-none items-center justify-between gap-3 rounded-[var(--tone-radius-sm)] text-[length:var(--tone-text-base)] font-medium text-tone-ink">
+            <summary className="tone-focus flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--tone-radius-sm)] py-4 text-[length:var(--tone-text-base)] font-medium text-tone-ink transition-colors duration-[var(--tone-dur-micro)] hover:text-tone-ink-secondary">
               <span>{item.q}</span>
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-pill)] bg-tone-subtle text-tone-ink-secondary transition-transform duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)] group-open:rotate-180">
-                <ChevronDown className="size-4" />
-              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 shrink-0 text-tone-ink-secondary transition-transform duration-[var(--tone-dur-control)] ease-[var(--tone-ease-out)] group-open:rotate-180"
+              />
             </summary>
-            <p className="mt-3 border-t border-tone-border pt-3 text-[length:var(--tone-text-caption)] leading-[var(--tone-leading-normal)] text-tone-ink-secondary">
+            <p className="pb-5 text-[length:var(--tone-text-caption)] leading-[var(--tone-leading-normal)] text-tone-ink-secondary">
               {item.a}
             </p>
           </details>

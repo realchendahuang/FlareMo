@@ -63,16 +63,32 @@ export function ResetPage({ token }: { token: string | undefined }) {
     );
   }
 
+  if (!token) {
+    return (
+      <AuthPageFrame title={t("reset.title")}>
+        <div className="flex flex-col gap-4" role="status">
+          <Alert variant="destructive">{t("reset.missingToken")}</Alert>
+          <Button render={<Link to="/forgot-password" />} variant="outline">
+            {t("auth.forgotPasswordTitle")}
+          </Button>
+          <p className="text-center text-sm">
+            <Link
+              className="tone-focus rounded-[var(--tone-radius-sm)] text-tone-ink-muted underline-offset-4 hover:text-tone-ink hover:underline"
+              to="/login"
+            >
+              {t("auth.signIn")}
+            </Link>
+          </p>
+        </div>
+      </AuthPageFrame>
+    );
+  }
+
   return (
     <AuthPageFrame
       description={t("reset.description")}
       title={t("reset.title")}
     >
-      {!token && (
-        <Alert className="mb-4" variant="destructive">
-          {t("reset.missingToken")}
-        </Alert>
-      )}
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -89,8 +105,8 @@ export function ResetPage({ token }: { token: string | undefined }) {
           onNewPasswordChange={setNewPassword}
         />
         {formError && <Alert variant="destructive">{formError}</Alert>}
-        <Button disabled={isSubmitting || !token} type="submit" variant="brand">
-          {isSubmitting ? t("reset.submitting") : t("reset.submit")}
+        <Button loading={isSubmitting} type="submit" variant="brand">
+          {t("reset.submit")}
         </Button>
         <p className="text-center text-sm">
           <Link

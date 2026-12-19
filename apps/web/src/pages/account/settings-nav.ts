@@ -59,19 +59,19 @@ export function settingsNavGroups({
       items: [
         {
           icon: SunMoonIcon,
-          iconBg: "bg-tone-subtle text-tone-ink-muted",
+          iconBg: "text-tone-ink-muted",
           id: "appearance",
           label: t("settings.nav.appearance"),
         },
         {
           icon: FileUpIcon,
-          iconBg: "bg-tone-subtle text-tone-ink-muted",
+          iconBg: "text-tone-ink-muted",
           id: "uploads",
           label: t("settings.nav.uploads"),
         },
         {
           icon: BellRingIcon,
-          iconBg: "bg-tone-subtle text-tone-ink-muted",
+          iconBg: "text-tone-ink-muted",
           id: "push",
           label: t("settings.nav.push"),
         },
@@ -79,7 +79,7 @@ export function settingsNavGroups({
           ? [
               {
                 icon: MicIcon,
-                iconBg: "bg-tone-subtle text-tone-ink-muted",
+                iconBg: "text-tone-ink-muted",
                 id: "voice" as const,
                 label: t("settings.nav.voice"),
               },
@@ -87,19 +87,19 @@ export function settingsNavGroups({
           : []),
         {
           icon: GaugeIcon,
-          iconBg: "bg-tone-subtle text-tone-ink-muted",
+          iconBg: "text-tone-ink-muted",
           id: "usage",
           label: t("auth.tab.usage"),
         },
         {
           icon: ArrowDownUpIcon,
-          iconBg: "bg-tone-subtle text-tone-ink-muted",
+          iconBg: "text-tone-ink-muted",
           id: "transfer",
           label: t("settings.nav.transfer"),
         },
         {
           icon: MonitorSmartphoneIcon,
-          iconBg: "bg-tone-subtle text-tone-ink-muted",
+          iconBg: "text-tone-ink-muted",
           id: "connectedApps",
           label: t("settings.nav.connectedApps"),
         },
@@ -112,7 +112,7 @@ export function settingsNavGroups({
             items: [
               {
                 icon: UsersIcon,
-                iconBg: "bg-tone-subtle text-tone-ink-muted",
+                iconBg: "text-tone-ink-muted",
                 id: "team" as const,
                 label: t("auth.tab.admin"),
               },
@@ -120,19 +120,19 @@ export function settingsNavGroups({
                 ? [
                     {
                       icon: PaintbrushIcon,
-                      iconBg: "bg-tone-subtle text-tone-ink-muted",
+                      iconBg: "text-tone-ink-muted",
                       id: "branding" as const,
                       label: t("auth.tab.branding"),
                     },
                     {
                       icon: PuzzleIcon,
-                      iconBg: "bg-tone-subtle text-tone-ink-muted",
+                      iconBg: "text-tone-ink-muted",
                       id: "plugins" as const,
                       label: t("auth.tab.plugins"),
                     },
                     {
                       icon: WebhookIcon,
-                      iconBg: "bg-tone-subtle text-tone-ink-muted",
+                      iconBg: "text-tone-ink-muted",
                       id: "integrations" as const,
                       label: t("settings.nav.integrations"),
                     },

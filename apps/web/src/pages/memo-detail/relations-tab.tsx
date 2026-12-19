@@ -1,12 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { UnlinkIcon } from "lucide-react";
 import type { Memo, MemoContext } from "@/api";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TabsContent } from "@/components/ui/tabs";
 import { useI18n } from "@/i18n";
-import { formatMemoTime } from "@/lib/memo";
+import { formatMemoTime, memoTitle } from "@/lib/memo";
 
 /**
  * Relation candidate search plus the two direction groups. The candidate list
@@ -34,11 +33,12 @@ export function RelationsTab({
   onAddRelation: (name: string) => void;
   onRemoveRelation: (name: string) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <TabsContent className="flex flex-col gap-4 pt-4" value="relations">
       <MemoRelationGraph
         backlinks={context.backlinks}
+        locale={locale}
         relations={context.relations}
       />
       {canManage && (
@@ -48,6 +48,16 @@ export function RelationsTab({
             placeholder={t("detail.relatedMemoPlaceholder")}
             value={relatedMemo}
             onChange={(event) => setRelatedMemo(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) {
+                return;
+              }
+              if (event.key === "Escape" && relatedMemo) {
+                event.preventDefault();
+                event.stopPropagation();
+                setRelatedMemo("");
+              }
+            }}
           />
           {relatedMemo.trim().length >= 2 && (
             <div className="flex flex-col gap-1 rounded-[var(--tone-radius-md)] bg-tone-subtle p-1">
@@ -71,8 +81,8 @@ export function RelationsTab({
                   onClick={() => onAddRelation(candidate.name)}
                 >
                   <span className="line-clamp-2">{candidate.content}</span>
-                  <span className="block font-mono text-xs text-tone-ink-muted">
-                    {candidate.name}
+                  <span className="tone-tabular block text-xs text-tone-ink-muted">
+                    {formatMemoTime(candidate.display_time, locale)}
                   </span>
                 </Button>
               ))}
@@ -83,6 +93,7 @@ export function RelationsTab({
       <RelationGroup
         emptyText={t("detail.noOutgoing")}
         label={t("detail.outgoing")}
+        relationPending={relationPending}
         relations={context.relations}
         onRemove={canManage ? onRemoveRelation : undefined}
       />
@@ -101,9 +112,11 @@ export function RelationsTab({
  */
 function MemoRelationGraph({
   backlinks,
+  locale,
   relations,
 }: {
   backlinks: MemoContext["backlinks"];
+  locale: string;
   relations: MemoContext["relations"];
 }) {
   const { t } = useI18n();
@@ -125,7 +138,8 @@ function MemoRelationGraph({
             >
               <span className="size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent sm:hidden" />
               <span className="min-w-0 max-w-52 truncate">
-                {memo.content.split("\n")[0]}
+                {memoTitle(memo.content) ||
+                  formatMemoTime(memo.display_time, locale)}
               </span>
               <span className="hidden size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent sm:inline-block" />
               <span className="hidden h-0 w-4 shrink-0 border-t border-dashed border-tone-border-strong sm:inline-block" />
@@ -146,7 +160,8 @@ function MemoRelationGraph({
               <span className="hidden h-0 w-4 shrink-0 border-t border-tone-border-strong sm:inline-block" />
               <span className="size-1.5 shrink-0 rounded-[var(--tone-radius-pill)] bg-tone-accent" />
               <span className="min-w-0 max-w-52 truncate">
-                {memo.content.split("\n")[0]}
+                {memoTitle(memo.content) ||
+                  formatMemoTime(memo.display_time, locale)}
               </span>
             </Link>
           ))}
@@ -160,11 +175,13 @@ function RelationGroup({
   emptyText,
   label,
   onRemove,
+  relationPending = false,
   relations,
 }: {
   emptyText?: string;
   label: string;
   onRemove?: (name: string) => void;
+  relationPending?: boolean;
   relations: MemoContext["relations"];
 }) {
   const { locale, t } = useI18n();
@@ -187,10 +204,7 @@ function RelationGroup({
             to="/memo/$memoId"
           >
             <div className="line-clamp-2">{memo.content}</div>
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-tone-ink-muted">
-              <Badge className="text-xs" variant="outline">
-                {t(`detail.relationType.${relation.type}`)}
-              </Badge>
+            <div className="tone-tabular mt-1 text-xs text-tone-ink-muted">
               {formatMemoTime(memo.display_time, locale)}
             </div>
           </Link>
@@ -199,6 +213,7 @@ function RelationGroup({
               aria-label={t("detail.removeRelation", {
                 content: memo.content,
               })}
+              disabled={relationPending}
               size="icon-sm"
               type="button"
               variant="ghost"

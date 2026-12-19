@@ -1,13 +1,12 @@
 import type { HomeContent } from "../copy";
 
 export const AR_HOME: HomeContent = {
-  heroEyebrow: "مفتوح المصدر · Cloudflare-native · إدارة المعرفة",
   heroTitleLine1: "بلا خوادم تديرها.",
   heroTitleLine2: "دماغ ثانٍ بالذكاء الاصطناعي ينمو معك.",
   heroSubtitle:
     "اكتب على حافة شبكة Cloudflare، وستنمو ملاحظاتك إلى مهام ومقالات وقاعدة معرفة قابلة للبحث، ويمكن لوكلاء الذكاء الاصطناعي لديك قراءتها وكتابتها عبر MCP.",
-  primaryCta: "دليل النشر والتشغيل",
-  secondaryCta: "الشيفرة على GitHub",
+  primaryCta: "اقرأ دليل النشر",
+  secondaryCta: "تصفح GitHub",
   heroFacts: [
     { label: "تخزين D1", value: "5 GB", detail: "نحو 2.5 مليون ملاحظة" },
     { label: "تخزين R2", value: "10 GB", detail: "نحو 10 آلاف صورة · 0$ نقل" },
@@ -18,10 +17,7 @@ export const AR_HOME: HomeContent = {
     },
     { label: "وقت النشر", value: "5 دقائق", detail: "من النسخ إلى التشغيل" },
   ],
-  featuresBadge: "المزايا الأساسية",
   featuresHeading: "لماذا تختار FlareMo؟",
-  featuresSubtitle:
-    "تخلَّ عن أعباء صيانة الخوادم واستمتع بإدارة معرفية نقية ومدعومة أصلاً بالذكاء الاصطناعي",
   features: [
     {
       title: "متانة افتراضية",
@@ -59,10 +55,7 @@ export const AR_HOME: HomeContent = {
         "تبقى الملاحظات السريعة سريعة، وتحظى النصوص الطويلة بلوحة كتابة بملء الشاشة. حدّد يوماً لملاحظة فتتحول مهامها إلى مهام مجدولة مع مزامنة في الاتجاهين. اعرض «اليوم» أو «الأيام السبعة القادمة» أو لوحة المشروع، مع تذكير في يوم الاستحقاق ودعم اختياري لـ Web Push.",
     },
   ],
-  comparisonBadge: "مقارنة مباشرة",
   comparisonHeading: "ثلاث طرق للاستضافة الذاتية، مقارنة مباشرة",
-  comparisonSubtitle:
-    "مقارنة بين بنية Cloudflare Serverless والتخزين المنزلي NAS والخوادم الافتراضية VPS",
   comparisonRows: [
     {
       label: "مكان تخزين البيانات",
@@ -104,6 +97,11 @@ export const AR_HOME: HomeContent = {
   screenshotsHeading: "نظرة من الداخل",
   screenshotsSubtitle:
     "فاتح وداكن وعلى الهاتف: لقطات حقيقية من التطبيق المنشور، ليست تصاميم.",
+  screenshotsAlt: {
+    light: "واجهة FlareMo على سطح المكتب بالوضع الفاتح",
+    dark: "واجهة FlareMo على سطح المكتب بالوضع الداكن",
+    mobile: "واجهة FlareMo على الهاتف",
+  },
   faqHeading: "الأسئلة الشائعة",
   faqItems: [
     {

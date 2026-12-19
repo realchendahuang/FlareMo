@@ -1,6 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, ExternalLink } from "lucide-react";
-import { PopIn, Reveal } from "@/components/motion";
-import { Badge } from "@/components/ui/badge";
+import { Reveal } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import type { HomeContent } from "@/content/copy";
 import { getLocalizedPath, type SupportedLocale } from "@/lib/seo";
@@ -20,15 +20,6 @@ export function Hero({
     <section className="relative pt-12 md:pt-20">
       <div className="container-x space-y-10">
         <div className="space-y-6 text-center">
-          <PopIn className="inline-flex">
-            <Badge
-              variant="secondary"
-              className="px-3.5 py-1 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary shadow-[var(--tone-shadow-xs)]"
-            >
-              {home.heroEyebrow}
-            </Badge>
-          </PopIn>
-
           {/* Headline: 两行都允许自然换行（text-balance 让断行均匀），
               不再锁 nowrap——EN/FR 等长句在 640px 以上会超出容器被裁切。 */}
           <Reveal delay={0.04}>
@@ -49,7 +40,7 @@ export function Hero({
           <Reveal delay={0.12}>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Button
-                render={<a href={getLocalizedPath("/docs/deploy", locale)} />}
+                render={<Link to={getLocalizedPath("/docs/deploy", locale)} />}
                 size="lg"
                 variant="default"
                 className="rounded-[var(--tone-radius-pill)]"

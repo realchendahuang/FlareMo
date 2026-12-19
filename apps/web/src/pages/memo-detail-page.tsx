@@ -1,6 +1,9 @@
-import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, FileTextIcon, PinIcon } from "lucide-react";
 import type { Memo, MemoContext, RelatedMemo } from "@/api";
+import {
+  SEGMENT_CLASS,
+  SEGMENT_TRACK_CLASS,
+} from "@/components/nav-item-styles";
 import { MemoTaskProvider } from "@/components/memo-card/memo-task-context";
 import { QueryErrorState } from "@/components/query-error-state";
 import { Badge } from "@/components/ui/badge";
@@ -49,21 +52,13 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
           actions={
             <Button
               className="h-8 gap-1.5 px-2.5 text-xs text-tone-ink-muted hover:text-tone-ink"
-              render={
-                <Link
-                  search={{
-                    compose: undefined,
-                    q: undefined,
-                    space: undefined,
-                    tag: undefined,
-                    untagged: undefined,
-                    view: undefined,
-                  }}
-                  to="/"
-                />
-              }
               size="sm"
+              type="button"
               variant="ghost"
+              onClick={() => {
+                if (window.history.length > 1) window.history.back();
+                else window.location.assign("/");
+              }}
             >
               <ArrowLeftIcon className="size-3.5 rtl:-rotate-180" />
               {t("common.back")}
@@ -81,7 +76,16 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
             // and to nobody else. Falls back to the timestamp for a memo whose
             // body is only tags or media.
             contextQuery.data ? (
-              <span className="truncate" title={contextQuery.data.memo.name}>
+              <span
+                className="truncate"
+                title={
+                  memoTitle(contextQuery.data.memo.content) ||
+                  formatMemoRelativeTime(
+                    contextQuery.data.memo.create_time,
+                    locale,
+                  )
+                }
+              >
                 {memoTitle(contextQuery.data.memo.content) ||
                   formatMemoRelativeTime(
                     contextQuery.data.memo.create_time,
@@ -237,7 +241,7 @@ function MemoDetail({
     <Card className="overflow-clip">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-sm font-normal text-tone-ink-muted">
+          <CardTitle className="tone-tabular text-sm font-normal text-tone-ink-muted">
             {formatMemoTime(context.memo.display_time, locale)}
             {context.memo.creator_name ? ` · ${context.memo.creator_name}` : ""}
           </CardTitle>
@@ -260,14 +264,27 @@ function MemoDetail({
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="content">
-          <TabsList className="tone-no-scrollbar max-w-full overflow-x-auto">
-            <TabsTrigger value="content">{t("detail.content")}</TabsTrigger>
-            <TabsTrigger value="relations">
+          <TabsList
+            className={`tone-no-scrollbar h-auto max-w-full overflow-x-auto ${SEGMENT_TRACK_CLASS}`}
+          >
+            <TabsTrigger
+              className={`${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
+              value="content"
+            >
+              {t("detail.content")}
+            </TabsTrigger>
+            <TabsTrigger
+              className={`tone-tabular ${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
+              value="relations"
+            >
               {t("detail.relations")}
               {linkCount > 0 ? ` (${linkCount})` : ""}
             </TabsTrigger>
             {(canManage || canGovern) && (
-              <TabsTrigger value="history">
+              <TabsTrigger
+                className={`tone-tabular ${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
+                value="history"
+              >
                 {t("detail.history")}
                 {context.revisions.length > 0
                   ? ` (${context.revisions.length})`
@@ -275,7 +292,10 @@ function MemoDetail({
               </TabsTrigger>
             )}
             {canManage && (
-              <TabsTrigger value="sharing">
+              <TabsTrigger
+                className={`tone-tabular ${SEGMENT_CLASS} flex-none data-active:shadow-[var(--tone-shadow-xs)]`}
+                value="sharing"
+              >
                 {t("detail.sharing")}
                 {context.shares.length > 0 ? ` (${context.shares.length})` : ""}
               </TabsTrigger>

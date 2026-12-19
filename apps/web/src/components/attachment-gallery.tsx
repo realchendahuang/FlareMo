@@ -79,10 +79,13 @@ function ImageTile({
   if (failed) {
     return (
       <p
+        aria-label={tiled ? t("attachment.unavailable") : undefined}
         className={cn(
           "flex items-center gap-2 rounded-[var(--tone-radius-md)] bg-tone-subtle px-3 py-4 text-sm text-tone-ink-muted",
           tiled && "aspect-square justify-center px-2 text-center",
         )}
+        role={tiled ? "img" : undefined}
+        title={tiled ? t("attachment.unavailable") : undefined}
       >
         <CircleAlertIcon className="size-4 shrink-0" />
         {!tiled && t("attachment.unavailable")}
@@ -103,7 +106,7 @@ function ImageTile({
       <img
         alt={attachment.filename}
         className={cn(
-          "motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out-expo motion-safe:hover:scale-[1.015]",
+          "motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out-expo motion-safe:hover:scale-[1.015]",
           tiled
             ? "size-full object-cover"
             : "h-auto max-h-[28rem] w-auto max-w-full object-contain",

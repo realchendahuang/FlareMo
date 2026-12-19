@@ -56,6 +56,12 @@ export const AR_SHOWCASE: ShowcaseContent = {
     justNow: "الآن",
     clearFilter: "✕ الكل",
     recordPrefix: "مذكرة",
+    emptyTitle: "لا توجد ملاحظات مطابقة",
+    emptyReset: "مسح التصفية",
+    openMenuLabel: "فتح القائمة",
+    closeMenuLabel: "إغلاق الشريط الجانبي",
+    insertTagLabel: "إدراج وسم",
+    insertListLabel: "إدراج قائمة",
     months: ["يونيو", "يوليو", "أغسطس", "سبتمبر"],
     tags: [
       { name: "منتج", count: 22 },

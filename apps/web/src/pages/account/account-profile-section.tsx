@@ -284,18 +284,28 @@ export function AccountProfileSection({
                 value={avatarInputUrl}
                 onChange={(e) => setAvatarInputUrl(e.target.value)}
               />
-              <Button
-                disabled={avatarIsPending || !avatarInputUrl.trim()}
-                size="sm"
-                type="button"
-                onClick={() => void onAvatarUrlSubmit(avatarInputUrl.trim())}
-              >
-                {t("common.save")}
-              </Button>
             </div>
 
             {avatarError && <Alert variant="destructive">{avatarError}</Alert>}
           </div>
+          <DialogFooter>
+            <Button
+              disabled={avatarIsPending}
+              type="button"
+              variant="outline"
+              onClick={() => setAvatarOpen(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              disabled={!avatarInputUrl.trim()}
+              loading={avatarIsPending}
+              type="button"
+              onClick={() => void onAvatarUrlSubmit(avatarInputUrl.trim())}
+            >
+              {t("auth.saveAvatar")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -337,8 +347,8 @@ export function AccountProfileSection({
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={updateNameIsPending} type="submit">
-                {updateNameIsPending ? t("auth.saving") : t("auth.saveName")}
+              <Button loading={updateNameIsPending} type="submit">
+                {t("auth.saveName")}
               </Button>
             </DialogFooter>
           </form>
@@ -396,10 +406,8 @@ export function AccountProfileSection({
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={updateUsernameIsPending} type="submit">
-                {updateUsernameIsPending
-                  ? t("auth.saving")
-                  : t("auth.saveUsername")}
+              <Button loading={updateUsernameIsPending} type="submit">
+                {t("auth.saveUsername")}
               </Button>
             </DialogFooter>
           </form>

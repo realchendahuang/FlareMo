@@ -3,6 +3,7 @@ import {
   type SendVerificationEmailInput,
   sendEmailChangeVerificationEmail,
   sendPasswordResetEmail,
+  sendTestEmail,
   sendVerificationEmail,
 } from "./email";
 import { emailCopy, interpolate, pickEmailLocale } from "./email-templates";
@@ -65,6 +66,10 @@ describe("email copy coverage", () => {
       }
       expect(copy.pasteLink).toContain("{url}");
       expect(copy.expiresHours).toContain("{hours}");
+      expect(copy.testEmail.subject.length).toBeGreaterThan(0);
+      expect(copy.testEmail.heading.length).toBeGreaterThan(0);
+      expect(copy.testEmail.body.length).toBeGreaterThan(0);
+      expect(copy.testEmail.text.length).toBeGreaterThan(0);
     }
   });
 });
@@ -147,6 +152,22 @@ describe("localized sends", () => {
     );
     expect(ok).toBe(true);
     expect(sent[0].subject).toBe(emailCopy("en-US").verifyEmail.subject);
+  });
+
+  it("sends a monolingual test email defaulting to zh-CN or matching acceptLanguage", async () => {
+    const { env, sent } = envWithBinding();
+    const config = {
+      provider: "cloudflare" as const,
+      from: "no-reply@example.com",
+      resendApiKey: null,
+    };
+    await sendTestEmail(env, {} as never, config, "owner@example.com");
+    await sendTestEmail(env, {} as never, config, "owner@example.com", "en-US");
+    expect(sent).toHaveLength(2);
+    expect(sent[0].subject).toBe(emailCopy("zh-CN").testEmail.subject);
+    expect(sent[0].subject).not.toContain("/");
+    expect(sent[1].subject).toBe(emailCopy("en-US").testEmail.subject);
+    expect(sent[1].html).toContain('lang="en-US"');
   });
 });
 

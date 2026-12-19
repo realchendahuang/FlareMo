@@ -42,6 +42,12 @@ export type ShowcaseContent = {
     recordPrefix: string;
     months: [string, string, string, string];
     tags: Array<{ name: string; count: number }>;
+    emptyTitle: string;
+    emptyReset: string;
+    openMenuLabel: string;
+    closeMenuLabel: string;
+    insertTagLabel: string;
+    insertListLabel: string;
   };
 };
 

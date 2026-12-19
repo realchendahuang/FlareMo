@@ -39,7 +39,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
@@ -78,6 +77,7 @@ export function EmailSettingsCard() {
     action: "save" | "test" | "delete" | "toggle",
     task: () => Promise<unknown>,
     successKey: Parameters<ReturnType<typeof useI18n>["t"]>[0],
+    onErrorRollback?: () => void,
   ) {
     setBusy(true);
     setPendingAction(action);
@@ -94,6 +94,7 @@ export function EmailSettingsCard() {
       toast.success(t(successKey));
       if (action === "save") setDialogOpen(false);
     } catch (error) {
+      onErrorRollback?.();
       toast.error(errorMessage(error, t("admin.integrations.emailError")));
     } finally {
       setBusy(false);
@@ -102,6 +103,7 @@ export function EmailSettingsCard() {
   }
 
   const handleToggle = (nextEnabled: boolean) => {
+    const previousEnabled = enabled;
     setEnabled(nextEnabled);
     if (!config) return;
     void run(
@@ -117,6 +119,7 @@ export function EmailSettingsCard() {
           },
         }),
       "admin.integrations.saved",
+      () => setEnabled(previousEnabled),
     );
   };
 
@@ -161,6 +164,7 @@ export function EmailSettingsCard() {
           }
           action={
             <Switch
+              aria-label={t("admin.integrations.emailTitle")}
               checked={enabled}
               disabled={emailEditingDisabled}
               onCheckedChange={handleToggle}
@@ -183,18 +187,25 @@ export function EmailSettingsCard() {
             }
           />
         )}
-        {/* The row is the action: a separate button repeating the label
-            only doubled the words. */}
         <SettingsRow
           label={t("admin.integrations.testEmail")}
-          action={pendingAction === "test" ? <Spinner /> : undefined}
-          disabled={busy || !config?.configured}
-          onClick={() =>
-            void run(
-              "test",
-              testEmailSettings,
-              "admin.integrations.testSuccess",
-            )
+          action={
+            <Button
+              disabled={busy || !config?.configured}
+              loading={pendingAction === "test"}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() =>
+                void run(
+                  "test",
+                  testEmailSettings,
+                  "admin.integrations.testSuccess",
+                )
+              }
+            >
+              {t("voiceSettings.testAction")}
+            </Button>
           }
         />
       </SettingsSectionGroup>
@@ -249,7 +260,7 @@ export function EmailSettingsCard() {
                 autoComplete="off"
                 disabled={emailEditingDisabled}
                 id="email-from"
-                placeholder={config?.previews?.from ?? "noreply@example.com"}
+                placeholder={config?.previews?.from ?? "noreply@your-domain"}
                 value={fields.from}
                 onChange={(event) =>
                   setFields({ ...fields, from: event.target.value })
@@ -299,10 +310,11 @@ export function EmailSettingsCard() {
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={emailEditingDisabled} type="submit">
-                {pendingAction === "save" && (
-                  <Spinner data-icon="inline-start" />
-                )}
+              <Button
+                disabled={emailEditingDisabled}
+                loading={pendingAction === "save"}
+                type="submit"
+              >
                 {t("common.save")}
               </Button>
             </DialogFooter>
@@ -321,9 +333,7 @@ export function EmailSettingsCard() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -464,9 +474,6 @@ export function OauthSettingsCard() {
       >
         <SettingsRow
           label="Google"
-          description={
-            isGoogleActive ? t("admin.integrations.providerActive") : undefined
-          }
           value={
             isGoogleActive
               ? t("settings.status.configured")
@@ -479,9 +486,6 @@ export function OauthSettingsCard() {
         />
         <SettingsRow
           label="GitHub"
-          description={
-            isGithubActive ? t("admin.integrations.providerActive") : undefined
-          }
           value={
             isGithubActive
               ? t("settings.status.configured")
@@ -630,8 +634,7 @@ export function OauthSettingsCard() {
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={editingDisabled} type="submit">
-                {busy && <Spinner data-icon="inline-start" />}
+              <Button disabled={editingDisabled} loading={busy} type="submit">
                 {t("common.save")}
               </Button>
             </DialogFooter>
@@ -650,9 +653,7 @@ export function OauthSettingsCard() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {

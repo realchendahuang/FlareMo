@@ -20,7 +20,6 @@ import {
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
@@ -249,6 +248,9 @@ export function TaskFormDialog({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || event.keyCode === 229) {
+                  return;
+                }
                 if (
                   event.key === "Enter" &&
                   (event.metaKey || event.ctrlKey) &&
@@ -261,9 +263,20 @@ export function TaskFormDialog({
             />
           </Field>
           <DialogFooter>
-            <Button disabled={!canSave} type="submit">
-              {saveMutation.isPending && <Spinner data-icon="inline-start" />}
-              {t("common.save")}
+            <Button
+              disabled={saveMutation.isPending}
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              disabled={!title.trim()}
+              loading={saveMutation.isPending}
+              type="submit"
+            >
+              {task ? t("projects.saveTask") : t("projects.createTask")}
             </Button>
           </DialogFooter>
         </form>

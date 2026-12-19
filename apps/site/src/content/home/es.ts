@@ -1,13 +1,12 @@
 import type { HomeContent } from "../copy";
 
 export const ES_HOME: HomeContent = {
-  heroEyebrow: "Código abierto · Cloudflare nativo · Gestión del conocimiento",
   heroTitleLine1: "Sin servidores que mantener.",
   heroTitleLine2: "Un segundo cerebro nativo de IA.",
   heroSubtitle:
     "Escribe en el edge de Cloudflare: tus notas se convierten en tareas, artículos y una base de conocimiento con búsqueda, las mismas que tus agentes de IA pueden leer y escribir por MCP.",
-  primaryCta: "Guía de despliegue",
-  secondaryCta: "Código en GitHub",
+  primaryCta: "Leer guía de despliegue",
+  secondaryCta: "Ver en GitHub",
   heroFacts: [
     {
       label: "Almacenamiento D1",
@@ -22,10 +21,7 @@ export const ES_HOME: HomeContent = {
     { label: "Red edge", value: "300+", detail: "ubicaciones, < 100 ms" },
     { label: "Despliegue", value: "5 min", detail: "del clon a producción" },
   ],
-  featuresBadge: "Funciones clave",
   featuresHeading: "¿Por qué elegir FlareMo?",
-  featuresSubtitle:
-    "Olvídate del mantenimiento de servidores y disfruta de una gestión de conocimiento limpia y nativa de IA",
   features: [
     {
       title: "Durabilidad por diseño",
@@ -63,10 +59,7 @@ export const ES_HOME: HomeContent = {
         "Las notas rápidas siguen siendo rápidas; los textos largos tienen un lienzo a pantalla completa. Programa una nota para un día y sus pendientes se convierten en tareas, sincronizadas en ambos sentidos. Consulta Hoy, Próximos 7 días o el tablero de un proyecto, con recordatorios el día del vencimiento y Web Push opcional.",
     },
   ],
-  comparisonBadge: "Comparativa",
   comparisonHeading: "Tres formas de autoalojarse, lado a lado",
-  comparisonSubtitle:
-    "Comparando el enfoque Cloudflare Native frente a NAS caseros y servidores VPS",
   comparisonRows: [
     {
       label: "Ubicación de datos",
@@ -108,6 +101,11 @@ export const ES_HOME: HomeContent = {
   screenshotsHeading: "Un vistazo por dentro",
   screenshotsSubtitle:
     "Claro, oscuro y móvil: capturas reales de la app publicada, no un mockup.",
+  screenshotsAlt: {
+    light: "Interfaz de escritorio de FlareMo en modo claro",
+    dark: "Interfaz de escritorio de FlareMo en modo oscuro",
+    mobile: "Interfaz móvil de FlareMo",
+  },
   faqHeading: "Preguntas Frecuentes",
   faqItems: [
     {

@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
@@ -103,6 +102,9 @@ export function ProjectFormDialog({
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || event.keyCode === 229) {
+                  return;
+                }
                 if (
                   event.key === "Enter" &&
                   (event.metaKey || event.ctrlKey) &&
@@ -115,9 +117,22 @@ export function ProjectFormDialog({
             />
           </Field>
           <DialogFooter>
-            <Button disabled={!canSave} type="submit">
-              {saveMutation.isPending && <Spinner data-icon="inline-start" />}
-              {t("common.save")}
+            <Button
+              disabled={saveMutation.isPending}
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              disabled={!name.trim()}
+              loading={saveMutation.isPending}
+              type="submit"
+            >
+              {project
+                ? t("projects.saveProject")
+                : t("projects.createProject")}
             </Button>
           </DialogFooter>
         </form>

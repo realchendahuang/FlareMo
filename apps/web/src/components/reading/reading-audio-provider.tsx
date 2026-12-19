@@ -36,6 +36,7 @@ type ReadingAudioContextValue = {
   follow: boolean;
   toggle: () => void;
   seek: (seconds: number) => void;
+  retry: () => void;
   setRate: (rate: number) => void;
   setFollow: (follow: boolean) => void;
   /**
@@ -215,6 +216,13 @@ export function ReadingAudioProvider({
     [emitTime],
   );
 
+  const retry = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    setErrored(false);
+    audio.load();
+  }, []);
+
   const setRate = useCallback((next: number) => {
     setRateState(next);
   }, []);
@@ -311,6 +319,7 @@ export function ReadingAudioProvider({
     follow,
     toggle,
     seek,
+    retry,
     setRate,
     setFollow,
     subscribeTime,

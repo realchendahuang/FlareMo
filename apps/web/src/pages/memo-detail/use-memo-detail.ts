@@ -73,21 +73,50 @@ export function useMemoDetail(memoId: string) {
       toast.error(errorMessage(error, t("toast.requestFailed"))),
   });
   const restoreMutation = useMutation({
-    mutationFn: (revision: string) =>
-      restoreMemoRevision(contextQuery.data?.memo.name ?? memoId, revision),
-    onSuccess: async (memo) => {
+    mutationFn: async (revision: string) => {
+      const previous = contextQuery.data?.memo;
+      const memo = await restoreMemoRevision(
+        previous?.name ?? memoId,
+        revision,
+      );
+      return { memo, previous };
+    },
+    onSuccess: async ({ memo, previous }) => {
       queryClient.setQueryData<Awaited<ReturnType<typeof getMemoContext>>>(
         queryKey,
         (context) => (context ? { ...context, memo } : context),
       );
-      toast.success(t("toast.revisionRestored"));
+      toast.success(t("toast.revisionRestored"), {
+        action: previous
+          ? {
+              label: t("common.undo"),
+              onClick: () => {
+                void updateMemo(previous.name, {
+                  content: previous.content,
+                  visibility: previous.visibility,
+                })
+                  .then((reverted) => {
+                    queryClient.setQueryData<
+                      Awaited<ReturnType<typeof getMemoContext>>
+                    >(queryKey, (context) =>
+                      context ? { ...context, memo: reverted } : context,
+                    );
+                    void invalidateMemo();
+                  })
+                  .catch((error: unknown) =>
+                    toast.error(errorMessage(error, t("toast.requestFailed"))),
+                  );
+              },
+            }
+          : undefined,
+      });
       await invalidateMemo();
     },
     onError: (error) =>
       toast.error(errorMessage(error, t("toast.requestFailed"))),
   });
   const relationMutation = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       relations,
     }: {
       action: "add" | "remove";
@@ -95,9 +124,18 @@ export function useMemoDetail(memoId: string) {
         related_memo: string;
         type: "reference" | "comment";
       }>;
-    }) =>
-      replaceMemoRelations(contextQuery.data?.memo.name ?? memoId, relations),
-    onSuccess: async (_data, variables) => {
+    }) => {
+      const previousRelations = (contextQuery.data?.relations ?? []).map(
+        ({ relation }) => ({
+          related_memo: relation.related_memo,
+          type: relation.type,
+        }),
+      );
+      const memoName = contextQuery.data?.memo.name ?? memoId;
+      await replaceMemoRelations(memoName, relations);
+      return { memoName, previousRelations };
+    },
+    onSuccess: async ({ memoName, previousRelations }, variables) => {
       setRelatedMemo("");
       toast.success(
         t(
@@ -105,6 +143,22 @@ export function useMemoDetail(memoId: string) {
             ? "toast.relationAdded"
             : "toast.relationRemoved",
         ),
+        variables.action === "remove"
+          ? {
+              action: {
+                label: t("common.undo"),
+                onClick: () => {
+                  void replaceMemoRelations(memoName, previousRelations)
+                    .then(() => invalidateMemo())
+                    .catch((error: unknown) =>
+                      toast.error(
+                        errorMessage(error, t("toast.requestFailed")),
+                      ),
+                    );
+                },
+              },
+            }
+          : undefined,
       );
       await invalidateMemo();
     },

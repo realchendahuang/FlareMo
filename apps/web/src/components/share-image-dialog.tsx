@@ -16,12 +16,10 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import { type TranslationKey, useI18n } from "@/i18n";
 import { formatMemoTime } from "@/lib/memo";
 import {
@@ -262,10 +260,9 @@ export function ShareImageDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("share.imageTitle")}</DialogTitle>
-          <DialogDescription>{t("share.imageSubtitle")}</DialogDescription>
         </DialogHeader>
         <div className="tone-scrollbar flex max-h-[60vh] justify-center overflow-y-auto py-1">
           {payload?.kind === "document" && (
@@ -301,12 +298,25 @@ export function ShareImageDialog({
           )}
           {!payload && (
             <div
-              className="flex items-center justify-center rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle text-sm text-tone-ink-muted"
+              className="flex flex-col items-center justify-center gap-3 rounded-[var(--tone-radius-md)] border border-dashed border-tone-border bg-tone-subtle px-4 text-center text-sm text-tone-ink-muted"
               style={{ width: size.width, height: size.height }}
             >
-              {payloadQuery.isError
-                ? t("share.templateUnavailable")
-                : t("share.loadingTemplate")}
+              <span>
+                {payloadQuery.isError
+                  ? t("share.templateUnavailable")
+                  : t("share.loadingTemplate")}
+              </span>
+              {payloadQuery.isError && (
+                <Button
+                  loading={payloadQuery.isFetching}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  onClick={() => void payloadQuery.refetch()}
+                >
+                  {t("common.retry")}
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -354,14 +364,15 @@ export function ShareImageDialog({
             <Button
               aria-pressed={card?.id === item.id}
               className={cn(
-                "h-7 shrink-0 rounded-[var(--tone-radius-pill)] px-3 text-xs whitespace-nowrap",
-                card?.id !== item.id &&
-                  "text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink",
+                "h-7 shrink-0 rounded-[var(--tone-radius-pill)] border px-3 text-xs whitespace-nowrap",
+                card?.id === item.id
+                  ? "border-tone-border-strong bg-tone-selected font-medium text-tone-ink hover:bg-tone-selected"
+                  : "border-transparent text-tone-ink-muted hover:bg-tone-hover hover:text-tone-ink",
               )}
               key={item.id}
               size="xs"
               type="button"
-              variant={card?.id === item.id ? "default" : "ghost"}
+              variant="ghost"
               onClick={() => setTemplateId(item.id)}
             >
               {resolveCardLabel(item, locale, t)}
@@ -369,34 +380,26 @@ export function ShareImageDialog({
           ))}
         </fieldset>
         <DialogFooter>
-          {/* The dialog has no corner close; this is the visible way out. */}
           <Button
             className="w-full sm:w-auto"
             onClick={() => onOpenChange(false)}
             type="button"
-            variant="ghost"
+            variant="outline"
           >
             {t("common.cancel")}
           </Button>
           <Button
             className="w-full sm:w-auto"
             disabled={
-              isExporting ||
-              statsQuery.isPending ||
-              !card ||
-              !payload ||
-              payloadQuery.isError
+              statsQuery.isPending || !card || !payload || payloadQuery.isError
             }
+            loading={isExporting}
             onClick={() => void exportImage()}
             type="button"
             variant="brand"
           >
-            {isExporting ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <DownloadIcon data-icon="inline-start" />
-            )}
-            {isExporting ? t("share.exporting") : t("share.exportImage")}
+            <DownloadIcon data-icon="inline-start" />
+            {t("share.exportImage")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -10,23 +10,18 @@ export type HeroFact = {
 };
 
 export type HomeContent = {
-  heroEyebrow: string;
   heroTitleLine1: string;
   heroTitleLine2: string;
   heroSubtitle: string;
   primaryCta: string;
   secondaryCta: string;
   heroFacts: HeroFact[];
-  featuresBadge: string;
   featuresHeading: string;
-  featuresSubtitle: string;
   features: Array<{
     title: string;
     description: string;
   }>;
-  comparisonBadge: string;
   comparisonHeading: string;
-  comparisonSubtitle: string;
   comparisonRows: Array<{
     label: string;
     cloudflare: string;
@@ -35,6 +30,11 @@ export type HomeContent = {
   }>;
   screenshotsHeading: string;
   screenshotsSubtitle: string;
+  screenshotsAlt: {
+    light: string;
+    dark: string;
+    mobile: string;
+  };
   faqHeading: string;
   faqItems: Array<{
     q: string;

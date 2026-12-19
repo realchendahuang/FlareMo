@@ -1,9 +1,9 @@
-import { Bell, Lock, RefreshCw, Search, Settings } from "lucide-react";
+import { Lock, Search } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { ShowcaseContent } from "@/content/showcase-i18n";
 import { ShowcaseComposer } from "./composer";
 import { BrandMark, DeviceSidebar } from "./device-sidebar";
-import type { Memo, ShowcaseMenu, ShowcaseTag, TimeViewTab } from "./fixtures";
+import type { Memo, ShowcaseMenu, ShowcaseTag } from "./fixtures";
 import { MemoCardList } from "./memo-card";
 
 type DesktopDeviceProps = {
@@ -12,16 +12,15 @@ type DesktopDeviceProps = {
   tagList: ShowcaseTag[];
   activeMenu: ShowcaseMenu;
   activeTag: string | null;
-  timeViewTab: TimeViewTab;
   searchQuery: string;
   filteredMemos: Memo[];
   lastSyncedId: string | null;
   composerValue: string;
   isSyncing: boolean;
   onSelectMenu: (menu: ShowcaseMenu) => void;
-  onTimeViewTabChange: (tab: TimeViewTab) => void;
   onToggleTag: (name: string) => void;
   onSearchChange: (value: string) => void;
+  onClearFilter: () => void;
   onComposerValueChange: Dispatch<SetStateAction<string>>;
   onPublish: () => void;
 };
@@ -33,19 +32,30 @@ export function DesktopDevice({
   tagList,
   activeMenu,
   activeTag,
-  timeViewTab,
   searchQuery,
   filteredMemos,
   lastSyncedId,
   composerValue,
   isSyncing,
   onSelectMenu,
-  onTimeViewTabChange,
   onToggleTag,
   onSearchChange,
+  onClearFilter,
   onComposerValueChange,
   onPublish,
 }: DesktopDeviceProps) {
+  const viewTitle = activeTag
+    ? `#${activeTag}`
+    : activeMenu === "archive"
+      ? showcase.ui.archive
+      : activeMenu === "trash"
+        ? showcase.ui.trash
+        : showcase.ui.timeline;
+  const hasFilter =
+    activeMenu !== "timeline" ||
+    Boolean(activeTag) ||
+    Boolean(searchQuery.trim());
+
   return (
     <div className="relative overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-bg shadow-[var(--tone-shadow-border),var(--tone-shadow-popover)]">
       {/* 桌面端浏览器顶栏 */}
@@ -71,19 +81,8 @@ export function DesktopDevice({
       <div className="grid min-h-[580px] grid-cols-1 bg-tone-bg md:grid-cols-[215px_1fr] lg:grid-cols-[228px_1fr]">
         {/* 左侧边栏 (FlareMo Explorer) */}
         <aside className="tone-no-scrollbar hidden max-h-[620px] select-none space-y-4 overflow-y-auto border-e border-tone-border bg-tone-sidebar p-4 md:block">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <BrandMark />
-            </div>
-
-            <div className="flex items-center gap-1.5 text-tone-ink-secondary">
-              <Bell aria-hidden="true" className="size-3.5" />
-              <span className="inline-flex items-center gap-1 rounded-[var(--tone-radius-pill)] bg-tone-subtle px-1.5 py-0.5 font-mono text-[length:var(--tone-text-xs)] text-tone-ink-muted">
-                <RefreshCw className="size-2.5 text-tone-ink-secondary" />
-                v0.20
-              </span>
-              <Settings aria-hidden="true" className="size-3.5" />
-            </div>
+          <div className="flex items-center gap-2">
+            <BrandMark />
           </div>
 
           <DeviceSidebar
@@ -93,8 +92,6 @@ export function DesktopDevice({
             tagList={tagList}
             activeMenu={activeMenu}
             activeTag={activeTag}
-            timeViewTab={timeViewTab}
-            onTimeViewTabChange={onTimeViewTabChange}
             onSelectMenu={onSelectMenu}
             onToggleTag={onToggleTag}
           />
@@ -104,9 +101,18 @@ export function DesktopDevice({
         <div className="tone-scrollbar max-h-[620px] space-y-4 overflow-y-auto p-4 sm:p-5">
           {/* 顶部标题栏与搜索条 */}
           <div className="flex items-center justify-between gap-3 border-b border-tone-border pb-2.5">
-            <div className="flex items-center gap-1.5 text-[length:var(--tone-text-caption)] font-semibold text-tone-ink">
+            <div className="flex items-center gap-2 text-[length:var(--tone-text-caption)] font-semibold text-tone-ink">
               <span className="text-tone-ink-faint">/</span>
-              <span>{activeTag ? `#${activeTag}` : showcase.ui.timeline}</span>
+              <span>{viewTitle}</span>
+              {hasFilter && (
+                <button
+                  type="button"
+                  onClick={onClearFilter}
+                  className="tone-focus tone-touch-target cursor-pointer rounded-[var(--tone-radius-sm)] px-1.5 text-[length:var(--tone-text-xs)] font-normal text-tone-ink-secondary transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover hover:text-tone-ink"
+                >
+                  {showcase.ui.emptyReset}
+                </button>
+              )}
             </div>
 
             <div className="relative w-44 sm:w-56">
@@ -116,7 +122,8 @@ export function DesktopDevice({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={showcase.ui.searchPlaceholder}
-                className="tone-input tone-input-focus h-8 w-full rounded-[var(--tone-radius-pill)] border border-[var(--tone-border-control)] bg-tone-input ps-8 pe-3 text-[length:var(--tone-text-sm)] text-tone-ink placeholder:text-tone-ink-faint transition-colors duration-[var(--tone-dur-micro)]"
+                aria-label={showcase.ui.searchPlaceholder}
+                className="tone-input tone-input-focus h-8 w-full rounded-[var(--tone-radius-pill)] border border-[var(--tone-border-control)] bg-tone-input ps-8 pe-3 text-[16px] md:text-[length:var(--tone-text-sm)] text-tone-ink placeholder:text-tone-ink-faint transition-colors duration-[var(--tone-dur-micro)]"
               />
             </div>
           </div>
@@ -129,6 +136,8 @@ export function DesktopDevice({
             isSyncing={isSyncing}
             placeholder={showcase.ui.composerPlaceholder}
             sendLabel={showcase.ui.send}
+            insertTagLabel={showcase.ui.insertTagLabel}
+            insertListLabel={showcase.ui.insertListLabel}
           />
 
           <MemoCardList
@@ -136,6 +145,10 @@ export function DesktopDevice({
             variant="desktop"
             lastSyncedId={lastSyncedId}
             recordPrefix={showcase.ui.recordPrefix}
+            emptyTitle={showcase.ui.emptyTitle}
+            emptyResetLabel={showcase.ui.emptyReset}
+            onReset={hasFilter ? onClearFilter : undefined}
+            onTagClick={onToggleTag}
           />
         </div>
       </div>

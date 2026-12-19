@@ -1,24 +1,26 @@
 import { Fragment } from "react";
+import { IS_APPLE } from "@/components/composer/format-actions";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { type TranslationKey, useI18n } from "@/i18n";
 
+const MOD = IS_APPLE ? "⌘" : "Ctrl ";
+
 const SHORTCUT_ROWS: ReadonlyArray<{
   key: TranslationKey;
   combos: readonly string[];
 }> = [
-  { key: "shortcuts.search", combos: ["⌘K", "/"] },
+  { key: "shortcuts.search", combos: [`${MOD}K`, "/"] },
   { key: "shortcuts.composer", combos: ["C"] },
   { key: "shortcuts.linebreak", combos: ["↵", "⇧↵"] },
-  { key: "shortcuts.send", combos: ["⌘↵"] },
-  { key: "shortcuts.saveEdit", combos: ["⌘↵"] },
-  { key: "shortcuts.sidebar", combos: ["⌘\\"] },
+  { key: "shortcuts.send", combos: [`${MOD}↵`] },
+  { key: "shortcuts.saveEdit", combos: [`${MOD}↵`] },
+  { key: "shortcuts.sidebar", combos: [`${MOD}\\`] },
   { key: "shortcuts.theme", combos: ["D"] },
   { key: "shortcuts.cancel", combos: ["Esc"] },
   { key: "shortcuts.help", combos: ["?"] },
@@ -39,7 +41,6 @@ export function ShortcutsDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("shortcuts.title")}</DialogTitle>
-          <DialogDescription>{t("shortcuts.subtitle")}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col divide-y divide-tone-border-subtle">
           {SHORTCUT_ROWS.map(({ key, combos }) => (

@@ -44,7 +44,6 @@ import {
 } from "@/components/ui/empty";
 import { FilterPill } from "@/components/ui/filter-pill";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { WorkspaceLayout } from "@/components/workspace/workspace-layout";
 import { WorkspacePageHeader } from "@/components/workspace/workspace-page-header";
 import { useI18n } from "@/i18n";
@@ -117,8 +116,13 @@ export function ArticlesPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteArticle(id),
-    onSuccess: () => {
-      toast.success(t("article.deleted"));
+    onSuccess: (_data, id) => {
+      toast.success(t("article.deleted"), {
+        action: {
+          label: t("common.undo"),
+          onClick: () => restoreMutation.mutate(id),
+        },
+      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all });
     },
     onError: () => toast.error(t("article.deleteFailed")),
@@ -166,15 +170,12 @@ export function ArticlesPage() {
           actions={
             <Button
               disabled={createMutation.isPending}
+              loading={createMutation.isPending}
               onClick={() => createMutation.mutate()}
               size="sm"
               type="button"
             >
-              {createMutation.isPending ? (
-                <Spinner className="size-4" />
-              ) : (
-                <PlusIcon className="size-4" />
-              )}
+              <PlusIcon className="size-4" />
               {t("article.newAction")}
             </Button>
           }
@@ -216,6 +217,7 @@ export function ArticlesPage() {
             <EmptyContent>
               <Button
                 disabled={createMutation.isPending}
+                loading={createMutation.isPending}
                 size="sm"
                 variant="outline"
                 onClick={() => createMutation.mutate()}
@@ -244,13 +246,31 @@ export function ArticlesPage() {
           </div>
         )}
         {articles.length > 0 && visible.length === 0 && (
-          <Empty className="min-h-48 border border-tone-border bg-tone-card motion-safe:animate-rise">
+          <Empty className="min-h-48 border border-tone-border bg-tone-card">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon />
               </EmptyMedia>
               <EmptyDescription>{t("article.filterEmpty")}</EmptyDescription>
             </EmptyHeader>
+            <EmptyContent className="flex-row flex-wrap justify-center">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setFilter("all")}
+              >
+                {t("article.filterAll")}
+              </Button>
+              <Button
+                loading={createMutation.isPending}
+                size="sm"
+                variant="ghost"
+                onClick={() => createMutation.mutate()}
+              >
+                <PlusIcon className="size-4" data-icon="inline-start" />
+                {t("article.newAction")}
+              </Button>
+            </EmptyContent>
           </Empty>
         )}
         {visible.length > 0 && (
@@ -311,7 +331,7 @@ export function ArticlesPage() {
                   <div className="relative z-10 -me-2 flex shrink-0 items-center">
                     {trashed ? (
                       <Button
-                        disabled={
+                        loading={
                           restoreMutation.isPending &&
                           restoreMutation.variables === article.id
                         }
@@ -354,10 +374,13 @@ export function ArticlesPage() {
                           )}
                           <DropdownMenuItem
                             variant="destructive"
-                            onClick={() => setConfirmDeleteId(article.id)}
+                            onClick={() => {
+                              if (published) setConfirmDeleteId(article.id);
+                              else deleteMutation.mutate(article.id);
+                            }}
                           >
                             <Trash2Icon data-icon="inline-start" />
-                            {t("common.delete")}
+                            {t("memo.moveToTrash")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -391,7 +414,7 @@ export function ArticlesPage() {
               }}
               variant="destructive"
             >
-              {t("common.delete")}
+              {t("memo.moveToTrash")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

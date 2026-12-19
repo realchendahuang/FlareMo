@@ -59,6 +59,12 @@ export const RU_SHOWCASE: ShowcaseContent = {
     justNow: "только что",
     clearFilter: "✕ Все",
     recordPrefix: "Заметка",
+    emptyTitle: "Подходящих записей нет",
+    emptyReset: "Сбросить фильтр",
+    openMenuLabel: "Открыть меню",
+    closeMenuLabel: "Закрыть панель",
+    insertTagLabel: "Вставить тег",
+    insertListLabel: "Вставить список",
     months: ["Июн", "Июл", "Авг", "Сен"],
     tags: [
       { name: "продукт", count: 22 },

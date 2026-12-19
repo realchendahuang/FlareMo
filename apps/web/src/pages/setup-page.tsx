@@ -73,7 +73,6 @@ export function SetupPage() {
   return (
     <AuthPageFrame
       description={t("auth.setupDescription")}
-      eyebrow={t("auth.oneTimeSetup")}
       title={t("auth.setupTitle")}
     >
       {bootstrapQuery.isPending && (
@@ -89,7 +88,21 @@ export function SetupPage() {
         </div>
       )}
       {bootstrapQuery.isError && (
-        <Alert variant="destructive">{t("auth.statusUnavailable")}</Alert>
+        <Alert variant="destructive">
+          <div className="flex flex-col gap-2">
+            <span>{t("auth.statusUnavailable")}</span>
+            <Button
+              className="w-fit"
+              disabled={bootstrapQuery.isFetching}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => void bootstrapQuery.refetch()}
+            >
+              {t("common.retry")}
+            </Button>
+          </div>
+        </Alert>
       )}
       {!bootstrapQuery.isPending &&
         !bootstrapQuery.isError &&
@@ -108,9 +121,6 @@ export function SetupPage() {
             void handleSubmit();
           }}
         >
-          <p className="rounded-[var(--tone-radius-md)] bg-tone-subtle px-3 py-2 text-[13px] leading-5 text-tone-ink-muted">
-            {t("auth.setupSecretNotice")}
-          </p>
           <label
             className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
             htmlFor="setup-bootstrap-secret"
@@ -159,45 +169,41 @@ export function SetupPage() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label
-              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
-              htmlFor="setup-password"
-            >
-              {t("auth.password")}
-              <PasswordInput
-                autoComplete="new-password"
-                disabled={isSubmitting}
-                id="setup-password"
-                minLength={MIN_PASSWORD_LENGTH}
-                name="password"
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
-            <label
-              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
-              htmlFor="setup-password-confirmation"
-            >
-              {t("auth.confirmPassword")}
-              <PasswordInput
-                autoComplete="new-password"
-                disabled={isSubmitting}
-                id="setup-password-confirmation"
-                minLength={MIN_PASSWORD_LENGTH}
-                name="password-confirmation"
-                required
-                value={passwordConfirmation}
-                onChange={(event) =>
-                  setPasswordConfirmation(event.target.value)
-                }
-              />
-            </label>
-          </div>
+          <label
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
+            htmlFor="setup-password"
+          >
+            {t("auth.password")}
+            <PasswordInput
+              autoComplete="new-password"
+              disabled={isSubmitting}
+              id="setup-password"
+              minLength={MIN_PASSWORD_LENGTH}
+              name="password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          <label
+            className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
+            htmlFor="setup-password-confirmation"
+          >
+            {t("auth.confirmPassword")}
+            <PasswordInput
+              autoComplete="new-password"
+              disabled={isSubmitting}
+              id="setup-password-confirmation"
+              minLength={MIN_PASSWORD_LENGTH}
+              name="password-confirmation"
+              required
+              value={passwordConfirmation}
+              onChange={(event) => setPasswordConfirmation(event.target.value)}
+            />
+          </label>
           {formError && <Alert variant="destructive">{formError}</Alert>}
-          <Button disabled={isSubmitting} type="submit" variant="brand">
-            {isSubmitting ? t("auth.settingUp") : t("auth.completeSetup")}
+          <Button loading={isSubmitting} type="submit" variant="brand">
+            {t("auth.completeSetup")}
           </Button>
         </form>
       )}

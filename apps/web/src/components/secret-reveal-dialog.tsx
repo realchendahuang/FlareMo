@@ -1,9 +1,9 @@
 import { CheckIcon, ClipboardIcon, KeyRoundIcon } from "lucide-react";
-import { InfoTip } from "@/components/info-tip";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -43,28 +43,37 @@ export function SecretRevealDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-1.5 pe-7">
-            {t(titleKey)}
-            <InfoTip text={description} />
-          </DialogTitle>
+          <DialogTitle className="pe-7">{t(titleKey)}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="flex items-start gap-2 rounded-[var(--tone-radius-lg)] border border-[var(--tone-warning-border)] bg-tone-warning-soft p-3">
-          <KeyRoundIcon className="mt-2 size-4 shrink-0 text-[var(--tone-warning-ink)]" />
-          <code className="min-w-0 flex-1 overflow-x-auto rounded-[var(--tone-radius-md)] bg-tone-surface px-3 py-2 font-mono text-xs break-all text-tone-ink">
+        <div className="flex items-start gap-2.5 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-subtle px-3 py-2.5">
+          <KeyRoundIcon
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-tone-ink-muted"
+          />
+          <code className="min-w-0 flex-1 overflow-x-auto font-mono text-xs break-all text-tone-ink">
             {value}
           </code>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCopy}>
+          <Button
+            type="button"
+            variant={copied ? "default" : "outline"}
+            onClick={() => onOpenChange(false)}
+          >
+            {t(closeLabelKey)}
+          </Button>
+          <Button
+            type="button"
+            variant={copied ? "outline" : "default"}
+            onClick={onCopy}
+          >
             {copied ? (
               <CheckIcon data-icon="inline-start" />
             ) : (
               <ClipboardIcon data-icon="inline-start" />
             )}
             {copied ? t("auth.copied") : t(copyLabelKey)}
-          </Button>
-          <Button type="button" onClick={() => onOpenChange(false)}>
-            {t(closeLabelKey)}
           </Button>
         </DialogFooter>
       </DialogContent>

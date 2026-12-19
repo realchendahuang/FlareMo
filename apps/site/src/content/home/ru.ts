@@ -1,13 +1,12 @@
 import type { HomeContent } from "../copy";
 
 export const RU_HOME: HomeContent = {
-  heroEyebrow: "Открытый код · Cloudflare-native · Управление знаниями",
   heroTitleLine1: "Без собственного сервера.",
   heroTitleLine2: "AI-«второй мозг», который растёт с вами.",
   heroSubtitle:
     "Пишите прямо на границе сети Cloudflare: заметки становятся задачами, статьями и базой знаний с поиском — и ваши ИИ-агенты могут читать и писать их через MCP.",
-  primaryCta: "Руководство по установке",
-  secondaryCta: "Исходный код на GitHub",
+  primaryCta: "Открыть руководство",
+  secondaryCta: "Открыть GitHub",
   heroFacts: [
     { label: "Хранилище D1", value: "5 ГБ", detail: "~2,5 млн заметок" },
     {
@@ -18,10 +17,7 @@ export const RU_HOME: HomeContent = {
     { label: "Сеть edge", value: "300+", detail: "точек, менее 100 мс" },
     { label: "Развёртывание", value: "5 мин", detail: "от клона до запуска" },
   ],
-  featuresBadge: "Возможности",
   featuresHeading: "Почему именно FlareMo",
-  featuresSubtitle:
-    "Забудьте об администрировании серверов и наслаждайтесь чистым знанием с нативным ИИ",
   features: [
     {
       title: "Надежность по умолчанию",
@@ -59,10 +55,7 @@ export const RU_HOME: HomeContent = {
         "Быстрые заметки остаются быстрыми, а для длинных текстов есть полноэкранный холст. Назначьте заметке день, и ее дела станут задачами с двусторонней синхронизацией. Смотрите «Сегодня», «Ближайшие 7 дней» или доску проекта, с напоминаниями в день срока и опциональным Web Push.",
     },
   ],
-  comparisonBadge: "Сравнение",
   comparisonHeading: "Три способа самостоятельного хостинга рядом",
-  comparisonSubtitle:
-    "Сравнение архитектуры Cloudflare Native с домашними NAS и VPS-серверами",
   comparisonRows: [
     {
       label: "Где хранятся данные",
@@ -104,6 +97,11 @@ export const RU_HOME: HomeContent = {
   screenshotsHeading: "Загляните внутрь",
   screenshotsSubtitle:
     "Светлая, тёмная и мобильная темы — настоящие снимки вышедшего приложения.",
+  screenshotsAlt: {
+    light: "Интерфейс FlareMo на компьютере в светлой теме",
+    dark: "Интерфейс FlareMo на компьютере в тёмной теме",
+    mobile: "Мобильный интерфейс FlareMo",
+  },
   faqHeading: "Часто задаваемые вопросы",
   faqItems: [
     {

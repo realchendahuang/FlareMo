@@ -1,4 +1,4 @@
-import { LockIcon, UsersIcon } from "lucide-react";
+import { CheckIcon, LockIcon, UsersIcon } from "lucide-react";
 import type { MemoVisibility } from "@/api";
 import { SendButton } from "@/components/composer/send-button";
 import { Button } from "@/components/ui/button";
@@ -79,21 +79,29 @@ export function ComposerVisibilityMenu({
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               onClick={() => {
-                if (visibility === "protected") return;
+                if (visibility === "private") return;
                 onVisibilityChange("private");
               }}
             >
               <LockIcon />
-              {t("composer.visibility.personal")}
+              <span className="flex-1">
+                {t("composer.visibility.personal")}
+              </span>
+              {visibility === "private" && (
+                <CheckIcon className="ms-2 size-3.5" />
+              )}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                if (visibility !== "protected") return;
+                if (visibility === "protected") return;
                 onVisibilityChange("protected");
               }}
             >
               <UsersIcon />
-              {t("composer.visibility.team")}
+              <span className="flex-1">{t("composer.visibility.team")}</span>
+              {visibility === "protected" && (
+                <CheckIcon className="ms-2 size-3.5" />
+              )}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

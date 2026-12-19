@@ -145,7 +145,7 @@ export function ReviewSettingsDialog({
         ) : (
           <>
             <section className="flex flex-col gap-2.5">
-              <h3 className="text-xs font-medium text-tone-ink-muted">
+              <h3 className="text-sm font-medium text-tone-ink">
                 {t("review.excludedTagsTitle")}
               </h3>
               {loading ? (
@@ -166,17 +166,19 @@ export function ReviewSettingsDialog({
                         aria-pressed={active || covered}
                         className={cn(
                           "h-7 rounded-[var(--tone-radius-pill)] px-2.5 text-xs",
+                          active &&
+                            "border-tone-border-strong bg-tone-selected font-medium text-tone-ink shadow-none hover:bg-tone-selected",
                           covered &&
                             "border-tone-border bg-tone-subtle text-tone-ink-muted line-through decoration-tone-ink-faint shadow-none hover:bg-tone-subtle",
                           !active &&
                             !covered &&
                             "border-tone-border text-tone-ink-muted hover:text-tone-ink",
                         )}
-                        disabled={covered || mutation.isPending}
+                        disabled={covered}
                         key={tag}
                         size="sm"
                         type="button"
-                        variant={active ? "default" : "outline"}
+                        variant="outline"
                         onClick={() => toggle(tag)}
                       >
                         {active && <CheckIcon className="size-3" />}#{tag}
@@ -207,7 +209,14 @@ export function ReviewSettingsDialog({
                 disabled={loading || mutedCount === 0 || mutation.isPending}
                 size="sm"
                 variant="outline"
-                onClick={() => mutation.mutate({ restoreMuted: true })}
+                onClick={() =>
+                  mutation.mutate(
+                    { restoreMuted: true },
+                    {
+                      onSuccess: () => toast.success(t("review.mutedRestored")),
+                    },
+                  )
+                }
               >
                 {t("review.mutedRestore")}
               </Button>

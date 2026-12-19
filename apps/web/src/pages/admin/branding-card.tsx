@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 import { normalizeHexColor } from "@/lib/brand-ramp";
 import { errorMessage } from "@/lib/error";
@@ -131,7 +130,13 @@ function CustomAccentDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" onClick={() => onOpenChange(false)}>
+          <Button
+            type="button"
+            onClick={() => {
+              flush();
+              onOpenChange(false);
+            }}
+          >
             {t("common.close")}
           </Button>
         </DialogFooter>
@@ -183,8 +188,12 @@ export function BrandingCard() {
       accentHex?: string | null;
     }) => updateAdminBrandingAccent(accent, accentHex ?? null),
     onMutate: ({ accent, accentHex }) => {
+      const previous = queryClient.getQueryData<AdminBranding>(
+        queryKeys.adminBranding,
+      );
       // Swatches are instant-apply: paint the choice while the PUT runs.
       setAccentAttribute(accent, accentHex ?? undefined);
+      return { previous };
     },
     onSuccess: (_data, { accent, accentHex }) => {
       queryClient.setQueryData<AdminBranding>(
@@ -196,8 +205,14 @@ export function BrandingCard() {
       );
       setAccentAttribute(accent, accentHex ?? undefined);
     },
-    onError: (error) =>
-      toast.error(errorMessage(error, t("admin.branding.failed"))),
+    onError: (error, _variables, context) => {
+      const prev = context?.previous;
+      setAccentAttribute(
+        (prev?.accent ?? "flame") as BrandingAccent,
+        prev?.accent_hex ?? undefined,
+      );
+      toast.error(errorMessage(error, t("admin.branding.failed")));
+    },
   });
 
   const uploadMarkMutation = useMutation({
@@ -393,12 +408,28 @@ export function BrandingCard() {
           className="h-auto w-full justify-start gap-3 rounded-none px-3.5 py-3 text-start font-normal whitespace-normal hover:bg-tone-hover active:bg-tone-selected"
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] bg-tone-subtle ring-1 ring-inset ring-tone-border-subtle">
-            {brandingQuery.data?.mark_dark_url ? (
-              <img
-                alt=""
-                className="size-7 object-contain"
-                src={brandingQuery.data.mark_dark_url}
-              />
+            {brandingQuery.data?.mark_light_url ||
+            brandingQuery.data?.mark_dark_url ? (
+              <>
+                <img
+                  alt=""
+                  className="size-7 object-contain dark:hidden"
+                  src={
+                    brandingQuery.data.mark_light_url ??
+                    brandingQuery.data.mark_dark_url ??
+                    ""
+                  }
+                />
+                <img
+                  alt=""
+                  className="hidden size-7 object-contain dark:block"
+                  src={
+                    brandingQuery.data.mark_dark_url ??
+                    brandingQuery.data.mark_light_url ??
+                    ""
+                  }
+                />
+              </>
             ) : (
               <ImageUpIcon className="size-4 text-tone-ink-muted" />
             )}
@@ -427,30 +458,27 @@ export function BrandingCard() {
               htmlFor="branding-product-name"
             >
               {t("admin.branding.productName")}
-              <Input
-                autoComplete="off"
-                id="branding-product-name"
-                maxLength={40}
-                placeholder={t("admin.branding.productNamePlaceholder")}
-                value={productName}
-                onChange={(event) => setProductName(event.target.value)}
-              />
-            </label>
-            <DialogFooter>
-              <Button
-                disabled={
-                  saveNameMutation.isPending ||
-                  productName.trim() ===
+              <div className="flex items-center gap-2">
+                <Input
+                  autoComplete="off"
+                  id="branding-product-name"
+                  maxLength={40}
+                  placeholder={t("admin.branding.productNamePlaceholder")}
+                  value={productName}
+                  onChange={(event) => setProductName(event.target.value)}
+                />
+                <Button
+                  disabled={
+                    productName.trim() ===
                     (brandingQuery.data?.product_name ?? "")
-                }
-                type="submit"
-              >
-                {saveNameMutation.isPending && (
-                  <Spinner data-icon="inline-start" />
-                )}
-                {t("common.save")}
-              </Button>
-            </DialogFooter>
+                  }
+                  loading={saveNameMutation.isPending}
+                  type="submit"
+                >
+                  {t("common.save")}
+                </Button>
+              </div>
+            </label>
           </form>
           <div className="flex flex-col gap-3 border-t border-tone-border-subtle pt-3">
             {renderMarkRow(
@@ -472,6 +500,15 @@ export function BrandingCard() {
               faviconInputRef,
             )}
           </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditOpen(false)}
+            >
+              {t("common.close")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       <CustomAccentDialog

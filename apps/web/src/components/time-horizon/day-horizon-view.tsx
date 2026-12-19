@@ -41,6 +41,14 @@ export function DayHorizonPureView({
     () => buildHourCountMap(hourlyData),
     [hourlyData],
   );
+  const dayTotal = useMemo(() => {
+    let sum = 0;
+    for (const count of hourCountMap.values()) {
+      sum += count;
+    }
+    return sum;
+  }, [hourCountMap]);
+  const daySummaryTip = `${t("explorer.viewDayInTimeline")} · ${t("explorer.notesCount", { count: dayTotal })}`;
 
   const [hoveredPos, setHoveredPos] = useState<number | null>(null);
 
@@ -180,9 +188,11 @@ export function DayHorizonPureView({
     <div className="flex h-full min-h-[180px] items-center justify-center px-1 py-1 select-none">
       <button
         type="button"
-        className="tone-focus relative flex cursor-pointer items-center justify-center rounded-[var(--tone-radius-lg)] p-1 transition-transform duration-200 hover:scale-[1.02]"
+        className="tone-focus relative flex cursor-pointer items-center justify-center rounded-[var(--tone-radius-lg)] p-1"
         onClick={() => onJumpToTimeline(selectedDay)}
-        aria-label={t("explorer.viewDayInTimeline")}
+        onFocus={() => onHoverTip(daySummaryTip)}
+        onBlur={() => onHoverTip(null)}
+        aria-label={daySummaryTip}
       >
         <svg
           viewBox="0 0 210 210"
@@ -268,18 +278,6 @@ export function DayHorizonPureView({
                 {/* Illuminated Gem at Tip for Active Hours */}
                 {totalCount > 0 && (
                   <g>
-                    {/* Hover Pulse Halo */}
-                    {isHovered && (
-                      <circle
-                        cx={xGem}
-                        cy={yGem}
-                        r="7"
-                        fill="none"
-                        stroke="var(--tone-accent)"
-                        strokeWidth="1.5"
-                        className="opacity-60"
-                      />
-                    )}
                     {/* Core Accent Marker */}
                     <circle
                       cx={xGem}
@@ -361,8 +359,8 @@ export function DayHorizonPureView({
               y2={cy + 32 * Math.sin(hourRad)}
               strokeLinecap="round"
               className={cn(
-                "stroke-tone-ink stroke-[3.2px] transition-transform duration-300",
-                !isViewingToday && "opacity-40",
+                "stroke-[3.2px]",
+                isViewingToday ? "stroke-tone-ink" : "stroke-tone-ink-faint",
               )}
             />
 
@@ -374,8 +372,10 @@ export function DayHorizonPureView({
               y2={cy + 48 * Math.sin(minuteRad)}
               strokeLinecap="round"
               className={cn(
-                "stroke-tone-ink/85 stroke-[2px] transition-transform duration-300 dark:stroke-tone-ink/90",
-                !isViewingToday && "opacity-40",
+                "stroke-[2px]",
+                isViewingToday
+                  ? "stroke-tone-ink/85 dark:stroke-tone-ink/90"
+                  : "stroke-tone-ink-faint",
               )}
             />
 
@@ -393,34 +393,6 @@ export function DayHorizonPureView({
                 transformOrigin: `${cx}px ${cy}px`,
               }}
             >
-              {/* Stardust Wake (3 Tapering Trailing Particles along rOrbit=86) */}
-              <circle
-                cx={cx + rOrbit * Math.sin((-12 * Math.PI) / 180)}
-                cy={cy - rOrbit * Math.cos((-12 * Math.PI) / 180)}
-                r="1.2"
-                className="fill-tone-accent/35"
-              />
-              <circle
-                cx={cx + rOrbit * Math.sin((-7.5 * Math.PI) / 180)}
-                cy={cy - rOrbit * Math.cos((-7.5 * Math.PI) / 180)}
-                r="1.8"
-                className="fill-tone-accent/65"
-              />
-              <circle
-                cx={cx + rOrbit * Math.sin((-3.5 * Math.PI) / 180)}
-                cy={cy - rOrbit * Math.cos((-3.5 * Math.PI) / 180)}
-                r="2.4"
-                className="fill-tone-accent"
-              />
-
-              {/* Subtle Halo Ring */}
-              <circle
-                cx={cx}
-                cy={cy - rOrbit}
-                r="6"
-                className="fill-tone-accent/20"
-              />
-
               {/* Core Photon */}
               <circle
                 cx={cx}
@@ -443,13 +415,6 @@ export function DayHorizonPureView({
                 transformOrigin: `${cx}px ${cy}px`,
               }}
             >
-              {/* Stationed Beacon Halo */}
-              <circle
-                cx={cx}
-                cy={cy - rOrbit}
-                r="5"
-                className="fill-tone-accent/25"
-              />
               {/* Stationed Photon */}
               <circle
                 cx={cx}

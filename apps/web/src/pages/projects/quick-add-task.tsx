@@ -80,11 +80,19 @@ export function QuickAddTask({
         </InputGroupAddon>
         <InputGroupInput
           aria-label={t("projects.quickAdd.label")}
-          className="h-full px-1 text-sm"
+          className="h-full px-1 text-base md:text-sm"
           disabled={mutation.isPending}
           placeholder={t("projects.quickAdd.placeholder")}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              (event.nativeEvent.isComposing || event.keyCode === 229)
+            ) {
+              event.preventDefault();
+            }
+          }}
         />
         <InputGroupAddon align="inline-end" className="gap-2 pe-1.5">
           <span className="hidden shrink-0 text-xs font-normal text-tone-ink-muted sm:inline">

@@ -1,13 +1,12 @@
 import type { HomeContent } from "../copy";
 
 export const FR_HOME: HomeContent = {
-  heroEyebrow: "Open source · Cloudflare natif · Gestion des connaissances",
   heroTitleLine1: "Aucun serveur à gérer.",
   heroTitleLine2: "Un second cerveau natif IA.",
   heroSubtitle:
     "Écrivez sur l'edge de Cloudflare : vos notes deviennent tâches, articles et base de connaissances consultable — les mêmes que vos agents IA peuvent lire et écrire via MCP.",
-  primaryCta: "Guide de déploiement",
-  secondaryCta: "Code source GitHub",
+  primaryCta: "Lire le guide de déploiement",
+  secondaryCta: "Parcourir GitHub",
   heroFacts: [
     { label: "Stockage D1", value: "5 Go", detail: "~2,5 millions de notes" },
     {
@@ -22,10 +21,7 @@ export const FR_HOME: HomeContent = {
       detail: "du clone à la mise en ligne",
     },
   ],
-  featuresBadge: "Atouts clés",
   featuresHeading: "Pourquoi choisir FlareMo",
-  featuresSubtitle:
-    "Oubliez la maintenance de serveur et profitez d'une gestion de connaissances pure et native pour l'IA",
   features: [
     {
       title: "Durabilité par défaut",
@@ -63,10 +59,7 @@ export const FR_HOME: HomeContent = {
         "Les notes rapides restent rapides ; les textes longs disposent d'un canevas plein écran. Planifiez une note pour un jour et ses to-dos deviennent des tâches, synchronisées dans les deux sens. Consultez Aujourd'hui, les 7 prochains jours ou un tableau de projet, avec rappels le jour de l'échéance et Web Push optionnel.",
     },
   ],
-  comparisonBadge: "Comparatif",
   comparisonHeading: "Trois façons de s'auto-héberger, côte à côte",
-  comparisonSubtitle:
-    "Comparaison de Cloudflare Serverless avec les NAS domestiques et les VPS classiques",
   comparisonRows: [
     {
       label: "Emplacement des données",
@@ -108,6 +101,11 @@ export const FR_HOME: HomeContent = {
   screenshotsHeading: "Un aperçu de l'intérieur",
   screenshotsSubtitle:
     "Clair, sombre et mobile : de vraies captures de l'application livrée, pas une maquette.",
+  screenshotsAlt: {
+    light: "Interface FlareMo sur ordinateur en mode clair",
+    dark: "Interface FlareMo sur ordinateur en mode sombre",
+    mobile: "Interface FlareMo sur mobile",
+  },
   faqHeading: "Questions fréquentes",
   faqItems: [
     {

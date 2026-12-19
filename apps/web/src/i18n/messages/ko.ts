@@ -17,7 +17,7 @@ const messages = {
   "article.restoreAction": "복원",
   "article.deleted": "아티클을 휴지통으로 이동했습니다.",
   "article.deleteFailed": "삭제 실패",
-  "article.deleteConfirm": "이 아티클을 삭제할까요?",
+  "article.deleteConfirm": "이 아티클을 휴지통으로 이동할까요?",
   "article.deleteDescription":
     "아티클은 휴지통으로 이동하며, 아티클 목록에서 복원할 수 있습니다.",
   "article.restored": "아티클을 복원했습니다.",
@@ -39,10 +39,11 @@ const messages = {
   "article.publishAction": "게시",
   "article.publishSuccess": "아티클을 게시했습니다.",
   "article.publishFailed": "게시 실패, 다시 시도하세요.",
+  "article.unpublishFailed": "게시 취소 실패, 다시 시도하세요.",
+  "article.publishOptions": "사용자 지정 링크 및 요약",
   "article.unpublishTitle": "아티클 게시 취소",
   "article.unpublishDescription":
     "게시를 취소하면 공개 링크가 즉시 내려가고 다음 크롤링 때 검색 엔진에 404가 반환됩니다.",
-  "article.unpublishAction": "게시 취소",
   "article.unpublishSuccess": "아티클 게시를 취소했습니다.",
   "article.slugLabel": "사용자 지정 슬러그(선택)",
   "article.slugPlaceholder": "비우면 자동 생성",
@@ -242,7 +243,6 @@ const messages = {
   "composer.voiceStop": "멈추고 삽입",
   "composer.voiceCancel": "취소",
   "shortcuts.title": "키보드 단축키",
-  "shortcuts.subtitle": "어디서든 쓸 수 있는 전역 단축키입니다.",
   "shortcuts.search": "검색으로 이동",
   "shortcuts.composer": "새 노트 입력창으로 이동",
   "shortcuts.send": "현재 입력 전송",
@@ -307,17 +307,13 @@ const messages = {
   "explorer.deleteTag": "태그 삭제",
   "explorer.renameTagLabel": "새 이름(계층 경로 지원, 예: 업무/기획)",
   "explorer.renameTagPlaceholder": "새 태그 경로 입력",
-  "explorer.tagRenameFailed": "이름 바꾸기 실패, 다시 시도해 주세요",
   "explorer.tagDeleteConfirm":
     "태그 {tag}을(를) 삭제할까요? 관련 노트의 #태그 도 제거됩니다.",
   "explorer.tagDeleted": "태그를 삭제했습니다",
-  "explorer.tagDeleteFailed": "삭제 실패, 다시 시도해 주세요",
   "share.unavailable": "이 공유 항목을 사용할 수 없습니다.",
   "share.unavailableDescription":
     "링크가 만료되었거나 취소되었거나, 노트가 더 이상 공개되지 않을 수 있습니다.",
   "memo.visibilityAndShare": "공개 범위 및 공유",
-  "memo.visibilityDialogDescription":
-    "이 기록의 공개 범위와 공유 링크를 관리합니다.",
   "visibility.privateDescription": "로그인한 본인만 확인 및 수정 가능",
   "visibility.protectedDescription":
     "워크스페이스 멤버가 이 기록을 볼 수 있습니다",
@@ -328,13 +324,11 @@ const messages = {
   "share.copyLink": "링크 복사",
   "share.imageCard": "카드 만들기",
   "share.imageTitle": "이미지 카드 만들기",
-  "share.imageSubtitle": "템플릿을 골라 이미지로 내보내세요",
   "share.templateLabel": "템플릿",
   "share.template.plain": "소백",
   "share.template.daily": "데일리",
   "share.template.ticket": "티켓",
   "share.exportImage": "이미지 내보내기",
-  "share.exporting": "내보내는 중…",
   "share.exportFailed": "이미지 내보내기에 실패했어요. 다시 시도해 주세요",
   "share.imageStats": "노트 {count}개 · {days}일",
   "share.copyFailed": "복사에 실패했어요. 다시 시도해 주세요",
@@ -354,10 +348,6 @@ const messages = {
   "explorer.hourlyScopeFallback":
     "선택한 공간에서는 시간별 내역을 표시할 수 없습니다. 현재 {period}에 {count}개의 노트가 있습니다.",
   "explorer.noRecords": "기록 없음",
-  "explorer.periodNight": "야간 (00-06)",
-  "explorer.periodMorning": "아침 (06-12)",
-  "explorer.periodAfternoon": "오후 (12-18)",
-  "explorer.periodEvening": "저녁 (18-24)",
   "explorer.dayBreakdown":
     "{count}개 노트 (아침 {q1}, 오후 {q2}, 저녁 {q3}, 야간 {q0})",
   "explorer.yearMonthSummary":
@@ -393,14 +383,12 @@ const messages = {
   "detail.backlinks": "참조되는 노트",
   "detail.noRelations": "아직 역링크가 없습니다.",
   "detail.noOutgoing": "아직 참조가 없습니다. 위에서 검색해 추가하세요.",
-  "detail.relationType.reference": "참조",
-  "detail.relationType.comment": "댓글",
   "detail.related": "관련 노트",
   "detail.relatedViaRelation": "직접 연결",
   "detail.relationGraph": "관계 그래프",
   "detail.graphCenter": "이 노트",
   "detail.relatedSharedTags": "공통 태그 {tags}",
-  "detail.relatedMemoPlaceholder": "노트 내용을 검색하거나 노트 ID 입력",
+  "detail.relatedMemoPlaceholder": "연결할 노트 내용 검색",
   "detail.searchingRelations": "노트를 검색하는 중…",
   "detail.noRelationCandidates": "연결할 노트를 찾지 못했습니다",
   "detail.removeRelation": "“{content}”와(과)의 연결 제거",
@@ -424,7 +412,6 @@ const messages = {
   "auth.showPassword": "비밀번호 표시",
   "auth.hidePassword": "비밀번호 숨기기",
   "auth.signIn": "로그인",
-  "auth.signingIn": "로그인 중…",
   "auth.confirmingSession": "로그인되었습니다. 작업 공간을 여는 중…",
   "auth.sessionNotStored":
     "로그인은 완료되었지만 브라우저가 로그인 상태를 저장하지 못했습니다. 이 사이트의 쿠키가 차단되어 있지 않은지 확인한 뒤 다시 시도해 주세요.",
@@ -436,20 +423,16 @@ const messages = {
     "초기 설정을 지금 사용할 수 없습니다. 나중에 다시 시도하거나 관리자에게 문의하세요.",
   "auth.recoveryRequired":
     "초기 설정에는 관리자 복구가 필요합니다. 두 번째 소유자 생성을 막기 위해 초기 설정이 잠겼습니다.",
-  "auth.oneTimeSetup": "일회성 초기 설정",
   "auth.setupTitle": "첫 워크스페이스 계정 만들기",
   "auth.setupDescription":
     "이 페이지는 인스턴스가 아직 초기화되지 않았을 때만 열리며, 완료 후 영구적으로 닫힙니다.",
   "auth.bootstrapSecret": "초기 설정 시크릿",
-  "auth.setupSecretNotice":
-    "초기 설정 시크릿은 이번 한 번만 사용됩니다. 안전한 경로로 받아 두세요.",
   "auth.displayName": "표시 이름",
   "auth.email": "이메일",
   "auth.confirmPassword": "비밀번호 확인",
   "auth.passwordLength": "비밀번호는 8자 이상이어야 합니다.",
   "auth.passwordMismatch": "두 비밀번호가 일치하지 않습니다.",
   "auth.completeSetup": "초기 설정 완료",
-  "auth.settingUp": "설정 중…",
   "auth.setupFailed":
     "초기 설정에 실패했습니다. 입력을 확인하고, 일부 완료된 경우 관리자에게 복구를 요청하세요.",
   "auth.accountTitle": "계정과 접근",
@@ -496,10 +479,9 @@ const messages = {
   "auth.usernameHandle": "사용자 이름",
   "account.readerUntil": "리더 만료일: {date}",
   "auth.saveUsername": "사용자 이름 저장",
-  "auth.saving": "저장 중…",
   "auth.usernameUpdateFailed": "사용자 이름을 업데이트할 수 없습니다.",
   "auth.emailOrUsername": "이메일 또는 사용자 이름",
-  "auth.emailOrUsernamePlaceholder": "you@example.com 또는 @username",
+  "auth.emailOrUsernamePlaceholder": "이메일 또는 @username",
   "auth.avatar": "프로필 사진",
   "auth.changeAvatar": "프로필 사진 변경",
   "auth.uploadAvatar": "사진 업로드",
@@ -507,6 +489,7 @@ const messages = {
   "auth.avatarPresets": "귀여운 프리셋 아바타",
   "auth.shufflePresets": "새로고침",
   "auth.removeAvatar": "기본 프로필로 복원",
+  "auth.saveAvatar": "아바타 저장",
   "auth.avatarUpdateFailed": "프로필 사진을 업데이트할 수 없습니다.",
   "auth.nameTitle": "표시 이름",
   "auth.saveName": "이름 저장",
@@ -560,11 +543,9 @@ const messages = {
   "auth.tokenValidation":
     "이름을 입력하고 유효 기간은 비워 두면(365일), 1~365 사이 정수로 입력하거나 노트 권한에서 영구를 선택해 주세요.",
   "auth.createToken": "토큰 만들기",
-  "auth.creatingToken": "만드는 중…",
   "auth.tokenCreateFailed": "토큰을 만들 수 없습니다.",
   "auth.noTokens": "개인 액세스 토큰이 아직 없습니다. 위에서 만들어 보세요.",
   "usage.vectorTitle": "벡터 사용량",
-  "usage.vectorUnavailable": "지금은 벡터 사용량을 가져올 수 없습니다.",
   "usage.model": "모델",
   "usage.vectors": "벡터 수",
   "usage.stored": "저장된 차원",
@@ -606,7 +587,7 @@ const messages = {
   "auth.registerLink": "계정이 없나요? 회원가입",
   "auth.signUp": "회원가입",
   "auth.captchaRequired": "먼저 캡차를 완료해 주세요.",
-  "auth.captchaVerifying": "캡차 확인 중…",
+  "auth.captchaVerifyAction": "캡차 확인",
   "auth.captchaFailed": "캡차 확인에 실패했습니다. 다시 시도해 주세요.",
   "auth.verifyEmailTitle": "이메일 인증",
   "auth.verifyEmailSent": "인증 이메일을 보냈습니다:",
@@ -621,7 +602,6 @@ const messages = {
   "auth.forgotPasswordDescription":
     "가입한 이메일을 입력하면 재설정 링크를 보내 드립니다.",
   "auth.forgotPasswordSubmit": "재설정 링크 보내기",
-  "auth.forgotPasswordSending": "보내는 중…",
   "auth.forgotPasswordSent":
     "해당 이메일이 등록되어 있다면 재설정 메일을 보냈습니다(1시간 동안 유효). 메일의 링크에서 새 비밀번호를 설정해 주세요.",
   "auth.forgotPasswordSelfHostHint":
@@ -630,7 +610,6 @@ const messages = {
   "auth.forgotPasswordFailed":
     "보내기에 실패했습니다. 잠시 후 다시 시도해 주세요.",
   "auth.resendVerification": "인증 이메일 다시 보내기",
-  "auth.resendVerificationSending": "보내는 중…",
   "auth.resendVerificationSent":
     "인증 이메일을 다시 보냈습니다. 받은 편지함을 확인해 주세요.",
   "auth.emailChangeVerificationSent":
@@ -647,7 +626,6 @@ const messages = {
     "새 이메일이 적용되었습니다. 앞으로 이 주소로 로그인해 주세요.",
   "auth.verifyEmailChangeInvalid":
     "링크가 유효하지 않거나 만료되었습니다. 계정 페이지에서 다시 변경을 시작해 주세요.",
-  "auth.registering": "가입 중…",
   "auth.registerFailed":
     "가입에 실패했습니다. 입력을 확인하고 다시 시도해 주세요.",
   "auth.registrationClosed":
@@ -662,7 +640,6 @@ const messages = {
   "reset.missingToken":
     "재설정 토큰이 없습니다. 관리자가 제공한 전체 링크를 사용해 주세요.",
   "reset.submit": "비밀번호 재설정",
-  "reset.submitting": "재설정 중…",
   "reset.failed":
     "재설정에 실패했습니다. 토큰이 만료되었거나 이미 사용되었을 수 있습니다.",
   "reset.success":
@@ -672,7 +649,6 @@ const messages = {
     "배포 시 설정한 복구 키로 owner 비밀번호를 재설정합니다. 완료 후에는 그 키를 즉시 교체하거나 삭제하세요.",
   "recover.secret": "복구 키",
   "recover.submit": "비밀번호 복구",
-  "recover.submitting": "복구 중…",
   "recover.failed":
     "복구에 실패했습니다. 복구 키를 확인하고 다시 시도해 주세요.",
   "recover.success":
@@ -692,7 +668,6 @@ const messages = {
   "admin.readerRevokeFailed": "리더를 철회할 수 없습니다.",
   "admin.readerRevoked": "리더를 철회했습니다.",
   "admin.createUser": "멤버 추가",
-  "admin.creatingUser": "추가 중…",
   "admin.deleteUser": "팀에서 제외",
   "admin.deleteConfirm":
     "제외하면 이 멤버는 로그인할 수 없게 됩니다. 나만 보기 콘텐츠와 개인 데이터는 삭제되고, 팀 공개·전체 공개 콘텐츠는 유지됩니다.",
@@ -791,6 +766,10 @@ const messages = {
   "projects.newTask": "새 작업",
   "projects.editProject": "프로젝트 편집",
   "projects.editTask": "작업 편집",
+  "projects.createProject": "프로젝트 만들기",
+  "projects.saveProject": "프로젝트 저장",
+  "projects.createTask": "할 일 만들기",
+  "projects.saveTask": "할 일 저장",
   "projects.allTasks": "모든 작업",
   "projects.allTasksEmptyTitle": "아직 할 일이 없습니다",
   "projects.allTasksEmptyDescription":
@@ -822,30 +801,25 @@ const messages = {
   "projects.field.notes": "메모",
   "projects.field.status": "상태",
   "projects.namePlaceholder": "예: 웹사이트 개편",
-  "projects.deleteProjectTitle": "프로젝트를 삭제할까요?",
+  "projects.deleteProjectTitle": "프로젝트를 휴지통으로 옮길까요?",
   "projects.deleteProjectDescription":
-    "프로젝트와 모든 작업이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
-  "projects.deleteTaskTitle": "작업을 삭제할까요?",
-  "projects.deleteTaskDescription": "이 작업은 영구 삭제됩니다.",
+    "프로젝트와 할 일이 휴지통으로 이동합니다. 아래 휴지통에서 복원할 수 있습니다.",
   "toast.projectCreated": "프로젝트가 생성되었습니다",
   "toast.projectUpdated": "프로젝트가 업데이트되었습니다",
   "toast.projectArchived": "프로젝트가 보관되었습니다",
   "toast.projectUnarchived": "프로젝트가 복원되었습니다",
-  "toast.projectDeleted": "프로젝트가 삭제되었습니다",
   "toast.projectCreateFailed": "프로젝트 생성 실패",
   "toast.projectUpdateFailed": "프로젝트 업데이트 실패",
   "toast.projectArchiveFailed": "프로젝트 보관 실패",
   "toast.projectDeleteFailed": "프로젝트 삭제 실패",
   "toast.taskCreated": "작업이 생성되었습니다",
   "toast.taskUpdated": "작업이 업데이트되었습니다",
-  "toast.taskDeleted": "작업이 삭제되었습니다",
   "toast.taskCreateFailed": "작업 생성 실패",
   "toast.taskUpdateFailed": "작업 업데이트 실패",
   "toast.taskDeleteFailed": "작업 삭제 실패",
   "update.title": "최신 상태입니다",
   "update.checkUpdates": "업데이트 확인",
   "update.availableTitle": "새 버전 {version}이(가) 있습니다",
-  "update.badge": "업데이트",
   "update.versionLine": "v{current} · {published} 공개",
   "update.versionLineNoDate": "현재 v{current}",
   "update.rangeLine": "v{current} → v{latest} · {published} 공개",
@@ -887,7 +861,7 @@ const messages = {
     "메일 프로바이더가 구성되지 않았습니다: 인증·비밀번호 재설정 메일을 사용할 수 없습니다.",
   "admin.integrations.emailCloudflareNote":
     "현재 Cloudflare EMAIL 바인딩(환경 변수)으로 발송 중이므로 여기서 편집할 수 없습니다.",
-  "admin.integrations.emailFrom": "발신 주소 (예: no-reply@example.com)",
+  "admin.integrations.emailFrom": "보내는 주소",
   "admin.integrations.emailFromName": "발신자 이름(선택)",
   "admin.integrations.emailApiKey": "Resend API 키",
   "admin.integrations.saved": "연동 설정이 저장되었습니다.",
@@ -906,7 +880,6 @@ const messages = {
   "admin.integrations.oauthClientId": "클라이언트 ID",
   "admin.integrations.oauthClientSecret": "클라이언트 시크릿",
   "admin.integrations.oauthCallbackPrefix": "콜백 URL:",
-  "admin.integrations.providerActive": "활성",
   "admin.integrations.oauthConfirmDelete":
     "저장된 소셜 로그인 설정을 삭제하고 로그인 페이지에서 버튼을 제거합니다.",
   "admin.integrations.oauthError": "소셜 로그인 설정 저장에 실패했습니다.",
@@ -917,8 +890,6 @@ const messages = {
   "admin.plugins.tierOfficial": "공식",
   "admin.plugins.tierCommunity": "커뮤니티",
   "admin.plugins.cardCount": "카드 {count}장",
-  "admin.plugins.kindSandbox": "샌드박스",
-  "admin.plugins.kindDocument": "문서",
   "admin.plugins.defaultBadge": "기본",
   "admin.plugins.pluginOff": "플러그인이 꺼져 있음",
   "admin.plugins.moveUp": "위로",
@@ -946,8 +917,6 @@ const messages = {
   "admin.plugins.storeDescription":
     "디렉터리에서 플러그인을 설치하세요. 설치한 플러그인은 끈 상태이며, 켜야 사용자에게 보입니다.",
   "admin.plugins.storeEmpty": "설치할 플러그인이 아직 없습니다.",
-  "admin.plugins.storeUnavailable":
-    "디렉터리를 사용할 수 없습니다. 나중에 다시 시도하세요.",
   "share.loadingTemplate": "템플릿 불러오는 중…",
   "share.sandboxFrameTitle": "공유 카드 미리보기",
   "share.templateUnavailable":
@@ -969,7 +938,6 @@ const messages = {
   "theme.lightDescription": "깔끔하고 밝은 화면 스타일",
   "theme.dark": "다크",
   "theme.darkDescription": "어두운 환경에서 눈이 편안한 스타일",
-  "theme.previewDetails": "단축키",
   "theme.shortcutTip":
     "입력창이 아닌 곳에서 D 키를 눌러 테마를 전환할 수 있습니다",
   "admin.selfBadge": "나",
@@ -1016,7 +984,6 @@ const messages = {
   "composer.mention": "멤버 언급",
   "common.more": "더 보기",
   "article.wordCount": "{count}자",
-  "review.walkKeyHint": "← → 키로도 이동",
   "comments.title": "댓글",
   "comments.placeholder": "댓글이나 메모를 남기세요…",
   "comments.empty": "아직 댓글이 없습니다",
@@ -1080,8 +1047,6 @@ const messages = {
   "projects.pickerLabel": "프로젝트 선택",
   "projects.allProjects": "모든 프로젝트",
   "projects.archivedGroup": "보관됨",
-  "review.todayIntro": "다시 읽을 기록이 {count}개 남았어요.",
-  "review.todayIntroEmpty": "오늘 다시 읽을 옛 메모가 없어요.",
   "review.deckProgress": "{current} / {total}",
   "review.previous": "이전",
   "review.next": "다음",
@@ -1091,14 +1056,12 @@ const messages = {
     "옛 기록 {count}개를 다시 읽었어요. 읽은 기록은 한 달 동안 나오지 않아요.",
   "review.readAgain": "처음부터",
   "review.goWalk": "랜덤 산책 가기",
-  "review.walkIntro": "옛 메모에서 출발해 태그와 링크를 따라 다음 메모로 가요.",
   "review.walkBack": "뒤로",
   "article.filterAll": "전체",
   "article.filterEmpty": "아직 글이 없어요",
   "review.daysAgo": "{count}일 전",
   "review.weeksAgo": "{count}주 전",
   "review.monthsAgo": "{count}개월 전",
-  "review.todayIntroDone": "오늘의 기록 {count}개를 모두 읽었어요.",
   "review.reply": "한마디 더하기",
   "review.archive": "보관",
   "review.mute": "다시 보지 않기",
@@ -1113,6 +1076,7 @@ const messages = {
   "review.mutedCount": "{count}개",
   "review.mutedNone": "없음",
   "review.mutedRestore": "모두 되돌리기",
+  "review.mutedRestored": "숨긴 기록을 모두 회고로 되돌렸어요",
   "review.doneWeek": "이번 주에 새 기록 {count}개를 썼어요.",
   "review.doneWeekEmpty":
     "이번 주에는 아직 새 기록이 없어요. 오늘 하나 써 볼까요?",
@@ -1124,7 +1088,6 @@ const messages = {
   "connect.codePlaceholder": "XXXX-XXXX",
   "connect.codeHint": "영문자 또는 숫자 8자리이며 0, O, 1, I는 쓰지 않습니다.",
   "connect.submit": "페어링 승인",
-  "connect.submitting": "승인하는 중…",
   "connect.approvedTitle": "페어링이 승인되었습니다",
   "connect.approvedDescription":
     "이제 “{name}”이(가) 내 FlareMo에 접근할 수 있습니다.",
@@ -1167,10 +1130,7 @@ const messages = {
   "connect.clientType.script": "스크립트",
   "connect.clientType.manual": "수동 토큰",
   "insight.title": "AI 인사이트",
-  "insight.description":
-    "연결된 AI 클라이언트가 이 노트를 읽고 짧은 인사이트를 돌려주도록 합니다.",
   "insight.generate": "인사이트 생성",
-  "insight.creating": "보내는 중…",
   "insight.pending": "AI 클라이언트의 처리를 기다리는 중…",
   "insight.pendingHint": "보통 1분 안에 돌아옵니다.",
   "insight.timeoutTitle": "아직 결과가 없습니다",
@@ -1181,7 +1141,7 @@ const messages = {
   "insight.failedFallback": "AI 클라이언트가 실패 이유를 알려주지 않았습니다.",
   "insight.loadFailed": "인사이트를 불러오지 못했습니다. 다시 시도해 주세요.",
   "insight.retry": "다시 시도",
-  "insight.delete": "삭제",
+  "insight.delete": "인사이트 삭제",
   "insight.deleteTitle": "이 인사이트를 삭제할까요?",
   "insight.deleteDescription": "삭제하면 되돌릴 수 없습니다.",
   "insight.deleted": "인사이트를 삭제했습니다",

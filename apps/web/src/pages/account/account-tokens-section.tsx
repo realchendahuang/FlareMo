@@ -38,7 +38,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import type { TranslationKey, TranslationParams } from "@/i18n";
 import { formatDateTime } from "@/lib/date-format";
@@ -215,43 +214,50 @@ export function AccountTokensSection({
                   : t("auth.tokenScopeNotesHint")}
               </span>
             </label>
-            <label
-              className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
-              htmlFor="token-expiry"
-            >
-              {t("auth.tokenExpiry")}
-              <Input
-                autoComplete="off"
-                disabled={createTokenIsPending || permanent}
-                id="token-expiry"
-                max={365}
-                min={1}
-                placeholder="365"
-                type="number"
-                value={permanent ? "" : tokenExpiryDays}
-                onChange={(event) => setTokenExpiryDays(event.target.value)}
-              />
-              <span className="text-[13px] font-normal text-tone-ink-muted">
-                {t("auth.tokenExpiryHint")}
-              </span>
-            </label>
-            <label
-              className="flex items-center justify-between gap-3 text-sm font-medium text-tone-ink"
-              htmlFor="token-permanent"
-            >
-              <span>{t("auth.tokenPermanent")}</span>
-              <Switch
-                aria-label={t("auth.tokenPermanent")}
-                checked={permanent}
-                disabled={createTokenIsPending || adminScoped}
-                id="token-permanent"
-                onCheckedChange={(checked) =>
-                  setTokenExpiryDays(
-                    checked ? String(PERMANENT_MEMOS_PAT_EXPIRES_IN_DAYS) : "",
-                  )
-                }
-              />
-            </label>
+            {!permanent && (
+              <label
+                className="tone-field flex flex-col gap-1.5 text-sm font-medium text-tone-ink-secondary"
+                htmlFor="token-expiry"
+              >
+                {t("auth.tokenExpiry")}
+                <Input
+                  autoComplete="off"
+                  disabled={createTokenIsPending}
+                  id="token-expiry"
+                  max={365}
+                  min={1}
+                  placeholder="365"
+                  type="number"
+                  value={tokenExpiryDays}
+                  onChange={(event) => setTokenExpiryDays(event.target.value)}
+                />
+                <span className="text-[13px] font-normal text-tone-ink-muted">
+                  {t("auth.tokenExpiryHint")}
+                </span>
+              </label>
+            )}
+            {!adminScoped && (
+              <label
+                className="flex items-center justify-between gap-3 text-sm font-medium text-tone-ink"
+                htmlFor="token-permanent"
+              >
+                <span>{t("auth.tokenPermanent")}</span>
+                <Switch
+                  aria-label={t("auth.tokenPermanent")}
+                  checked={permanent}
+                  disabled={createTokenIsPending}
+                  id="token-permanent"
+                  onCheckedChange={(checked) =>
+                    setTokenExpiryDays(
+                      checked
+                        ? String(PERMANENT_MEMOS_PAT_EXPIRES_IN_DAYS)
+                        : "",
+                    )
+                  }
+                />
+              </label>
+            )}
+            {tokenError && <Alert variant="destructive">{tokenError}</Alert>}
             <DialogFooter className="mt-2">
               <Button
                 disabled={createTokenIsPending}
@@ -261,11 +267,8 @@ export function AccountTokensSection({
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={createTokenIsPending} type="submit">
-                {createTokenIsPending && <Spinner data-icon="inline-start" />}
-                {createTokenIsPending
-                  ? t("auth.creatingToken")
-                  : t("auth.createToken")}
+              <Button loading={createTokenIsPending} type="submit">
+                {t("auth.createToken")}
               </Button>
             </DialogFooter>
           </form>
@@ -341,24 +344,24 @@ function PersonalAccessTokenRow({
       <div className="flex shrink-0 items-center gap-1.5">
         {token.enabled && (
           <Button
-            disabled={pending || deleting}
+            disabled={deleting}
+            loading={pending}
             size="sm"
             variant="ghost"
             onClick={() => setConfirmingRevoke(true)}
           >
-            {pending && <Spinner data-icon="inline-start" />}
             {t("auth.revokeToken")}
           </Button>
         )}
         <Button
-          disabled={pending || deleting}
+          disabled={pending}
+          loading={deleting}
           size="sm"
           variant="ghost"
           className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
           onClick={() => setConfirmingDelete(true)}
         >
-          {deleting && <Spinner data-icon="inline-start" />}
-          {t("common.delete")}
+          {t("auth.deleteToken")}
         </Button>
       </div>
 
@@ -373,9 +376,7 @@ function PersonalAccessTokenRow({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {
@@ -401,9 +402,7 @@ function PersonalAccessTokenRow({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {

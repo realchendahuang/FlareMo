@@ -30,7 +30,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { type TranslationKey, type TranslationParams, useI18n } from "@/i18n";
 import { clientTypeLabel, scopeLabel } from "@/lib/connect";
 import { formatDateTime } from "@/lib/date-format";
@@ -147,9 +146,7 @@ export function ConnectedAppsPanel() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {
@@ -210,12 +207,11 @@ function ConnectedAppRow({
       </div>
       <Button
         className="shrink-0 text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
-        disabled={pending}
+        loading={pending}
         onClick={onRevoke}
         size="sm"
         variant="ghost"
       >
-        {pending && <Spinner data-icon="inline-start" />}
         {t("connect.revoke")}
       </Button>
     </div>

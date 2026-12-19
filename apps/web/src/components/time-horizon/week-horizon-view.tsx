@@ -39,9 +39,21 @@ export function WeekHorizonPureView({
     [locale],
   );
 
+  const dayTotals = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const d of days) {
+      let sum = 0;
+      for (const h of hours) {
+        sum += countMap.get(`${d.key}_${h}`) ?? 0;
+      }
+      totals.set(d.key, sum);
+    }
+    return totals;
+  }, [days, hours, countMap]);
+
   return (
     <div className="flex flex-col gap-1.5">
-      {/* 7 Column Headers on the Top Axis (Weekday + Date, 对齐年视图当前月卡片风格) */}
+      {/* 7 Column Headers on the Top Axis */}
       <div className="flex items-center gap-1">
         {/* Left spacer matching Y axis */}
         <div className="w-5 shrink-0" />
@@ -52,29 +64,33 @@ export function WeekHorizonPureView({
             const isToday = d.key === today;
             const isSelected = d.key === selectedDay;
             const weekdayStr = weekdayNarrow.format(dateObj);
+            const dayTotal = dayTotals.get(d.key) ?? 0;
+            const dayTip = `${d.key} · ${t("explorer.notesCount", { count: dayTotal })}`;
 
             return (
               <Button
+                aria-label={dayTip}
                 variant="ghost"
                 className={cn(
-                  "h-auto flex-col gap-0.5 rounded-[var(--tone-radius-md)] border px-0.5 py-1",
-                  isSelected
-                    ? "border-tone-accent-border bg-tone-accent-soft text-tone-accent-ink shadow-[var(--tone-shadow-xs)] hover:bg-tone-accent-soft"
-                    : isToday
-                      ? "border-tone-accent-border/60 bg-tone-accent-soft/50 text-tone-accent-ink hover:bg-tone-accent-soft"
-                      : "border-transparent hover:bg-tone-hover",
+                  "relative h-auto flex-col gap-0.5 rounded-[var(--tone-radius-md)] border-0 px-0.5 py-1 hover:bg-tone-hover",
+                  isSelected && "ring-[1.5px] ring-tone-ink/75",
+                  isToday && "font-semibold",
                 )}
                 key={d.key}
                 type="button"
                 onClick={() => onDrillToDay(d.key)}
+                onFocus={() => onHoverTip(dayTip)}
+                onBlur={() => onHoverTip(null)}
+                onMouseEnter={() => onHoverTip(dayTip)}
+                onMouseLeave={() => onHoverTip(null)}
               >
                 {displayMode === "calendar" ? (
                   <>
                     <span
                       className={cn(
-                        "text-xs leading-none font-medium transition-colors",
+                        "text-xs leading-none font-medium",
                         isSelected || isToday
-                          ? "font-semibold text-tone-accent-ink"
+                          ? "font-semibold text-tone-ink"
                           : "text-tone-ink-muted",
                       )}
                     >
@@ -82,21 +98,27 @@ export function WeekHorizonPureView({
                     </span>
                     <span
                       className={cn(
-                        "text-xs leading-tight font-semibold transition-colors",
-                        isSelected || isToday
-                          ? "text-tone-accent-ink"
-                          : "text-tone-ink",
+                        "tone-tabular text-xs leading-tight",
+                        isToday || isSelected
+                          ? "font-semibold text-tone-ink"
+                          : "font-medium text-tone-ink",
                       )}
                     >
                       {dateObj.getDate()}
                     </span>
+                    {isToday && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-[2px] left-1/2 size-[3px] -translate-x-1/2 rounded-full bg-tone-accent"
+                      />
+                    )}
                   </>
                 ) : (
                   <span
                     className={cn(
-                      "tone-tabular font-sans text-xs font-medium transition-colors",
+                      "tone-tabular font-sans text-xs font-medium",
                       isSelected || isToday
-                        ? "font-semibold text-tone-accent-ink"
+                        ? "font-semibold text-tone-ink"
                         : "text-tone-ink-muted",
                     )}
                   >
@@ -109,7 +131,7 @@ export function WeekHorizonPureView({
         </div>
       </div>
 
-      {/* 7 Columns x 24 Rows Grid (168 Pure Squares, 100% 对齐年视图微点质感与深浅) */}
+      {/* 7 Columns x 24 Rows Grid (168 non-focusable visual micro-blocks) */}
       <div className="flex gap-1">
         {/* Left Y-axis hour scale indicators (00, 06, 12, 18, 23) */}
         <div className="tone-tabular flex w-5 shrink-0 flex-col justify-between py-0.5 font-sans text-xs leading-none font-medium text-tone-ink-muted select-none">
@@ -123,26 +145,25 @@ export function WeekHorizonPureView({
         {/* 7 Columns: 24 micro-blocks each */}
         <div className="grid flex-1 grid-cols-7 gap-1">
           {days.map((d) => (
-            <div className="flex flex-col gap-[2px]" key={`col-${d.key}`}>
+            <div
+              aria-hidden="true"
+              className="flex cursor-pointer flex-col gap-[2px]"
+              key={`col-${d.key}`}
+              onClick={() => onDrillToDay(d.key)}
+            >
               {hours.map((h) => {
                 const count = countMap.get(`${d.key}_${h}`) ?? 0;
                 const tip = `${d.key} ${String(h).padStart(2, "0")}:00 · ${t("explorer.notesCount", { count })}`;
                 return (
-                  <button
-                    aria-label={tip}
+                  <div
                     className={cn(
-                      "tone-focus h-[7px] w-full cursor-pointer rounded-[1.5px] transition-colors active:scale-95",
+                      "h-[7px] w-full rounded-[1.5px] transition-colors",
                       heatmapColor(count),
                       count > 0 && "hover:brightness-110",
                       count <= 0 && "hover:bg-tone-hover",
                       isLoading && "opacity-50",
-                      "hover:z-10 hover:scale-110",
                     )}
                     key={`${d.key}_${h}`}
-                    type="button"
-                    onClick={() => onDrillToDay(d.key)}
-                    onFocus={() => onHoverTip(tip)}
-                    onBlur={() => onHoverTip(null)}
                     onMouseEnter={() => onHoverTip(tip)}
                     onMouseLeave={() => onHoverTip(null)}
                   />

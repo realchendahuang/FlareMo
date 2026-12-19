@@ -54,6 +54,13 @@ export function applyTheme(
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", THEME_COLORS[resolved]);
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (favicon) {
+      favicon.href =
+        resolved === "dark"
+          ? "/brand/flaremo-mark-dark-320.png"
+          : "/brand/flaremo-mark-light-300.png";
+    }
   }
   return resolved;
 }

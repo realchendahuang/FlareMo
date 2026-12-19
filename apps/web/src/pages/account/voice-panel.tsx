@@ -33,12 +33,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useI18n } from "@/i18n";
 import type { TranslationKey } from "@/i18n/key";
+import { errorMessage } from "@/lib/error";
 import { queryKeys } from "@/lib/query-keys";
 
 type CredentialField =
@@ -118,6 +119,7 @@ export function VoicePanel() {
     action: "save" | "test" | "delete" | "toggle",
     task: () => Promise<unknown>,
     success: string,
+    onErrorRollback?: () => void,
   ) {
     setBusy(true);
     setPendingAction(action);
@@ -150,9 +152,10 @@ export function VoicePanel() {
       if (action === "save") {
         setConfigDialogOpen(false);
       }
-    } catch {
+    } catch (error) {
       if (!mounted.current) return;
-      toast.error(t("voiceSettings.error"));
+      onErrorRollback?.();
+      toast.error(errorMessage(error, t("voiceSettings.error")));
     } finally {
       if (mounted.current) {
         setBusy(false);
@@ -162,6 +165,7 @@ export function VoicePanel() {
   }
 
   const handleToggleEnabled = (nextEnabled: boolean) => {
+    const previousEnabled = enabled;
     setEnabled(nextEnabled);
     if (!config) return;
     void run(
@@ -175,7 +179,8 @@ export function VoicePanel() {
             model,
           },
         }),
-      nextEnabled ? t("voiceSettings.saved") : t("voiceSettings.saved"),
+      t("voiceSettings.saved"),
+      () => setEnabled(previousEnabled),
     );
   };
 
@@ -234,6 +239,7 @@ export function VoicePanel() {
           label={t("voiceSettings.enabled")}
           action={
             <Switch
+              aria-label={t("voiceSettings.enabled")}
               checked={enabled}
               disabled={editingDisabled}
               onCheckedChange={handleToggleEnabled}
@@ -281,6 +287,7 @@ export function VoicePanel() {
               size="sm"
               variant="outline"
               disabled={busy || !config?.enabled || !config?.configured}
+              loading={pendingAction === "test"}
               onClick={() =>
                 void run(
                   "test",
@@ -289,7 +296,6 @@ export function VoicePanel() {
                 )
               }
             >
-              {pendingAction === "test" && <Spinner data-icon="inline-start" />}
               {t("voiceSettings.testAction")}
             </Button>
           }
@@ -402,17 +408,30 @@ export function VoicePanel() {
                 htmlFor={`voice-${field}`}
               >
                 {fieldLabel(field)}
-                <Input
-                  autoComplete={field === "baseUrl" ? "off" : "new-password"}
-                  disabled={editingDisabled}
-                  id={`voice-${field}`}
-                  placeholder={previewFor(field)}
-                  type={field === "baseUrl" ? "text" : "password"}
-                  value={fields[field]}
-                  onChange={(event) =>
-                    setFields({ ...fields, [field]: event.target.value })
-                  }
-                />
+                {field === "baseUrl" ? (
+                  <Input
+                    autoComplete="off"
+                    disabled={editingDisabled}
+                    id={`voice-${field}`}
+                    placeholder={previewFor(field)}
+                    type="text"
+                    value={fields[field]}
+                    onChange={(event) =>
+                      setFields({ ...fields, [field]: event.target.value })
+                    }
+                  />
+                ) : (
+                  <PasswordInput
+                    autoComplete="new-password"
+                    disabled={editingDisabled}
+                    id={`voice-${field}`}
+                    placeholder={previewFor(field)}
+                    value={fields[field]}
+                    onChange={(event) =>
+                      setFields({ ...fields, [field]: event.target.value })
+                    }
+                  />
+                )}
               </label>
             ))}
 
@@ -424,10 +443,11 @@ export function VoicePanel() {
               >
                 {t("common.cancel")}
               </Button>
-              <Button disabled={editingDisabled} type="submit">
-                {pendingAction === "save" && (
-                  <Spinner data-icon="inline-start" />
-                )}
+              <Button
+                disabled={editingDisabled}
+                loading={pendingAction === "save"}
+                type="submit"
+              >
                 {t("common.save")}
               </Button>
             </DialogFooter>
@@ -446,9 +466,7 @@ export function VoicePanel() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {

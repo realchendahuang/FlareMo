@@ -23,7 +23,7 @@ import {
   PAPER_PAGE_STYLES,
   PAPER_THEME_COLOR,
   PAPER_UNAVAILABLE_STYLES,
-  paperDateZh,
+  paperDateForLang,
   paperPostmark,
 } from "./paper-page-styles";
 import { PUBLIC_PAGE_SECURITY_HEADERS } from "./public-page-security";
@@ -308,6 +308,25 @@ function isRtlLang(lang: string | null): boolean {
   return /^ar\b/i.test(lang?.trim() ?? "");
 }
 
+function articleChromeCopy(lang: string | null) {
+  const isZh = !lang?.trim() || /^zh\b/i.test(lang.trim());
+  const normalizedLang = htmlLang(lang);
+  if (isZh) {
+    return {
+      lang: normalizedLang,
+      written: (date: string) => `写于 ${date}`,
+      revised: (date: string) => ` · 修订于 ${date}`,
+      colophon: (product: string) => `在 ${product} 里，安静地记下想法`,
+    };
+  }
+  return {
+    lang: normalizedLang,
+    written: (date: string) => `Written ${date}`,
+    revised: (date: string) => ` · Revised ${date}`,
+    colophon: (product: string) => `Written with ${product}`,
+  };
+}
+
 export function renderArticleDocument(input: ArticleMetaInput): string {
   const { origin, product, data } = input;
   const { article, user } = data;
@@ -343,6 +362,9 @@ export function renderArticleDocument(input: ArticleMetaInput): string {
   const publishedAt = article.publishedAt ?? article.createdAt;
   const publishedDate = utcDate(publishedAt);
   const modifiedDate = utcDate(article.updatedAt);
+  const chrome = articleChromeCopy(article.lang);
+  const publishedLabel = paperDateForLang(publishedAt, article.lang);
+  const modifiedLabel = paperDateForLang(article.updatedAt, article.lang);
   const feedUrl = `${origin}/feed.xml`;
 
   return `<!doctype html>
@@ -365,25 +387,30 @@ export function renderArticleDocument(input: ArticleMetaInput): string {
   <body class="tone-app">
     <div class="desk">
       <main class="sheet">
-        <header class="masthead ui" lang="zh-CN">
+        <header class="masthead ui" lang="${escapeHtml(chrome.lang)}">
           <a href="${escapeHtml(origin)}/"><span class="seal" aria-hidden="true"></span>${escapeHtml(product)}</a>
           <time class="postmark" datetime="${escapeHtml(publishedAt)}">${escapeHtml(paperPostmark(publishedAt))}</time>
         </header>
         ${titleHtml}
         <article data-flaremo-article>${bodyHtml}</article>
         ${galleryHtml ? `<section class="gallery">${galleryHtml}</section>` : ""}
-        <footer lang="zh-CN">
+        <footer lang="${escapeHtml(chrome.lang)}">
           <span class="author">${escapeHtml(user.name)}</span>
-          <time datetime="${escapeHtml(article.updatedAt)}">写于 ${escapeHtml(paperDateZh(publishedAt))}${modifiedDate !== publishedDate ? ` · 修订于 ${escapeHtml(paperDateZh(article.updatedAt))}` : ""}</time>
+          <time datetime="${escapeHtml(article.updatedAt)}">${escapeHtml(chrome.written(publishedLabel))}${modifiedDate !== publishedDate ? escapeHtml(chrome.revised(modifiedLabel)) : ""}</time>
         </footer>
       </main>
-      <p class="colophon ui" lang="zh-CN"><a href="${escapeHtml(origin)}">在 ${escapeHtml(product)} 里，安静地记下想法</a></p>
+      <p class="colophon ui" lang="${escapeHtml(chrome.lang)}"><a href="${escapeHtml(origin)}">${escapeHtml(chrome.colophon(product))}</a></p>
     </div>
   </body>
 </html>`;
 }
 
-function renderArticleUnavailableDocument(product: string): string {
+function renderArticleUnavailableDocument(
+  product: string,
+  origin: string,
+): string {
+  const safeOrigin = escapeHtml(origin);
+  const safeProduct = escapeHtml(product);
   return `<!doctype html>
 <html lang="zh-CN">
   <head>
@@ -392,15 +419,16 @@ function renderArticleUnavailableDocument(product: string): string {
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="${PAPER_THEME_COLOR.light}" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="${PAPER_THEME_COLOR.dark}" media="(prefers-color-scheme: dark)" />
-    <title>${escapeHtml(product)}</title>
+    <title>${safeProduct}</title>
     <meta name="robots" content="noindex, nofollow" />
     <style>${PAPER_UNAVAILABLE_STYLES}</style>
   </head>
   <body class="tone-app">
     <div class="note">
       <span class="seal" aria-hidden="true"></span>
-      <p>这篇文章还没有落笔，或已经收起。</p>
-      <p class="ui">${escapeHtml(product)}</p>
+      <p>这篇文章尚未发布、已撤回，或链接有误。</p>
+      <p class="ui">请核对文章地址，或返回站点首页浏览。</p>
+      <p class="ui"><a href="${safeOrigin}/">回到 ${safeProduct}</a></p>
     </div>
   </body>
 </html>`;
@@ -426,8 +454,12 @@ export function registerArticlePage(app: Hono<HonoBindings>): void {
       data = await getPublicArticleBySlug(db, c.req.param("slug"));
     } catch {
       const branding = await getBranding(db).catch(() => null);
+      const origin = publicOrigin(c.env, c.req.raw);
       return new Response(
-        renderArticleUnavailableDocument(branding?.product ?? "FlareMo"),
+        renderArticleUnavailableDocument(
+          branding?.product ?? "FlareMo",
+          origin,
+        ),
         { ...ARTICLE_RESPONSE_INIT, status: 404 },
       );
     }

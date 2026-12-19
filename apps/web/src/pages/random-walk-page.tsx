@@ -107,19 +107,38 @@ export function RandomWalkPage() {
 
   // Keyboard walking, so a long wander needs no pointer: → or J continues,
   // ← or K steps back through the trail. Typing in a field is left alone.
-  const keyActionsRef = useRef<{ walk: () => void; back: () => void }>({
+  const keyActionsRef = useRef<{
+    walk: () => void;
+    back: () => void;
+    exitFinished: () => void;
+  }>({
     walk: () => {},
     back: () => {},
+    exitFinished: () => {},
   });
   keyActionsRef.current = {
-    walk: () =>
-      cursor < steps.length - 1 ? setCursor(cursor + 1) : void walk(),
-    back: () => setCursor((current) => Math.max(0, current - 1)),
+    walk: () => {
+      if (finished) return;
+      if (cursor < steps.length - 1) setCursor(cursor + 1);
+      else void walk();
+    },
+    back: () => {
+      if (finished) {
+        setFinished(false);
+        return;
+      }
+      setCursor((current) => Math.max(0, current - 1));
+    },
+    exitFinished: () => {
+      if (finished) setFinished(false);
+    },
   };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (
+        event.isComposing ||
+        event.keyCode === 229 ||
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
@@ -127,6 +146,10 @@ export function RandomWalkPage() {
           "input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]",
         )
       ) {
+        return;
+      }
+      if (event.key === "Escape") {
+        keyActionsRef.current.exitFinished();
         return;
       }
       if (event.key === "ArrowRight" || event.key === "j") {
@@ -167,12 +190,6 @@ export function RandomWalkPage() {
       )}
     >
       <div className="flex flex-col gap-4 py-2">
-        <div className="flex flex-col gap-1 px-1">
-          <h2 className="font-heading text-xl font-semibold tracking-tight text-tone-ink">
-            {t("nav.randomWalk")}
-          </h2>
-          <p className="text-sm text-tone-ink-muted">{t("review.walkIntro")}</p>
-        </div>
         {finished ? (
           <WalkPostcard
             onResume={() => setFinished(false)}
@@ -230,37 +247,14 @@ export function RandomWalkPage() {
             {step && (
               <>
                 <div
-                  className={cn(
-                    "relative",
-                    steps.length > 2
-                      ? "pb-2.5"
-                      : steps.length > 1
-                        ? "pb-1.5"
-                        : undefined,
-                  )}
+                  className="relative motion-safe:animate-rise"
+                  key={step.memo.name}
                 >
-                  {steps.length > 2 && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-4 top-2.5 bottom-0 rounded-[var(--tone-radius-lg)] border border-tone-border-subtle bg-tone-subtle shadow-[var(--tone-shadow-xs)]"
-                    />
-                  )}
-                  {steps.length > 1 && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-2 top-1.5 bottom-1 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card/90 shadow-[var(--tone-shadow-xs)]"
-                    />
-                  )}
-                  <div
-                    className="relative motion-safe:animate-rise"
-                    key={step.memo.name}
-                  >
-                    <MemoSnapshotCard
-                      badge={viaLabel(step, t)}
-                      locale={locale}
-                      memo={step.memo}
-                    />
-                  </div>
+                  <MemoSnapshotCard
+                    badge={viaLabel(step, t)}
+                    locale={locale}
+                    memo={step.memo}
+                  />
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -274,12 +268,12 @@ export function RandomWalkPage() {
                     />
                     {t("review.walkBack")}
                   </Button>
-                  <span className="hidden items-center gap-1.5 text-xs text-tone-ink-muted sm:inline-flex">
-                    <span aria-hidden="true" className="inline-flex gap-1">
-                      <Kbd>←</Kbd>
-                      <Kbd>→</Kbd>
-                    </span>
-                    {t("review.walkKeyHint")}
+                  <span
+                    aria-hidden="true"
+                    className="hidden items-center gap-1 md:inline-flex"
+                  >
+                    <Kbd>←</Kbd>
+                    <Kbd>→</Kbd>
                   </span>
                   <Button
                     className="ms-auto"
@@ -344,14 +338,15 @@ export function RandomWalkPage() {
                           aria-current={index === cursor ? "step" : undefined}
                           className={cn(
                             "tone-tabular text-xs",
-                            index !== cursor &&
-                              "border-tone-border text-tone-ink-muted hover:text-tone-ink",
+                            index === cursor
+                              ? "border-tone-border-strong bg-tone-selected font-semibold text-tone-ink hover:bg-tone-selected"
+                              : "border-tone-border text-tone-ink-muted hover:text-tone-ink",
                           )}
                           key={item.memo.name}
                           size="icon"
                           title={formatMemoTime(item.memo.create_time, locale)}
                           type="button"
-                          variant={index === cursor ? "default" : "outline"}
+                          variant="outline"
                           onClick={() => setCursor(index)}
                         >
                           {index + 1}

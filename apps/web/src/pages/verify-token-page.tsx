@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AuthPageFrame } from "@/components/auth-page-frame";
+import { Spinner } from "@/components/ui/spinner";
 import { type TranslationKey, useI18n } from "@/i18n";
 
 /**
@@ -17,6 +18,7 @@ export function VerifyTokenPage({
   title,
   success,
   invalid,
+  errorAction,
 }: {
   token: string;
   queryKey: string;
@@ -24,6 +26,7 @@ export function VerifyTokenPage({
   title: TranslationKey;
   success: TranslationKey;
   invalid: TranslationKey;
+  errorAction?: { label: TranslationKey; to: string };
 }) {
   const { t } = useI18n();
   const [result, setResult] = useState<"pending" | "ok" | "error">("pending");
@@ -47,9 +50,13 @@ export function VerifyTokenPage({
   return (
     <AuthPageFrame title={t(title)}>
       {result === "pending" && (
-        <p className="text-sm text-tone-ink-muted">
-          {t("auth.verifyEmailVerifying")}
-        </p>
+        <div
+          className="flex items-center gap-2 text-sm text-tone-ink-muted"
+          role="status"
+        >
+          <Spinner className="size-4 shrink-0" />
+          <span>{t("auth.verifyEmailVerifying")}</span>
+        </div>
       )}
       {result === "ok" && (
         <div className="flex flex-col gap-3">
@@ -68,12 +75,26 @@ export function VerifyTokenPage({
               like the success copy, so the one link below stays the only
               colored thing on the card. */}
           <p className="text-sm leading-6 text-tone-ink-muted">{t(invalid)}</p>
-          <Link
-            className="tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-accent-ink underline-offset-4 hover:underline"
-            to="/login"
-          >
-            {t("auth.signIn")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            {errorAction && (
+              <Link
+                className="tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-accent-ink underline-offset-4 hover:underline"
+                to={errorAction.to}
+              >
+                {t(errorAction.label)}
+              </Link>
+            )}
+            <Link
+              className={
+                errorAction
+                  ? "tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-ink-muted underline-offset-4 hover:text-tone-ink hover:underline"
+                  : "tone-focus w-fit rounded-[var(--tone-radius-sm)] text-sm font-medium text-tone-accent-ink underline-offset-4 hover:underline"
+              }
+              to="/login"
+            >
+              {t("auth.signIn")}
+            </Link>
+          </div>
         </div>
       )}
     </AuthPageFrame>

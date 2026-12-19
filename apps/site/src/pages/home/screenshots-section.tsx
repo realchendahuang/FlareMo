@@ -8,10 +8,12 @@ import type { SupportedLocale } from "@/lib/seo";
 const IMAGE_LOCALES: Partial<Record<SupportedLocale, string>> = { zh: "zh" };
 
 export function ScreenshotsSection({
+  alt,
   heading,
   subtitle,
   locale,
 }: {
+  alt: { light: string; dark: string; mobile: string };
   heading: string;
   subtitle: string;
   locale: SupportedLocale;
@@ -33,9 +35,9 @@ export function ScreenshotsSection({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] lg:items-end">
-        <figure className="tone-card hidden overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface shadow-[var(--tone-shadow-border),var(--tone-shadow-card)] md:block">
+        <figure className="tone-card hidden overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface md:block">
           <img
-            alt=""
+            alt={alt.light}
             className="block w-full"
             height={960}
             loading="lazy"
@@ -45,9 +47,9 @@ export function ScreenshotsSection({
           />
         </figure>
 
-        <figure className="tone-card mx-auto w-full max-w-[17rem] overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-subtle p-1.5 shadow-[var(--tone-shadow-border),var(--tone-shadow-popover)] md:max-w-[15rem]">
+        <figure className="tone-card mx-auto w-full max-w-[17rem] overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-subtle p-1.5 shadow-[var(--tone-shadow-popover)] md:max-w-[15rem]">
           <img
-            alt=""
+            alt={alt.mobile}
             className="block w-full rounded-[var(--tone-radius-lg)]"
             height={1688}
             loading="lazy"
@@ -58,9 +60,9 @@ export function ScreenshotsSection({
         </figure>
       </div>
 
-      <figure className="tone-card hidden overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface shadow-[var(--tone-shadow-border),var(--tone-shadow-card)] md:block">
+      <figure className="tone-card hidden overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface md:block">
         <img
-          alt=""
+          alt={alt.dark}
           className="block w-full"
           height={960}
           loading="lazy"

@@ -49,7 +49,7 @@ function SuggestionListShell({
     <div
       aria-label={label}
       className={cn(
-        "tone-glass-floating tone-scrollbar absolute z-[var(--tone-z-popover)] max-h-56 w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-popover p-1 shadow-[var(--tone-shadow-popover)] motion-safe:animate-rise",
+        "tone-glass-floating tone-scrollbar absolute z-[var(--tone-z-popover)] max-h-56 w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-[var(--tone-radius-md)] border border-tone-border p-1 shadow-[var(--tone-shadow-popover)] motion-safe:animate-rise",
         !anchor && "inset-x-4 bottom-12 w-auto max-w-none",
       )}
       data-testid={testId}
@@ -64,7 +64,7 @@ function SuggestionListShell({
 
 function rowClassName(active: boolean) {
   return cn(
-    "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--tone-radius-sm)] px-2.5 py-1.5 text-start text-sm text-tone-ink-secondary motion-safe:transition-colors",
+    "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--tone-radius-sm)] px-2.5 py-1.5 text-start text-sm text-tone-ink-secondary",
     active && "bg-tone-hover text-tone-ink",
   );
 }

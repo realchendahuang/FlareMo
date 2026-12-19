@@ -5,7 +5,6 @@ import {
   ExternalLinkIcon,
 } from "lucide-react";
 import { getAppInfo, getLatestRelease } from "@/api";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,6 +55,11 @@ export function useUpdateStatus() {
     updateAvailable,
     updateUrl,
     pending: releaseQuery.isPending,
+    isFetching: releaseQuery.isFetching || appInfoQuery.isFetching,
+    refetch: () => {
+      void appInfoQuery.refetch();
+      void releaseQuery.refetch();
+    },
   };
 }
 
@@ -70,8 +74,15 @@ export function UpdateStatusDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { locale, t } = useI18n();
-  const { appInfo, release, updateAvailable, updateUrl, pending } =
-    useUpdateStatus();
+  const {
+    appInfo,
+    release,
+    updateAvailable,
+    updateUrl,
+    pending,
+    isFetching,
+    refetch,
+  } = useUpdateStatus();
   const published = release?.published_at
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
         new Date(release.published_at),
@@ -101,15 +112,15 @@ export function UpdateStatusDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
-          <div className="flex items-start gap-3 pe-7">
+          <div className="flex items-start gap-2.5 pe-7">
             {appInfo && release && (
               <span
                 aria-hidden="true"
                 className={cn(
-                  "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[var(--tone-radius-pill)]",
+                  "mt-0.5 flex size-4 shrink-0 items-center justify-center",
                   updateAvailable
-                    ? "bg-tone-accent-soft text-tone-accent-ink"
-                    : "bg-tone-success-soft text-[var(--tone-success-ink)]",
+                    ? "text-tone-accent-ink"
+                    : "text-[var(--tone-success-ink)]",
                 )}
               >
                 {updateAvailable ? (
@@ -119,15 +130,12 @@ export function UpdateStatusDialog({
                 )}
               </span>
             )}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <DialogTitle>
-                  {updateAvailable && release
-                    ? t("update.availableTitle", { version: release.version })
-                    : t("update.title")}
-                </DialogTitle>
-                {updateAvailable && <Badge>{t("update.badge")}</Badge>}
-              </div>
+            <div className="flex flex-col gap-1.5">
+              <DialogTitle>
+                {updateAvailable && release
+                  ? t("update.availableTitle", { version: release.version })
+                  : t("update.title")}
+              </DialogTitle>
               <DialogDescription>
                 {(updateAvailable ? rangeLine : versionLine) ??
                   (pending ? t("update.loading") : t("update.checkFailed"))}
@@ -173,6 +181,15 @@ export function UpdateStatusDialog({
             >
               {t("update.releaseNotes")}
               <ExternalLinkIcon />
+            </Button>
+          ) : !pending ? (
+            <Button
+              loading={isFetching}
+              type="button"
+              variant="outline"
+              onClick={refetch}
+            >
+              {t("common.retry")}
             </Button>
           ) : null}
         </DialogFooter>

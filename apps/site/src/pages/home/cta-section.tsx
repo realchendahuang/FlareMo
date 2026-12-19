@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getLocalizedPath, type SupportedLocale } from "@/lib/seo";
@@ -21,7 +22,7 @@ export function CtaSection({
 }) {
   return (
     <section className="container-x">
-      <div className="tone-card relative overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface p-8 text-center shadow-[var(--tone-shadow-border),var(--tone-shadow-card)] sm:p-12 md:p-16">
+      <div className="tone-card relative overflow-hidden rounded-[var(--tone-radius-xl)] bg-tone-surface p-8 text-center sm:p-12 md:p-16">
         <div className="relative z-10 mx-auto max-w-2xl space-y-5">
           <h2 className="text-balance text-[length:var(--tone-text-3xl)] font-semibold tracking-[var(--tone-tracking-display)] text-tone-ink sm:text-[length:var(--tone-text-display-sm)]">
             {heading}
@@ -31,7 +32,7 @@ export function CtaSection({
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-4">
             <Button
-              render={<a href={getLocalizedPath("/docs/deploy", locale)} />}
+              render={<Link to={getLocalizedPath("/docs/deploy", locale)} />}
               size="lg"
               variant="default"
               className="rounded-[var(--tone-radius-pill)]"

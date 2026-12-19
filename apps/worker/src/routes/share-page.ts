@@ -333,7 +333,12 @@ export function renderShareDocument(input: ShareMetaInput): string {
 </html>`;
 }
 
-function renderShareUnavailableDocument(product: string): string {
+function renderShareUnavailableDocument(
+  product: string,
+  origin: string,
+): string {
+  const safeOrigin = escapeHtml(origin);
+  const safeProduct = escapeHtml(product);
   return `<!doctype html>
 <html lang="zh-CN">
   <head>
@@ -342,15 +347,16 @@ function renderShareUnavailableDocument(product: string): string {
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="${PAPER_THEME_COLOR.light}" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="${PAPER_THEME_COLOR.dark}" media="(prefers-color-scheme: dark)" />
-    <title>${escapeHtml(product)}</title>
+    <title>${safeProduct}</title>
     <meta name="robots" content="noindex, nofollow" />
     <style>${PAPER_UNAVAILABLE_STYLES}</style>
   </head>
   <body class="tone-app">
     <div class="note">
       <span class="seal" aria-hidden="true"></span>
-      <p>这张纸条已经被收回，或从未寄出。</p>
-      <p class="ui">${escapeHtml(product)}</p>
+      <p>这张分享已失效、被作者收回，或链接有误。</p>
+      <p class="ui">请核对分享链接，或联系作者重新分享。</p>
+      <p class="ui"><a href="${safeOrigin}/">回到 ${safeProduct}</a></p>
     </div>
   </body>
 </html>`;
@@ -404,7 +410,8 @@ export function registerSharePage(app: Hono<HonoBindings>): void {
     } catch {
       const branding = await getBranding(db).catch(() => null);
       const product = branding?.product ?? "FlareMo";
-      return new Response(renderShareUnavailableDocument(product), {
+      const origin = publicOrigin(c.env, c.req.raw);
+      return new Response(renderShareUnavailableDocument(product, origin), {
         ...SHARE_RESPONSE_INIT,
         status: 404,
       });

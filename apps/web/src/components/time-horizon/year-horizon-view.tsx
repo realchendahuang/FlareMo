@@ -82,47 +82,41 @@ export function YearHorizonPureView({
     <div className="grid grid-cols-3 gap-x-2.5 gap-y-2 py-0.5">
       {monthGrids.map((m) => {
         const isCurrentMonth = today.startsWith(m.monthKey);
+        const summary = t("explorer.yearMonthSummary", {
+          year,
+          month: m.label,
+          count: m.total,
+          days: m.activeDays,
+        });
 
         return (
           <Button
+            aria-label={summary}
             variant="ghost"
-            className={cn(
-              "group relative h-auto w-full flex-col items-stretch justify-start gap-0 rounded-[var(--tone-radius-md)] border p-1.5 text-start whitespace-normal",
-              displayMode === "heatmap"
-                ? cn(
-                    "border-transparent bg-tone-subtle/65 hover:border-tone-accent-border hover:bg-tone-hover",
-                    isCurrentMonth &&
-                      "border-tone-accent-border bg-tone-accent-soft hover:bg-tone-accent-soft",
-                  )
-                : cn(
-                    "border-transparent bg-tone-subtle hover:border-tone-accent-border hover:bg-tone-hover",
-                    isCurrentMonth &&
-                      "border-tone-accent-border bg-tone-accent-soft hover:bg-tone-accent-soft",
-                  ),
-            )}
+            className="group relative h-auto w-full flex-col items-stretch justify-start gap-0 rounded-[var(--tone-radius-md)] border-0 bg-transparent p-1.5 text-start whitespace-normal hover:bg-tone-hover"
             key={m.monthKey}
             type="button"
             onClick={() => onDrillToMonth(m.monthKey)}
-            onMouseEnter={() =>
-              onHoverTip(
-                t("explorer.yearMonthSummary", {
-                  year,
-                  month: m.label,
-                  count: m.total,
-                  days: m.activeDays,
-                }),
-              )
-            }
+            onFocus={() => onHoverTip(summary)}
+            onBlur={() => onHoverTip(null)}
+            onMouseEnter={() => onHoverTip(summary)}
             onMouseLeave={() => onHoverTip(null)}
           >
             {/* Top axis: ONLY in Calendar mode! In Heatmap mode, strictly NO TEXT! */}
             {displayMode === "calendar" ? (
               <div className="mb-1 flex items-center justify-between gap-1">
-                <span className="truncate text-xs font-medium text-tone-ink-secondary">
+                <span
+                  className={cn(
+                    "truncate text-xs",
+                    isCurrentMonth
+                      ? "font-semibold text-tone-ink"
+                      : "font-medium text-tone-ink-secondary",
+                  )}
+                >
                   {m.label}
                 </span>
                 {m.total > 0 && (
-                  <span className="tone-tabular shrink-0 font-sans text-xs text-tone-accent-ink">
+                  <span className="tone-tabular shrink-0 font-sans text-xs text-tone-ink-muted">
                     {m.total}
                   </span>
                 )}

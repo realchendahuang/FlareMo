@@ -1,5 +1,4 @@
 import type { AdminUser } from "@/api";
-import { InfoTip } from "@/components/info-tip";
 import { SecretRevealDialog } from "@/components/secret-reveal-dialog";
 import { Alert } from "@/components/ui/alert";
 import {
@@ -21,7 +20,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 
 /**
@@ -52,13 +50,17 @@ function DeleteUserDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{t("admin.deleteUser")}</AlertDialogTitle>
           <AlertDialogDescription>
+            {deleteTarget && (
+              <span className="mb-1.5 block font-medium text-tone-ink">
+                {deleteTarget.name || deleteTarget.username}
+                {deleteTarget.email ? ` · ${deleteTarget.email}` : ""}
+              </span>
+            )}
             {t("admin.deleteConfirm")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel variant="ghost">
-            {t("common.cancel")}
-          </AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
@@ -140,10 +142,9 @@ function CreateUserDialog({
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          <div className="flex items-center gap-1 text-[13px] leading-5 text-tone-ink-muted">
-            <InfoTip text={t("admin.activationDescription")} />
-            <span className="sr-only">{t("admin.activationDescription")}</span>
-          </div>
+          <p className="text-[13px] leading-5 text-tone-ink-muted">
+            {t("admin.activationDescription")}
+          </p>
           {createError && <Alert variant="destructive">{createError}</Alert>}
           <DialogFooter>
             <Button
@@ -154,13 +155,8 @@ function CreateUserDialog({
             >
               {t("common.cancel")}
             </Button>
-            <Button disabled={createUserMutation.isPending} type="submit">
-              {createUserMutation.isPending && (
-                <Spinner data-icon="inline-start" />
-              )}
-              {createUserMutation.isPending
-                ? t("admin.creatingUser")
-                : t("admin.createUser")}
+            <Button loading={createUserMutation.isPending} type="submit">
+              {t("admin.createUser")}
             </Button>
           </DialogFooter>
         </form>

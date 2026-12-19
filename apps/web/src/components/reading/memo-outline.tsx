@@ -44,8 +44,9 @@ export function MemoOutline({
       {entries.map((entry) => (
         <li key={entry.id}>
           <a
+            aria-current={activeId === entry.id ? "location" : undefined}
             className={cn(
-              "tone-focus block truncate rounded-[var(--tone-radius-sm)] px-2 py-1 text-xs transition-colors hover:bg-tone-hover hover:text-tone-ink",
+              "tone-focus block truncate rounded-[var(--tone-radius-sm)] px-2 py-2 text-xs transition-colors hover:bg-tone-hover hover:text-tone-ink lg:py-1",
               entry.depth > 2 && "ps-5",
               entry.depth === 2 && "ps-3.5",
               activeId === entry.id
@@ -55,9 +56,13 @@ export function MemoOutline({
             href={`#${entry.id}`}
             onClick={(event) => {
               event.preventDefault();
-              document
-                .getElementById(entry.id)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              const reducedMotion = window.matchMedia(
+                "(prefers-reduced-motion: reduce)",
+              ).matches;
+              document.getElementById(entry.id)?.scrollIntoView({
+                behavior: reducedMotion ? "auto" : "smooth",
+                block: "start",
+              });
               setActiveId(entry.id);
             }}
           >
@@ -72,9 +77,9 @@ export function MemoOutline({
     <>
       {/* Narrow screens collapse the outline so it does not push the body down. */}
       <Collapsible.Root className={cn("lg:hidden", className)}>
-        <Collapsible.Trigger className="tone-focus flex w-full items-center justify-between rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface px-3 py-2 text-xs font-medium text-tone-ink-secondary transition-colors hover:bg-tone-hover hover:text-tone-ink">
+        <Collapsible.Trigger className="tone-focus group flex w-full items-center justify-between rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface px-3 py-2 text-xs font-medium text-tone-ink-secondary transition-colors hover:bg-tone-hover hover:text-tone-ink">
           {t("reading.outline")}
-          <ChevronDownIcon className="size-3.5 transition-transform data-open:rotate-180" />
+          <ChevronDownIcon className="size-3.5 transition-transform group-aria-expanded:rotate-180" />
         </Collapsible.Trigger>
         <Collapsible.Panel className="pt-2">{list}</Collapsible.Panel>
       </Collapsible.Root>

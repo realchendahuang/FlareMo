@@ -1,5 +1,5 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   CARD_IMAGES,
@@ -19,8 +19,7 @@ export function CardGallerySection({ locale }: { locale: SupportedLocale }) {
   return (
     <section id="cards" className="container-x space-y-8 scroll-mt-20">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl space-y-2.5">
-          <Badge variant="secondary">{content.badge}</Badge>
+        <div className="max-w-2xl space-y-2">
           <h2 className="text-[length:var(--tone-text-2xl)] font-semibold tracking-[var(--tone-tracking-display)] text-tone-ink sm:text-[length:var(--tone-text-3xl)]">
             {content.heading}
           </h2>
@@ -31,7 +30,7 @@ export function CardGallerySection({ locale }: { locale: SupportedLocale }) {
         <Button
           className="shrink-0 self-start rounded-[var(--tone-radius-pill)] sm:self-auto"
           variant="outline"
-          render={<a href={getLocalizedPath(content.ctaHref, locale)} />}
+          render={<Link to={getLocalizedPath(content.ctaHref, locale)} />}
         >
           <span>{content.cta}</span>
           <ArrowRight
@@ -44,7 +43,7 @@ export function CardGallerySection({ locale }: { locale: SupportedLocale }) {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {content.cards.map((card, index) => (
           <figure key={card.name} className="flex flex-col gap-3">
-            <div className="tone-card overflow-hidden rounded-[var(--tone-radius-lg)] bg-tone-surface shadow-[var(--tone-shadow-border),var(--tone-shadow-card)]">
+            <div className="tone-card overflow-hidden rounded-[var(--tone-radius-lg)] bg-tone-surface">
               <img
                 alt={card.name}
                 className="aspect-[17/21] w-full object-cover"

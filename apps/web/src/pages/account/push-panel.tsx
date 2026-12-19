@@ -137,15 +137,10 @@ export function PushPanel() {
               <InfoTip text={t("push.description")} />
             </div>
           }
-          description={
-            !configured
-              ? t("push.notConfigured")
-              : enabled
-                ? t("push.subscribed")
-                : undefined
-          }
+          description={!configured ? t("push.notConfigured") : undefined}
           action={
             <Switch
+              aria-label={t("push.title")}
               checked={enabled}
               disabled={!configured || isPending}
               onCheckedChange={(val) => {

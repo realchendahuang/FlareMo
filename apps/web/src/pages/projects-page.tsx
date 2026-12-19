@@ -274,9 +274,11 @@ export function ProjectsPage() {
               onMutated={invalidate}
             />
           )}
-          <p className="ms-auto hidden min-w-0 truncate ps-3 text-sm text-tone-ink-muted sm:block">
-            {selectedProject?.description || t(meta.hint)}
-          </p>
+          {selectedProject?.description ? (
+            <p className="ms-auto hidden min-w-0 truncate ps-3 text-sm text-tone-ink-muted sm:block">
+              {selectedProject.description}
+            </p>
+          ) : null}
         </div>
 
         <QuickAddTask

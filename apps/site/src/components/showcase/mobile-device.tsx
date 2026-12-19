@@ -76,8 +76,8 @@ export function MobileDevice({
             <button
               type="button"
               onClick={onOpenDrawer}
-              className="tone-icon-btn tone-focus -ms-1 flex cursor-pointer items-center rounded-[var(--tone-radius-sm)] p-1 text-tone-ink transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover"
-              aria-label="导航菜单"
+              className="tone-icon-btn tone-focus tone-touch-target -ms-1 flex cursor-pointer items-center rounded-[var(--tone-radius-sm)] p-1 text-tone-ink transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover"
+              aria-label={showcase.ui.openMenuLabel}
             >
               <Menu className="size-4" />
             </button>
@@ -96,7 +96,7 @@ export function MobileDevice({
               <button
                 type="button"
                 onClick={onClearTag}
-                className="tone-focus cursor-pointer rounded-[var(--tone-radius-sm)] px-1 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary hover:text-tone-ink"
+                className="tone-focus tone-touch-target cursor-pointer rounded-[var(--tone-radius-sm)] px-1 text-[length:var(--tone-text-xs)] font-medium text-tone-ink-secondary hover:text-tone-ink"
               >
                 {showcase.ui.clearFilter}
               </button>
@@ -116,6 +116,7 @@ export function MobileDevice({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={showcase.ui.searchPlaceholder}
+              aria-label={showcase.ui.searchPlaceholder}
               className="tone-input tone-input-focus h-8 w-full rounded-[var(--tone-radius-pill)] border border-[var(--tone-border-control)] bg-tone-input ps-8 pe-3 text-[16px] md:text-[length:var(--tone-text-sm)] text-tone-ink placeholder:text-tone-ink-faint transition-colors duration-[var(--tone-dur-micro)]"
             />
           </div>
@@ -128,6 +129,8 @@ export function MobileDevice({
             isSyncing={isSyncing}
             placeholder={showcase.ui.composerPlaceholder}
             sendLabel={showcase.ui.send}
+            insertTagLabel={showcase.ui.insertTagLabel}
+            insertListLabel={showcase.ui.insertListLabel}
           />
 
           <MemoCardList
@@ -135,6 +138,14 @@ export function MobileDevice({
             variant="mobile"
             lastSyncedId={lastSyncedId}
             recordPrefix={showcase.ui.recordPrefix}
+            emptyTitle={showcase.ui.emptyTitle}
+            emptyResetLabel={showcase.ui.emptyReset}
+            onReset={
+              activeMenu !== "timeline" || activeTag || searchQuery.trim()
+                ? onClearTag
+                : undefined
+            }
+            onTagClick={onToggleTag}
           />
         </div>
 

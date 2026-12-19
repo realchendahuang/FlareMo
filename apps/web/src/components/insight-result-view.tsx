@@ -31,7 +31,7 @@ export function renderInsightValue(value: unknown, depth = 0): ReactNode {
     return <span className="break-words whitespace-pre-wrap">{value}</span>;
   }
   if (typeof value === "number" || typeof value === "boolean") {
-    return <span>{String(value)}</span>;
+    return <span className="tone-tabular">{String(value)}</span>;
   }
   if (Array.isArray(value)) {
     if (depth >= MAX_DEPTH) return <JsonFallback value={value} />;
@@ -91,7 +91,7 @@ function JsonFallback({ value }: { value: unknown }) {
     text = String(value);
   }
   return (
-    <pre className="tone-scrollbar max-h-64 overflow-auto rounded-[var(--tone-radius-sm)] bg-tone-subtle p-2 font-mono text-xs text-tone-ink break-words whitespace-pre-wrap">
+    <pre className="tone-scrollbar max-h-64 overflow-auto rounded-[var(--tone-radius-sm)] border border-tone-border-subtle bg-tone-surface p-2 font-mono text-xs text-tone-ink break-words whitespace-pre-wrap">
       {text}
     </pre>
   );

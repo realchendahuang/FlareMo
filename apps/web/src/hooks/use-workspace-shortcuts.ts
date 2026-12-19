@@ -56,7 +56,7 @@ export function useWorkspaceShortcuts() {
         event.key.toLocaleLowerCase() === "k"
       ) {
         event.preventDefault();
-        setSpotlightOpen(true);
+        setSpotlightOpen((open) => !open);
         return;
       }
       if (event.key === "/" && !typing && !modalOpen) {
@@ -103,7 +103,7 @@ export function useWorkspaceShortcuts() {
           setFocusedMemoId(memoKey(memoItem));
           document
             .querySelector(`[data-memo-id="${memoKey(memoItem)}"]`)
-            ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            ?.scrollIntoView({ block: "nearest", behavior: "auto" });
         };
         if (event.key === "j" || event.key === "ArrowDown") {
           if (memosList.length === 0) return;

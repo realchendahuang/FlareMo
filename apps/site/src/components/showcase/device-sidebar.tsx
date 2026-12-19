@@ -1,20 +1,7 @@
-import {
-  Archive,
-  CalendarDays,
-  Footprints,
-  Inbox,
-  ListChecks,
-  Trash2,
-  Zap,
-} from "lucide-react";
+import { Archive, Inbox, Trash2 } from "lucide-react";
 import type { ShowcaseContent } from "@/content/showcase-i18n";
 import { cn } from "@/lib/utils";
-import {
-  HEATMAP_TILES,
-  type ShowcaseMenu,
-  type ShowcaseTag,
-  type TimeViewTab,
-} from "./fixtures";
+import { HEATMAP_TILES, type ShowcaseMenu, type ShowcaseTag } from "./fixtures";
 
 export type SidebarVariant = "desktop" | "drawer";
 
@@ -25,8 +12,14 @@ export function BrandMark() {
       <img
         alt=""
         aria-hidden="true"
-        className="size-6 shrink-0"
+        className="size-6 shrink-0 dark:hidden"
         src="/brand/flaremo-mark-light-300.png"
+      />
+      <img
+        alt=""
+        aria-hidden="true"
+        className="hidden size-6 shrink-0 dark:block"
+        src="/brand/flaremo-mark-dark-320.png"
       />
       <span className="text-[length:var(--tone-text-caption)] font-semibold tracking-[var(--tone-tracking-heading)] text-tone-ink">
         FlareMo
@@ -92,18 +85,11 @@ const NAV_COUNT_CLASS: Record<SidebarVariant, string> = {
     "font-sans tone-tabular rounded-[var(--tone-radius-pill)] bg-tone-subtle px-1.5 py-0.5 text-[length:var(--tone-text-xs)] text-tone-ink-muted",
 };
 
-const QUICK_ITEM_CLASS: Record<SidebarVariant, string> = {
-  desktop:
-    "flex items-center gap-2.5 rounded-[var(--tone-radius-sm)] px-2.5 py-1.5 text-tone-ink-secondary transition-colors duration-[var(--tone-dur-instant)] hover:bg-tone-hover hover:text-tone-ink",
-  drawer:
-    "tone-nav-item tone-focus flex w-full cursor-pointer items-center gap-2 rounded-[var(--tone-radius-sm)] px-2 py-1.5 text-start text-tone-ink-secondary transition-colors duration-[var(--tone-dur-instant)] hover:bg-tone-hover hover:text-tone-ink",
-};
-
 const TAG_BUTTON_CLASS: Record<SidebarVariant, string> = {
   desktop:
     "tone-nav-item tone-focus flex w-full cursor-pointer items-center justify-between rounded-[var(--tone-radius-sm)] px-2.5 py-1 text-[length:var(--tone-text-sm)] transition-colors duration-[var(--tone-dur-instant)]",
   drawer:
-    "tone-nav-item tone-focus flex w-full cursor-pointer items-center justify-between rounded-[var(--tone-radius-sm)] px-2 py-1 text-[length:var(--tone-text-sm)] transition-colors duration-[var(--tone-dur-instant)]",
+    "tone-nav-item tone-focus flex min-h-10 w-full cursor-pointer items-center justify-between rounded-[var(--tone-radius-sm)] px-2 py-1 text-[length:var(--tone-text-sm)] transition-colors duration-[var(--tone-dur-instant)]",
 };
 
 const TAG_COUNT_CLASS: Record<SidebarVariant, string> = {
@@ -138,39 +124,6 @@ function StatsGrid({
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function TimeViewTabs({
-  showcase,
-  timeViewTab,
-  onTimeViewTabChange,
-}: {
-  showcase: ShowcaseContent;
-  timeViewTab: TimeViewTab;
-  onTimeViewTabChange: (tab: TimeViewTab) => void;
-}) {
-  return (
-    <div className="flex rounded-[var(--tone-radius-md)] bg-tone-subtle p-0.5 text-[length:var(--tone-text-xs)]">
-      {(["trend", "calendar"] as const).map((tab) => {
-        const active = timeViewTab === tab;
-        return (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => onTimeViewTabChange(tab)}
-            className={cn(
-              "tone-tab tone-focus flex-1 cursor-pointer rounded-[var(--tone-radius-sm)] py-1 text-center transition-colors duration-[var(--tone-dur-micro)]",
-              active
-                ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)]"
-                : "font-normal text-tone-ink-secondary hover:text-tone-ink",
-            )}
-          >
-            {tab === "trend" ? showcase.ui.trend : showcase.ui.calendar}
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -286,46 +239,6 @@ function MenuNav({
   );
 }
 
-function QuickViews({
-  variant,
-  showcase,
-  onSelect,
-}: {
-  variant: SidebarVariant;
-  showcase: ShowcaseContent;
-  onSelect?: () => void;
-}) {
-  const items = [
-    { icon: Zap, label: showcase.ui.dailyReview },
-    { icon: Footprints, label: showcase.ui.randomWalk },
-    { icon: CalendarDays, label: showcase.ui.calendarView },
-    { icon: ListChecks, label: showcase.ui.projects },
-  ];
-
-  return (
-    <div className="space-y-0.5 border-t border-tone-border pt-2 text-[length:var(--tone-text-sm)]">
-      {items.map((item) =>
-        variant === "drawer" ? (
-          <button
-            type="button"
-            key={item.label}
-            className={QUICK_ITEM_CLASS.drawer}
-            onClick={onSelect}
-          >
-            <item.icon className="size-3.5 text-tone-ink-muted" />
-            <span>{item.label}</span>
-          </button>
-        ) : (
-          <div key={item.label} className={QUICK_ITEM_CLASS.desktop}>
-            <item.icon className="size-3.5 text-tone-ink-muted" />
-            <span>{item.label}</span>
-          </div>
-        ),
-      )}
-    </div>
-  );
-}
-
 function TagList({
   variant,
   showcase,
@@ -376,17 +289,11 @@ type SidebarCommonProps = {
   onToggleTag: (name: string) => void;
 };
 
-export type DeviceSidebarProps = SidebarCommonProps &
-  (
-    | {
-        variant: "desktop";
-        timeViewTab: TimeViewTab;
-        onTimeViewTabChange: (tab: TimeViewTab) => void;
-      }
-    | { variant: "drawer"; onClose: () => void }
-  );
+export type DeviceSidebarProps = SidebarCommonProps & {
+  variant: SidebarVariant;
+};
 
-/** 桌面侧栏与手机抽屉共用的导航内容（尺寸 / 热力图密度 / 快捷项元素类型由 variant 决定） */
+/** 桌面侧栏与手机抽屉共用的导航内容（尺寸与热力图密度由 variant 决定） */
 export function DeviceSidebar(props: DeviceSidebarProps) {
   const {
     showcase,
@@ -407,18 +314,7 @@ export function DeviceSidebar(props: DeviceSidebarProps) {
         tagList={tagList}
       />
 
-      {props.variant === "desktop" ? (
-        <div className="space-y-2">
-          <TimeViewTabs
-            showcase={showcase}
-            timeViewTab={props.timeViewTab}
-            onTimeViewTabChange={props.onTimeViewTabChange}
-          />
-          <Heatmap variant="desktop" showcase={showcase} />
-        </div>
-      ) : (
-        <Heatmap variant="drawer" showcase={showcase} />
-      )}
+      <Heatmap variant={props.variant} showcase={showcase} />
 
       <MenuNav
         variant={props.variant}
@@ -427,12 +323,6 @@ export function DeviceSidebar(props: DeviceSidebarProps) {
         activeMenu={activeMenu}
         activeTag={activeTag}
         onSelectMenu={onSelectMenu}
-      />
-
-      <QuickViews
-        variant={props.variant}
-        showcase={showcase}
-        onSelect={props.variant === "drawer" ? props.onClose : undefined}
       />
 
       <TagList

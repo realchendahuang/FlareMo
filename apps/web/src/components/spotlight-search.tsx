@@ -18,6 +18,7 @@ import {
   useState,
 } from "react";
 import { listMemos, type Memo, type Task } from "@/api";
+import { IS_APPLE } from "@/components/composer/format-actions";
 import { HEADER_SEARCH_FIELD_CLASS } from "@/components/search-field-styles";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
@@ -235,7 +236,12 @@ export function SpotlightSearch({
               : t("theme.system"),
         icon: SunMoonIcon,
         onExecute: () => {
-          setTheme(theme === "dark" ? "light" : "dark");
+          const isDark =
+            theme === "dark" ||
+            (theme === "system" &&
+              typeof window !== "undefined" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          setTheme(isDark ? "light" : "dark");
           onOpenChange(false);
         },
       });
@@ -270,6 +276,10 @@ export function SpotlightSearch({
   }, [activeIndex, open]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || composing) {
+      if (event.key === "Enter") event.preventDefault();
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (actionItems.length > 0) {
@@ -283,7 +293,6 @@ export function SpotlightSearch({
         );
       }
     } else if (event.key === "Enter") {
-      if (event.nativeEvent.isComposing || composing) return;
       event.preventDefault();
       const current = activeIndex >= 0 ? actionItems[activeIndex] : undefined;
       if (current) {
@@ -342,7 +351,7 @@ export function SpotlightSearch({
                   ? t("search.semanticPlaceholder")
                   : t("search.spotlightPlaceholder")
               }
-              className="h-full border-none bg-transparent px-2 text-sm shadow-none focus-visible:shadow-none"
+              className="h-full border-none bg-transparent px-2 text-base shadow-none focus-visible:shadow-none sm:text-sm"
             />
             <InputGroupAddon align="inline-end" className="gap-1 pe-1">
               {draft && (
@@ -362,10 +371,12 @@ export function SpotlightSearch({
               )}
               {onToggleSemantic && (
                 <Button
+                  aria-label={t("search.semanticToggle")}
+                  aria-pressed={semanticMode}
                   size="xs"
                   variant={semanticMode ? "secondary" : "ghost"}
                   onClick={onToggleSemantic}
-                  disabled={semanticPending}
+                  loading={semanticPending}
                   className={cn(
                     "h-7 gap-1 rounded-[var(--tone-radius-sm)] px-2 text-xs",
                     semanticMode &&
@@ -373,11 +384,7 @@ export function SpotlightSearch({
                   )}
                   title={t("search.semanticToggle")}
                 >
-                  {semanticPending ? (
-                    <Spinner className="size-3.5" />
-                  ) : (
-                    <SparklesIcon className="size-3.5" />
-                  )}
+                  <SparklesIcon className="size-3.5" />
                   <span className="hidden sm:inline">
                     {t("search.semanticToggleShort")}
                   </span>
@@ -398,17 +405,13 @@ export function SpotlightSearch({
             </span>
             <Button
               className="h-6 px-1.5 text-xs text-[var(--tone-danger-ink)] hover:bg-tone-danger/12 hover:text-[var(--tone-danger-ink)]"
-              disabled={remoteMemosQuery.isFetching}
+              loading={remoteMemosQuery.isFetching}
               onClick={() => void remoteMemosQuery.refetch()}
               size="xs"
               type="button"
               variant="ghost"
             >
-              {remoteMemosQuery.isFetching ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                t("common.retry")
-              )}
+              {t("common.retry")}
             </Button>
           </div>
         )}
@@ -435,22 +438,19 @@ export function SpotlightSearch({
                     onClick={item.onExecute}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={cn(
-                      "tone-menu-item tone-focus flex w-full cursor-pointer items-center gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-start transition-colors duration-100",
+                      "tone-menu-item tone-focus flex w-full cursor-pointer items-center gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-2 text-start",
                       isSelected
                         ? "bg-tone-hover text-tone-ink"
                         : "text-tone-ink-secondary",
                     )}
                   >
-                    <div
+                    <Icon
+                      aria-hidden="true"
                       className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)] transition-colors duration-100",
-                        isSelected
-                          ? "border border-tone-border bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-xs)]"
-                          : "bg-tone-subtle text-tone-ink-muted",
+                        "size-4 shrink-0",
+                        isSelected ? "text-tone-ink" : "text-tone-ink-muted",
                       )}
-                    >
-                      <Icon className="size-3.5" />
-                    </div>
+                    />
 
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm leading-snug text-tone-ink">
@@ -486,7 +486,7 @@ export function SpotlightSearch({
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="flex items-center justify-between border-t border-tone-border-subtle px-3.5 py-2 text-xs text-tone-ink-muted">
+        <div className="hidden items-center justify-between border-t border-tone-border-subtle px-3.5 py-2 text-xs text-tone-ink-muted sm:flex">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
               <Kbd>↑↓</Kbd>
@@ -499,7 +499,7 @@ export function SpotlightSearch({
           </div>
           <span className="inline-flex items-center gap-1.5">
             <Kbd>esc</Kbd>
-            {t("common.cancel")}
+            {t("common.close")}
           </span>
         </div>
       </DialogContent>
@@ -588,7 +588,7 @@ export function SpotlightSearchTrigger({
         </button>
       ) : (
         <Kbd className="pointer-events-none me-1.5 hidden sm:inline-flex">
-          ⌘K
+          {IS_APPLE ? "⌘K" : "Ctrl K"}
         </Kbd>
       )}
     </div>

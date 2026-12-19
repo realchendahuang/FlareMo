@@ -15,10 +15,8 @@ const FOOTER_TEXT: Record<
   SupportedLocale,
   {
     tagline: string;
-    productHeading: string;
     docsHeading: string;
     projectHeading: string;
-    home: string;
     docsOverview: string;
     deployment: string;
     architecture: string;
@@ -28,10 +26,8 @@ const FOOTER_TEXT: Record<
 > = {
   en: {
     tagline: "Free tier · Open source · Your data, your rules",
-    productHeading: "Product",
     docsHeading: "Docs",
     projectHeading: "Project",
-    home: "Home",
     docsOverview: "Docs overview",
     deployment: "Deployment",
     architecture: "Architecture",
@@ -40,10 +36,8 @@ const FOOTER_TEXT: Record<
   },
   zh: {
     tagline: "免费账号 · 开源 · 数据归你所有",
-    productHeading: "产品",
     docsHeading: "文档",
     projectHeading: "项目",
-    home: "首页",
     docsOverview: "文档总览",
     deployment: "部署指南",
     architecture: "架构设计",
@@ -52,10 +46,8 @@ const FOOTER_TEXT: Record<
   },
   ja: {
     tagline: "無料枠 · オープンソース · データはあなたのもの",
-    productHeading: "プロダクト",
     docsHeading: "ドキュメント",
     projectHeading: "プロジェクト",
-    home: "ホーム",
     docsOverview: "ドキュメント総覧",
     deployment: "デプロイガイド",
     architecture: "アーキテクチャ",
@@ -64,10 +56,8 @@ const FOOTER_TEXT: Record<
   },
   fr: {
     tagline: "Offre gratuite · Open source · Vos données sous votre contrôle",
-    productHeading: "Produit",
     docsHeading: "Documentation",
     projectHeading: "Projet",
-    home: "Accueil",
     docsOverview: "Aperçu de la documentation",
     deployment: "Déploiement",
     architecture: "Architecture",
@@ -76,10 +66,8 @@ const FOOTER_TEXT: Record<
   },
   es: {
     tagline: "Plan gratuito · Código abierto · Tus datos, tus reglas",
-    productHeading: "Producto",
     docsHeading: "Documentación",
     projectHeading: "Proyecto",
-    home: "Inicio",
     docsOverview: "Resumen de documentación",
     deployment: "Despliegue",
     architecture: "Arquitectura",
@@ -88,10 +76,8 @@ const FOOTER_TEXT: Record<
   },
   ko: {
     tagline: "무료 티어 · 오픈소스 · 완전한 데이터 소유권",
-    productHeading: "제품",
     docsHeading: "문서",
     projectHeading: "프로젝트",
-    home: "홈",
     docsOverview: "문서 개요",
     deployment: "배포 가이드",
     architecture: "아키텍처",
@@ -101,10 +87,8 @@ const FOOTER_TEXT: Record<
   ru: {
     tagline:
       "Бесплатный тариф · Открытый код · Ваши данные под вашим контролем",
-    productHeading: "Продукт",
     docsHeading: "Документация",
     projectHeading: "Проект",
-    home: "Главная",
     docsOverview: "Обзор документации",
     deployment: "Развертывание",
     architecture: "Архитектура",
@@ -113,10 +97,8 @@ const FOOTER_TEXT: Record<
   },
   ar: {
     tagline: "خطة مجانية · مفتوح المصدر · بياناتك ملكك وحدك",
-    productHeading: "المنتج",
     docsHeading: "المستندات",
     projectHeading: "المشروع",
-    home: "الرئيسية",
     docsOverview: "نظرة عامة على المستندات",
     deployment: "دليل النشر",
     architecture: "البنية الهندسية",
@@ -129,7 +111,6 @@ export function SiteFooter({ locale }: SiteFooterProps) {
   const norm = normalizeLocale(locale);
   const text = FOOTER_TEXT[norm];
 
-  const productLinks = [{ to: getLocalizedPath("/", norm), label: text.home }];
   const docsLinks = [
     { to: getLocalizedPath("/docs", norm), label: text.docsOverview },
     { to: getLocalizedPath("/docs/deploy", norm), label: text.deployment },
@@ -148,9 +129,15 @@ export function SiteFooter({ locale }: SiteFooterProps) {
 
   return (
     <footer className="border-t border-tone-border bg-tone-bg transition-colors duration-[var(--tone-dur-control)]">
-      <div className="container-x grid gap-10 py-14 md:grid-cols-[1.3fr_2fr]">
+      <div className="container-x grid gap-10 py-14 md:grid-cols-[1.3fr_1fr]">
         <div className="space-y-4">
-          <SiteMark />
+          <Link
+            aria-label="FlareMo"
+            className="tone-focus inline-flex rounded-[var(--tone-radius-sm)]"
+            to={getLocalizedPath("/", norm)}
+          >
+            <SiteMark />
+          </Link>
           <p className="max-w-xs text-[length:var(--tone-text-caption)] text-tone-ink-secondary leading-[var(--tone-leading-normal)]">
             {text.tagline}
           </p>
@@ -159,8 +146,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
             © {new Date().getFullYear()} FlareMo · AGPL-3.0
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          <FooterColumn heading={text.productHeading} items={productLinks} />
+        <div className="grid grid-cols-2 gap-8">
           <FooterColumn heading={text.docsHeading} items={docsLinks} />
           <FooterColumn heading={text.projectHeading} items={projectLinks} />
         </div>

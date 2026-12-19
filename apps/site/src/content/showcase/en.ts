@@ -59,6 +59,12 @@ export const EN_SHOWCASE: ShowcaseContent = {
     justNow: "just now",
     clearFilter: "✕ All",
     recordPrefix: "Memo",
+    emptyTitle: "No matching notes",
+    emptyReset: "Clear filter",
+    openMenuLabel: "Open navigation menu",
+    closeMenuLabel: "Close sidebar",
+    insertTagLabel: "Insert tag",
+    insertListLabel: "Insert list",
     months: ["Jun", "Jul", "Aug", "Sep"],
     tags: [
       { name: "product", count: 22 },

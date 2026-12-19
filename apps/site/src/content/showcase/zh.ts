@@ -56,6 +56,12 @@ export const ZH_SHOWCASE: ShowcaseContent = {
     justNow: "刚刚",
     clearFilter: "✕ 全部",
     recordPrefix: "记录",
+    emptyTitle: "没有匹配的记录",
+    emptyReset: "清除筛选",
+    openMenuLabel: "打开导航菜单",
+    closeMenuLabel: "关闭侧边栏",
+    insertTagLabel: "插入标签",
+    insertListLabel: "插入列表",
     months: ["6月", "7月", "8月", "9月"],
     tags: [
       { name: "产品", count: 22 },

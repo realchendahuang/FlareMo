@@ -2,6 +2,7 @@ import * as React from "react"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
 /*
@@ -11,6 +12,9 @@ import { cn } from "@/lib/utils"
  * `brand` is the 1% functional accent (`--tone-accent` with safe polarity
  * `--tone-ink-on-accent`), and `gradient` is reserved solely for the composer
  * send action. Focus uses the double-ring `.tone-focus` indicator.
+ *
+ * `loading` locks the button width by rendering the label invisible in flow
+ * and overlaying a centered spinner, preventing horizontal layout jitter.
  */
 const buttonVariants = cva(
   "tone-focus group/button relative inline-flex shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform,filter] duration-[var(--tone-dur-control)] select-none active:not-aria-[haspopup]:scale-[var(--tone-press-scale)] disabled:pointer-events-none disabled:opacity-45 aria-invalid:border-tone-danger [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -56,13 +60,34 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  loading = false,
+  disabled,
+  children,
   render,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     /** Replaces the default `<button>` element (e.g. `render={<a … />}`). */
     render?: React.ReactElement
+    /** Shows a centered spinner while keeping the button's natural width locked. */
+    loading?: boolean
   }) {
+  const isDisabled = disabled || loading
+  const content = loading ? (
+    <>
+      <span className="invisible inline-flex items-center justify-center gap-[inherit]">
+        {children}
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center"
+      >
+        <Spinner className="text-current" />
+      </span>
+    </>
+  ) : (
+    children
+  )
   return useRender({
     render,
     defaultTagName: "button",
@@ -70,7 +95,11 @@ function Button({
       "data-slot": "button",
       "data-variant": variant,
       "data-size": size,
+      "data-loading": loading ? "true" : undefined,
+      "aria-busy": loading ? true : props["aria-busy"],
+      disabled: isDisabled,
       className: cn(buttonVariants({ variant, size, className })),
+      children: content,
       ...props,
     },
   })

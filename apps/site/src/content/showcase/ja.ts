@@ -56,6 +56,12 @@ export const JA_SHOWCASE: ShowcaseContent = {
     justNow: "たった今",
     clearFilter: "✕ すべて",
     recordPrefix: "記録",
+    emptyTitle: "一致する記録がありません",
+    emptyReset: "絞り込みを解除",
+    openMenuLabel: "ナビゲーションを開く",
+    closeMenuLabel: "サイドバーを閉じる",
+    insertTagLabel: "タグを挿入",
+    insertListLabel: "リストを挿入",
     months: ["6月", "7月", "8月", "9月"],
     tags: [
       { name: "プロダクト", count: 22 },

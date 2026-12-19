@@ -4,8 +4,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -17,6 +15,17 @@ import {
   type SupportedLocale,
 } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+
+const LOCALE_ARIA_LABELS: Record<SupportedLocale, string> = {
+  zh: "选择语言",
+  en: "Select language",
+  ja: "言語を選択",
+  fr: "Choisir la langue",
+  es: "Seleccionar idioma",
+  ko: "언어 선택",
+  ru: "Выбрать язык",
+  ar: "اختر اللغة",
+};
 
 const LOCALE_SHORT_LABELS: Record<SupportedLocale, string> = {
   zh: "中文",
@@ -60,7 +69,7 @@ export function LocaleSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger
         type="button"
-        aria-label="选择语言 / Select language"
+        aria-label={LOCALE_ARIA_LABELS[current]}
         className={cn(
           "tone-control tone-focus tone-touch-target inline-flex h-8 items-center gap-1.5 rounded-[var(--tone-radius-pill)] border border-tone-border bg-tone-surface px-2.5 text-[length:var(--tone-text-xs)] font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] transition-colors duration-[var(--tone-dur-micro)] hover:bg-tone-hover cursor-pointer",
           className,
@@ -74,10 +83,6 @@ export function LocaleSwitcher({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-44 p-1.5">
-        <DropdownMenuLabel className="px-2 py-1 text-[length:var(--tone-text-xs)] text-tone-ink-muted font-medium">
-          语言 / Language
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
         {SUPPORTED_LOCALES.map((loc) => {
           const isSelected = loc === current;
           return (

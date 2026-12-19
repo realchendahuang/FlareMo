@@ -56,7 +56,7 @@ export function AccentPicker({
               key={accent}
               aria-label={t("admin.branding.accentCustom")}
               aria-pressed={isCustom}
-              className="size-6 shrink-0 rounded-full border border-tone-border p-0 hover:scale-105 data-[active=true]:ring-2 data-[active=true]:ring-tone-ink data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-tone-card"
+              className="size-6 shrink-0 rounded-full border border-tone-border p-0 motion-safe:transition-transform motion-safe:hover:scale-105 data-[active=true]:ring-2 data-[active=true]:ring-tone-ink data-[active=true]:ring-offset-2 data-[active=true]:ring-offset-tone-card [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5 [@media(pointer:coarse)]:after:content-['']"
               data-active={isCustom}
               disabled={disabled}
               size="icon-xs"

@@ -114,9 +114,7 @@ export function SharingTab({
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel variant="ghost">
-                    {t("common.cancel")}
-                  </AlertDialogCancel>
+                  <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                   <AlertDialogAction
                     variant="destructive"
                     onClick={() => onRevoke(share.id)}

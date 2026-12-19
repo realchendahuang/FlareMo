@@ -154,11 +154,22 @@ export function MonthHorizonPureView({
                   : totalCount <= 4
                     ? "bg-tone-accent/36 text-tone-ink hover:bg-tone-accent/42 dark:bg-tone-accent/40"
                     : "bg-tone-accent font-medium text-[var(--tone-ink-on-accent)] hover:bg-tone-accent-hover";
+          const tip =
+            totalCount > 0
+              ? `${cell.key} · ${t("explorer.dayBreakdown", {
+                  count: totalCount,
+                  q0,
+                  q1,
+                  q2,
+                  q3,
+                })}`
+              : `${cell.key} · ${t("explorer.noRecords")}`;
           return (
             <Button
+              aria-label={tip}
               variant="ghost"
               className={cn(
-                "group relative mx-auto aspect-square h-auto w-full max-w-8 rounded-[var(--tone-radius-sm)] border-0 p-0 select-none",
+                "relative mx-auto aspect-square h-auto w-full max-w-8 rounded-[var(--tone-radius-sm)] border-0 p-0 select-none",
                 activityStyle,
                 // Selection is an ink ring (works over every heat level);
                 // today is marked by weight + the dot below, not a box.
@@ -171,21 +182,17 @@ export function MonthHorizonPureView({
               key={cell.key}
               type="button"
               onClick={() => (onDrillToWeek ?? onDrillToDay)?.(cell.key)}
+              onFocus={() => {
+                onHoverDate?.(cell.key);
+                onHoverTip(tip);
+              }}
+              onBlur={() => {
+                onHoverDate?.(null);
+                onHoverTip(null);
+              }}
               onMouseEnter={() => {
                 onHoverDate?.(cell.key);
-                if (totalCount > 0) {
-                  onHoverTip(
-                    `${cell.key} · ${t("explorer.dayBreakdown", {
-                      count: totalCount,
-                      q0,
-                      q1,
-                      q2,
-                      q3,
-                    })}`,
-                  );
-                } else {
-                  onHoverTip(`${cell.key} · ${t("explorer.noRecords")}`);
-                }
+                onHoverTip(tip);
               }}
               onMouseLeave={() => {
                 onHoverDate?.(null);
@@ -196,7 +203,7 @@ export function MonthHorizonPureView({
               {displayMode === "calendar" ? (
                 <span
                   className={cn(
-                    "tone-tabular text-xs leading-none transition-opacity group-hover:opacity-0",
+                    "tone-tabular text-xs leading-none",
                     totalCount > 0 ? "font-semibold" : "font-normal",
                     // Room for the today dot underneath, even in a 24px cell.
                     isToday && "-translate-y-[2px]",
@@ -218,38 +225,6 @@ export function MonthHorizonPureView({
                   )}
                 />
               )}
-
-              {/* Hover Stacked Micro-Stripes: Previews the single vertical column of Day view! */}
-              <div className="pointer-events-none absolute inset-0 flex flex-col justify-center gap-[1.5px] rounded-[var(--tone-radius-sm)] bg-tone-surface p-1 opacity-0 ring-1 ring-tone-border transition-opacity group-hover:opacity-100">
-                <div
-                  className={cn(
-                    "h-[2px] w-full rounded-[0.5px] transition-colors",
-                    q0 > 0 ? "bg-tone-accent" : "bg-tone-ink-faint/20",
-                  )}
-                  title={t("explorer.periodNight")}
-                />
-                <div
-                  className={cn(
-                    "h-[2px] w-full rounded-[0.5px] transition-colors",
-                    q1 > 0 ? "bg-tone-accent" : "bg-tone-ink-faint/20",
-                  )}
-                  title={t("explorer.periodMorning")}
-                />
-                <div
-                  className={cn(
-                    "h-[2px] w-full rounded-[0.5px] transition-colors",
-                    q2 > 0 ? "bg-tone-accent" : "bg-tone-ink-faint/20",
-                  )}
-                  title={t("explorer.periodAfternoon")}
-                />
-                <div
-                  className={cn(
-                    "h-[2px] w-full rounded-[0.5px] transition-colors",
-                    q3 > 0 ? "bg-tone-accent" : "bg-tone-ink-faint/20",
-                  )}
-                  title={t("explorer.periodEvening")}
-                />
-              </div>
             </Button>
           );
         })}

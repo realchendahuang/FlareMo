@@ -85,11 +85,10 @@ export function AccountSettingsDialog({
           className={cn(
             "flex flex-1 flex-col overflow-hidden bg-tone-bg sm:hidden",
             mobileView === "detail" && "hidden",
-            mobileView === "master" && "motion-safe:animate-fade",
           )}
         >
           {/* Mobile Master Navigation Bar */}
-          <div className="tone-glass-bar flex shrink-0 items-center justify-between border-b border-tone-border px-4 py-3">
+          <div className="flex shrink-0 items-center justify-between border-b border-tone-border bg-tone-bg px-4 py-3">
             <DialogTitle className="text-lg font-semibold tracking-tight text-tone-ink">
               {t("settings.title")}
             </DialogTitle>
@@ -192,11 +191,10 @@ export function AccountSettingsDialog({
           className={cn(
             "flex flex-1 flex-col overflow-hidden bg-tone-bg sm:hidden",
             mobileView === "master" && "hidden",
-            mobileView === "detail" && "motion-safe:animate-fade",
           )}
         >
           {/* Mobile Detail Navigation Bar */}
-          <div className="tone-glass-bar flex shrink-0 items-center justify-between border-b border-tone-border px-2 py-2">
+          <div className="flex shrink-0 items-center justify-between border-b border-tone-border bg-tone-bg px-2 py-2">
             <Button
               className="-ms-1 gap-0.5 px-1.5 font-medium text-tone-accent-ink hover:bg-tone-hover hover:text-tone-accent-ink"
               onClick={() => setMobileView("master")}
@@ -221,10 +219,7 @@ export function AccountSettingsDialog({
 
           {/* Mobile Detail Body */}
           <div className="flex-1 overflow-y-auto p-4">
-            <div
-              className="flex flex-col gap-4 motion-safe:animate-fade"
-              key={section}
-            >
+            <div className="flex flex-col gap-4" key={section}>
               <SettingsSectionContent
                 accountPanel={accountPanel}
                 cfUsageQuery={cfUsageQuery}
@@ -372,10 +367,7 @@ export function AccountSettingsDialog({
           {/* Desktop Detail Body */}
           <div className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-2xl px-6 py-6">
-              <div
-                className="flex flex-col gap-4 motion-safe:animate-fade"
-                key={section}
-              >
+              <div className="flex flex-col gap-4" key={section}>
                 <SettingsSectionContent
                   accountPanel={accountPanel}
                   cfUsageQuery={cfUsageQuery}

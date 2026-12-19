@@ -131,7 +131,6 @@ export function DailyReviewPage() {
   const cursor = foundIndex >= 0 ? foundIndex : 0;
   const item = items[cursor];
   const atLast = cursor >= items.length - 1;
-  const readCount = items.filter((entry) => entry.reviewed).length;
 
   const patchItems = (
     update: (items: TodayReviewItem[]) => TodayReviewItem[],
@@ -266,6 +265,8 @@ export function DailyReviewPage() {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (
+        event.isComposing ||
+        event.keyCode === 229 ||
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
@@ -273,6 +274,10 @@ export function DailyReviewPage() {
           "input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]",
         )
       ) {
+        return;
+      }
+      if (event.key === "Escape") {
+        setReplyFor(null);
         return;
       }
       if (event.key === "ArrowRight" || event.key === "j") {
@@ -288,7 +293,6 @@ export function DailyReviewPage() {
   }, []);
 
   const ready = reviewQuery.isSuccess;
-  const remaining = items.length - readCount;
   const busy = archive.isPending || mute.isPending;
 
   return (
@@ -315,21 +319,10 @@ export function DailyReviewPage() {
       )}
     >
       <div className="flex flex-col gap-4 py-2">
-        <div className="flex items-start gap-3 px-1">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 className="font-heading text-xl font-semibold tracking-tight text-tone-ink">
-              {formatFullDayHeader(today, locale)}
-            </h2>
-            <p className="text-sm text-tone-ink-muted">
-              {!ready
-                ? "\u00a0"
-                : items.length === 0
-                  ? t("review.todayIntroEmpty")
-                  : remaining === 0
-                    ? t("review.todayIntroDone", { count: items.length })
-                    : t("review.todayIntro", { count: remaining })}
-            </p>
-          </div>
+        <div className="flex items-center gap-3 px-1">
+          <h2 className="min-w-0 flex-1 font-heading text-xl font-semibold tracking-tight text-tone-ink">
+            {formatFullDayHeader(today, locale)}
+          </h2>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -410,29 +403,25 @@ export function DailyReviewPage() {
             ) : (
               item && (
                 <>
-                  <ReviewCardStack
-                    layers={Math.min(2, Math.max(0, items.length - cursor - 1))}
+                  <div
+                    className="motion-safe:animate-rise"
+                    key={item.memo.name}
                   >
-                    <div
-                      className="motion-safe:animate-rise"
-                      key={item.memo.name}
+                    <MemoSnapshotCard
+                      badge={reviewReasonLabel(item.reason, t)}
+                      locale={locale}
+                      memo={item.memo}
                     >
-                      <MemoSnapshotCard
-                        badge={reviewReasonLabel(item.reason, t)}
-                        locale={locale}
-                        memo={item.memo}
-                      >
-                        {replyFor === item.memo.name && (
-                          <MemoComments
-                            autoFocus
-                            canComment
-                            memoId={getMemoResourceId(item.memo)}
-                            variant="inline"
-                          />
-                        )}
-                      </MemoSnapshotCard>
-                    </div>
-                  </ReviewCardStack>
+                      {replyFor === item.memo.name && (
+                        <MemoComments
+                          autoFocus
+                          canComment
+                          memoId={getMemoResourceId(item.memo)}
+                          variant="inline"
+                        />
+                      )}
+                    </MemoSnapshotCard>
+                  </div>
                   <div className="flex items-center gap-1">
                     <CardAction
                       active={replyFor === item.memo.name}
@@ -479,7 +468,7 @@ export function DailyReviewPage() {
                         <ArrowLeftIcon className="rtl:rotate-180" />
                       </Button>
                       <Button
-                        title={t("review.walkKeyHint")}
+                        title={atLast ? t("review.finish") : t("review.next")}
                         onClick={() => keyActionsRef.current.next()}
                       >
                         {atLast ? t("review.finish") : t("review.next")}
@@ -505,38 +494,6 @@ export function DailyReviewPage() {
         onOpenChange={setSettingsOpen}
       />
     </WorkspaceLayout>
-  );
-}
-
-/** Subtle warm-paper backing sheets peeking beneath the active card in a deck. */
-function ReviewCardStack({
-  layers,
-  children,
-}: {
-  layers: number;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "relative",
-        layers >= 2 ? "pb-2.5" : layers === 1 ? "pb-1.5" : undefined,
-      )}
-    >
-      {layers >= 2 && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-2.5 bottom-0 rounded-[var(--tone-radius-lg)] border border-tone-border-subtle bg-tone-subtle shadow-[var(--tone-shadow-xs)]"
-        />
-      )}
-      {layers >= 1 && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-2 top-1.5 bottom-1 rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card/90 shadow-[var(--tone-shadow-xs)]"
-        />
-      )}
-      <div className="relative">{children}</div>
-    </div>
   );
 }
 
@@ -598,7 +555,7 @@ function DeckProgress({
               current: index + 1,
               total,
             })}
-            className="tone-focus group/seg flex h-4 flex-1 cursor-pointer items-center rounded-[var(--tone-radius-pill)]"
+            className="tone-focus group/seg relative flex h-4 flex-1 cursor-pointer items-center rounded-[var(--tone-radius-pill)] [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:-inset-y-3.5 [@media(pointer:coarse)]:before:inset-x-0 [@media(pointer:coarse)]:before:content-['']"
             key={entry.memo.name}
             type="button"
             onClick={() => onJump(index)}

@@ -9,7 +9,6 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
 import { queryKeys } from "@/lib/query-keys";
@@ -210,18 +209,27 @@ export function LoginPage() {
     }
   };
 
-  let submitLabel = t("auth.signIn");
-  if (isSubmitting) {
-    submitLabel = postSignIn
-      ? t("auth.confirmingSession")
-      : t("auth.signingIn");
-  }
+  const submitLabel = postSignIn
+    ? t("auth.confirmingSession")
+    : t("auth.signIn");
 
   return (
     <AuthPageFrame title={t("auth.loginTitle")}>
       {bootstrapQuery.isError && (
         <Alert className="mb-4" variant="destructive">
-          {t("auth.statusUnavailable")}
+          <div className="flex flex-col gap-2">
+            <span>{t("auth.statusUnavailable")}</span>
+            <Button
+              className="w-fit"
+              disabled={bootstrapQuery.isFetching}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => void bootstrapQuery.refetch()}
+            >
+              {t("common.retry")}
+            </Button>
+          </div>
         </Alert>
       )}
       {bootstrapQuery.data?.initialized === false &&
@@ -276,7 +284,7 @@ export function LoginPage() {
         {formError && <Alert variant="destructive">{formError}</Alert>}
         <Button
           className="mt-1"
-          disabled={isSubmitting}
+          loading={isSubmitting}
           type="submit"
           variant="brand"
         >
@@ -291,15 +299,13 @@ export function LoginPage() {
               <Button
                 disabled={socialPending !== null || isSubmitting}
                 key={provider}
+                loading={socialPending === provider}
                 type="button"
                 variant="outline"
                 onClick={() =>
                   void handleSocialSignIn(provider as "google" | "github")
                 }
               >
-                {socialPending === provider && (
-                  <Spinner data-icon="inline-start" />
-                )}
                 {provider === "google"
                   ? t("auth.continueWithGoogle")
                   : t("auth.continueWithGithub")}

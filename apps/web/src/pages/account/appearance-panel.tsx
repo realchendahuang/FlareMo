@@ -1,5 +1,4 @@
 import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { SettingsSectionGroup } from "@/components/settings-section";
 import { type Theme, useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -106,15 +105,10 @@ export function AppearancePanel({ t }: AppearancePanelProps) {
       </div>
 
       {/* A keyboard shortcut means nothing on a touch screen. */}
-      <SettingsSectionGroup
-        className="hidden sm:flex"
-        title={t("theme.previewDetails")}
-      >
-        <div className="flex items-center justify-between px-4 py-3 text-[13px]">
-          <span className="text-tone-ink-muted">{t("theme.shortcutTip")}</span>
-          <Kbd>D</Kbd>
-        </div>
-      </SettingsSectionGroup>
+      <p className="hidden items-center justify-end gap-2 px-1 text-[13px] text-tone-ink-muted sm:flex">
+        <span>{t("theme.shortcutTip")}</span>
+        <Kbd>D</Kbd>
+      </p>
     </div>
   );
 }

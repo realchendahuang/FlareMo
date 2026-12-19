@@ -45,6 +45,20 @@ describe("article page direction", () => {
   it("keeps the language-scoped Han fallbacks", () => {
     expect(docFor("ja")).toContain(":root:lang(ja)");
   });
+
+  it("localizes article chrome and footer dates for non-Chinese articles", () => {
+    const en = docFor("en-US");
+    expect(en).toContain('class="masthead ui" lang="en-US"');
+    expect(en).toContain('<footer lang="en-US">');
+    expect(en).toContain('class="colophon ui" lang="en-US"');
+    expect(en).toContain("Written ");
+    expect(en).not.toContain("写于");
+    expect(en).not.toContain("在 FlareMo 里");
+
+    const zh = docFor("zh-CN");
+    expect(zh).toContain('<footer lang="zh-CN">');
+    expect(zh).toContain("写于 ");
+  });
 });
 
 describe("share page chrome language", () => {

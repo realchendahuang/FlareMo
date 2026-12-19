@@ -15,6 +15,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { getHourlyActivity, getMemoStats, listMemos } from "@/api";
+import {
+  SEGMENT_ACTIVE_CLASS,
+  SEGMENT_CLASS,
+  SEGMENT_TRACK_CLASS,
+} from "@/components/nav-item-styles";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import {
@@ -69,6 +74,18 @@ function ScopedActivityFallback({
       <p className="max-w-[15rem] text-sm leading-relaxed text-tone-ink-muted">
         {t("explorer.hourlyScopeFallback", { count, period })}
       </p>
+    </div>
+  );
+}
+
+function HorizonQueryError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex min-h-[190px] flex-col items-center justify-center gap-2 px-4 py-5 text-center">
+      <p className="text-sm text-tone-ink-muted">{t("list.errorTitle")}</p>
+      <Button onClick={onRetry} size="sm" type="button" variant="outline">
+        {t("common.retry")}
+      </Button>
     </div>
   );
 }
@@ -318,7 +335,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
             they swap which calendar body renders — so `role="tab"` promised a
             panel association that did not exist. `aria-pressed` says the same
             thing on a real button without inventing the relationship. */}
-        <div className="tone-segmented flex items-center gap-0.5 rounded-[var(--tone-radius-md)] bg-tone-subtle p-0.5">
+        <div className={cn(SEGMENT_TRACK_CLASS, "bg-tone-subtle")}>
           {(
             [
               ["year", t("explorer.tab.year")],
@@ -327,23 +344,20 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
               ["day", t("explorer.tab.day")],
             ] as const
           ).map(([id, label]) => (
-            <Button
+            <button
               aria-label={`${t("explorer.timeViewLabel")}: ${label}`}
               aria-pressed={tab === id}
               className={cn(
-                "min-w-[34px] rounded-[var(--tone-radius-sm)] border-0",
-                tab === id
-                  ? "bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-xs)] hover:bg-tone-surface"
-                  : "text-tone-ink-muted hover:bg-transparent hover:text-tone-ink",
+                SEGMENT_CLASS,
+                "min-w-[34px] justify-center",
+                tab === id && SEGMENT_ACTIVE_CLASS,
               )}
               key={id}
-              size="xs"
               type="button"
-              variant="ghost"
               onClick={() => setTab(id)}
             >
               {label}
-            </Button>
+            </button>
           ))}
         </div>
 
@@ -377,7 +391,7 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
             card needs no reserved tip row underneath. */}
         <span
           className={cn(
-            "min-w-0 truncate px-1 text-center text-xs",
+            "tone-tabular min-w-0 truncate px-1 text-center text-xs",
             hoveredTip
               ? "font-normal text-tone-ink-muted"
               : "font-semibold text-tone-ink",
@@ -397,58 +411,56 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
         </Button>
       </div>
 
-      {/* ── Unified High-Impact Canvas Container (~240px Tall) ─────────────── */}
+      {/* ── Unified Canvas Container ──────────────────────────────────────── */}
       <div
-        className="tone-surface relative flex flex-col justify-center overflow-hidden rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card p-2 shadow-[var(--tone-shadow-xs)]"
+        className="tone-surface relative flex min-h-[210px] flex-col overflow-hidden rounded-[var(--tone-radius-lg)] border border-tone-border bg-tone-card p-2 shadow-[var(--tone-shadow-xs)]"
         data-testid="activity-heatmap"
       >
-        <div
-          key={tab}
-          className={cn(
-            "w-full transition-colors",
-            tab === "day"
-              ? "animate-horizon-flip"
-              : tab === "week"
-                ? "animate-horizon-zoom"
-                : tab === "month"
-                  ? "animate-horizon-zoom"
-                  : "animate-horizon-flip",
-          )}
-        >
+        <div className="w-full">
           {/* YEAR VIEW: 365 Days across 12 Month Dot Clusters */}
-          {tab === "year" && (
-            <YearHorizonPureView
-              activity={yearActivity}
-              displayMode={displayMode}
-              today={today}
-              weekStart={weekStart}
-              year={currentYear}
-              onDrillToMonth={drillToMonth}
-              onHoverTip={setHoveredTip}
-            />
-          )}
+          {tab === "year" &&
+            (yearStatsQuery.isError ? (
+              <HorizonQueryError
+                onRetry={() => void yearStatsQuery.refetch()}
+              />
+            ) : (
+              <YearHorizonPureView
+                activity={yearActivity}
+                displayMode={displayMode}
+                today={today}
+                weekStart={weekStart}
+                year={currentYear}
+                onDrillToMonth={drillToMonth}
+                onHoverTip={setHoveredTip}
+              />
+            ))}
 
           {/* MONTH VIEW: 7 Columns x 5~6 Rows of Solid Cohesive Heatmap Tiles */}
-          {tab === "month" && (
-            <MonthHorizonPureView
-              displayMode={displayMode}
-              hourlyData={
-                hourlyAvailable ? (monthHourlyQuery.data?.hours ?? []) : []
-              }
-              hoveredDate={hoveredDate}
-              isLoading={hourlyAvailable && monthHourlyQuery.isLoading}
-              locale={locale}
-              monthKey={currentMonthKey}
-              notesCountMap={notesCountMap}
-              preferHourlyHeat={hourlyAvailable}
-              selectedDay={selectedDay}
-              today={today}
-              weekStart={weekStart}
-              onDrillToWeek={drillToWeek}
-              onHoverDate={onHoverDate}
-              onHoverTip={setHoveredTip}
-            />
-          )}
+          {tab === "month" &&
+            (hourlyAvailable && monthHourlyQuery.isError ? (
+              <HorizonQueryError
+                onRetry={() => void monthHourlyQuery.refetch()}
+              />
+            ) : (
+              <MonthHorizonPureView
+                displayMode={displayMode}
+                hourlyData={
+                  hourlyAvailable ? (monthHourlyQuery.data?.hours ?? []) : []
+                }
+                hoveredDate={hoveredDate}
+                isLoading={hourlyAvailable && monthHourlyQuery.isLoading}
+                locale={locale}
+                monthKey={currentMonthKey}
+                notesCountMap={notesCountMap}
+                preferHourlyHeat={hourlyAvailable}
+                selectedDay={selectedDay}
+                today={today}
+                weekStart={weekStart}
+                onDrillToWeek={drillToWeek}
+                onHoverDate={onHoverDate}
+                onHoverTip={setHoveredTip}
+              />
+            ))}
 
           {/* Scoped spaces have no hourly endpoint partition: show the
               scoped daily total rather than the author-scoped hourly grid. */}
@@ -462,32 +474,47 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
           )}
 
           {/* WEEK VIEW: 7 Days x 24 Hours Micro-Stream (168 Squares) */}
-          {tab === "week" && hourlyAvailable && (
-            <WeekHorizonPureView
-              days={weekDays}
-              displayMode={displayMode}
-              hourlyData={weekHourlyQuery.data?.hours ?? []}
-              isLoading={weekHourlyQuery.isLoading}
-              selectedDay={selectedDay}
-              today={today}
-              onDrillToDay={drillToDay}
-              onHoverTip={setHoveredTip}
-            />
-          )}
+          {tab === "week" &&
+            hourlyAvailable &&
+            (weekHourlyQuery.isError ? (
+              <HorizonQueryError
+                onRetry={() => void weekHourlyQuery.refetch()}
+              />
+            ) : (
+              <WeekHorizonPureView
+                days={weekDays}
+                displayMode={displayMode}
+                hourlyData={weekHourlyQuery.data?.hours ?? []}
+                isLoading={weekHourlyQuery.isLoading}
+                selectedDay={selectedDay}
+                today={today}
+                onDrillToDay={drillToDay}
+                onHoverTip={setHoveredTip}
+              />
+            ))}
 
           {/* DAY VIEW: 24-Hour Panoramic Energy Spectrum (Time Stream) */}
-          {tab === "day" && hourlyAvailable && (
-            <DayHorizonPureView
-              displayMode={displayMode}
-              hourlyData={dayHourlyQuery.data?.hours ?? []}
-              isLoading={dayHourlyQuery.isLoading || dayMemosQuery.isLoading}
-              memos={dayMemosQuery.data?.memos ?? []}
-              selectedDay={selectedDay}
-              today={today}
-              onHoverTip={setHoveredTip}
-              onJumpToTimeline={jumpToTimeline}
-            />
-          )}
+          {tab === "day" &&
+            hourlyAvailable &&
+            (dayHourlyQuery.isError || dayMemosQuery.isError ? (
+              <HorizonQueryError
+                onRetry={() => {
+                  if (dayHourlyQuery.isError) void dayHourlyQuery.refetch();
+                  if (dayMemosQuery.isError) void dayMemosQuery.refetch();
+                }}
+              />
+            ) : (
+              <DayHorizonPureView
+                displayMode={displayMode}
+                hourlyData={dayHourlyQuery.data?.hours ?? []}
+                isLoading={dayHourlyQuery.isLoading || dayMemosQuery.isLoading}
+                memos={dayMemosQuery.data?.memos ?? []}
+                selectedDay={selectedDay}
+                today={today}
+                onHoverTip={setHoveredTip}
+                onJumpToTimeline={jumpToTimeline}
+              />
+            ))}
         </div>
       </div>
     </div>

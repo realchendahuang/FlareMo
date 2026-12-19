@@ -294,17 +294,6 @@
   --paper-grain: none;
   /* The lit top edge of a sheet catching light. */
   --paper-edge: inset 0 1px 0 oklch(1 0 0 / 0.7);
-
-  /* Liquid Glass material (docs/liquid-glass-design.md). Neutral by design:
-       [data-accent] presets never tint the glass, so the accent matrix stays
-       8 presets x 2 themes regardless of the material. Tint alpha is tuned
-       for text contrast first (readability pass 2026-09-19). */
-  --glass-blur: 18px;
-  --glass-saturate: 1.5;
-  --glass-tint: oklch(1 0 0 / 0.78);
-  --glass-rim: oklch(1 0 0 / 0.9);
-  --glass-edge: oklch(1 0 0 / 0.28);
-  --glass-shadow: oklch(0.2 0.02 60 / 0.16);
 }
 
 .dark {
@@ -358,10 +347,6 @@
   /* Dark hierarchy comes from monotonic surface steps + specular top rim. */
   --paper-grain: none;
   --paper-edge: inset 0 1px 0 oklch(1 0 0 / 0.055);
-  --glass-tint: oklch(0.22 0.004 106 / 0.72);
-  --glass-rim: oklch(1 0 0 / 0.22);
-  --glass-edge: oklch(1 0 0 / 0.08);
-  --glass-shadow: transparent;
 }
 
 /* Accent presets, derived from Radix Colors v3 (single shared ramp per preset;
@@ -633,80 +618,30 @@
   );
 }
 
-/* Liquid Glass baseline material (docs/liquid-glass-design.md): one recipe for
-   every engine — backdrop blur + saturate under a specular gradient rim.
-   Unlayered on purpose: the material must out-rank the background, ring and
-   shadow utilities on the same element. A glass surface must be positioned
-   (fixed/sticky/relative) so the rim pseudo-element anchors to it. */
-.glass {
-  background: var(--glass-tint);
-  -webkit-backdrop-filter: blur(var(--glass-blur))
-    saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  box-shadow:
-    0 12px 32px -12px var(--glass-shadow),
-    inset 0 1px 0 var(--glass-rim);
-}
-
-.glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    160deg,
-    var(--glass-rim),
-    transparent 38%,
-    transparent 62%,
-    var(--glass-edge)
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* sonner injects its styles at runtime, AFTER this sheet, at 0-2-0
-   specificity ([data-sonner-toast][data-styled=true]); the glass override
-   must out-rank that or the material never lands on toasts. */
-[data-sonner-toast][data-styled="true"].glass {
-  background: var(--glass-tint);
-  -webkit-backdrop-filter: blur(var(--glass-blur))
-    saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-}
-
 /* Degrade: OS-level reduced transparency, or the emergency kill switch
    <html data-glass="off"> — both fall back to the solid card surface. */
 @media (prefers-reduced-transparency: reduce) {
-  .glass,
-  [data-sonner-toast][data-styled="true"].glass {
-    background: var(--card);
+  .tone-glass-floating,
+  .tone-glass-bar {
+    background: var(--tone-bg-popover);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
-  .glass::after {
+  .tone-glass-floating::before {
     display: none;
   }
 }
 
-:root[data-glass="off"] .glass,
-:root[data-glass="off"] [data-sonner-toast][data-styled="true"].glass,
-:root[data-tone-surface="solid"] .glass {
-  background: var(--card);
+:root[data-glass="off"] :is(.tone-glass-floating, .tone-glass-bar),
+:root[data-tone-surface="solid"] :is(.tone-glass-floating, .tone-glass-bar) {
+  background: var(--tone-bg-popover);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-:root[data-glass="off"] .glass::after,
-:root[data-tone-surface="solid"] .glass::after {
+:root[data-glass="off"] .tone-glass-floating::before,
+:root[data-tone-surface="solid"] .tone-glass-floating::before {
   display: none;
 }
 
@@ -728,16 +663,36 @@ svg.lucide[stroke-width="2"] {
   stroke-width: 1.75;
 }
 
-/* Keep auth controls compact on desktop while giving touch users a reliable
-   target size and preventing mobile browsers from zooming focused inputs. */
-@media (max-width: 767px) and (any-pointer: coarse) {
-  [data-auth-page] [data-slot="input"] {
-    min-height: 2.75rem;
+/* Keep workspace and auth controls compact on desktop while giving touch users
+   a reliable 44px target size and preventing mobile browsers from zooming
+   focused inputs. */
+@media (any-pointer: coarse) {
+  :is([data-slot="input"], [data-slot="select"], [data-slot="textarea"]) {
     font-size: 1rem;
   }
 
-  [data-auth-page] [data-slot="button"][data-size="default"] {
+  :is(
+    [data-slot="input"],
+    select[data-slot="select"],
+    [data-slot="button"][data-size="default"],
+    [data-slot="button"][data-size="sm"],
+    [data-slot="button"][data-size="icon"],
+    [data-slot="button"][data-size="icon-sm"]
+  ) {
     min-height: 2.75rem;
+  }
+
+  :is(
+    [data-slot="button"][data-size="icon"],
+    [data-slot="button"][data-size="icon-sm"]
+  ) {
+    min-width: 2.75rem;
+  }
+
+  [data-slot="switch"]::after {
+    content: "";
+    position: absolute;
+    inset: -11px -2px;
   }
 }
 
@@ -872,7 +827,7 @@ svg.lucide[stroke-width="2"] {
 
   .memo-markdown input[type="checkbox"],
   .task-checkbox {
-    @apply inline-grid size-[15px] cursor-pointer appearance-none place-content-center rounded-[4px] border-[1.5px] border-muted-foreground/45 bg-card transition-colors hover:border-primary/70 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-default;
+    @apply inline-grid size-[15px] cursor-pointer appearance-none place-content-center rounded-[4px] border-[1.5px] border-muted-foreground/45 bg-card transition-colors hover:border-primary/70 focus-visible:outline-none focus-visible:shadow-[var(--tone-shadow-focus)] disabled:cursor-default;
   }
 
   .memo-markdown input[type="checkbox"]:checked,
@@ -916,7 +871,7 @@ svg.lucide[stroke-width="2"] {
      reading feel like the same surface, minus read-view extras (heading
      anchors, image frames). The box grows with content up to a cap. */
   .composer-editor-content {
-    @apply min-h-32 max-h-80 overflow-y-auto px-4 pt-4 pb-2 text-[15px] leading-7 outline-none motion-safe:transition-[min-height,max-height,padding] motion-safe:duration-200 motion-safe:ease-signal;
+    @apply min-h-32 max-h-80 overflow-y-auto px-4 pt-4 pb-2 text-base leading-7 outline-none motion-safe:transition-[min-height,max-height,padding] motion-safe:duration-200 motion-safe:ease-signal md:text-[15px];
   }
 
   /* Inline edit in a timeline card: the text stays exactly where the read
@@ -930,7 +885,7 @@ svg.lucide[stroke-width="2"] {
      unclipped — a long article grows the page instead of scrolling inside
      a fixed box. */
   .article-editor-content {
-    @apply min-h-[55vh] px-1 pt-2 pb-2 text-[15px] leading-7 outline-none;
+    @apply min-h-[55vh] rounded-[var(--tone-radius-sm)] px-1 pt-2 pb-2 text-base leading-7 outline-none focus-visible:shadow-[var(--tone-shadow-focus)] md:text-[15px];
   }
 
   .article-editor-content p {

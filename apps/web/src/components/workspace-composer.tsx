@@ -6,6 +6,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { MemoSpace } from "@/api";
 import { MemoComposer } from "@/components/memo-composer";
+import { Button } from "@/components/ui/button";
 import { useMemoMutations } from "@/hooks/use-memo-mutations";
 import { useNewMemoCapture } from "@/hooks/use-new-memo-capture";
 import { useI18n } from "@/i18n";
@@ -278,9 +279,21 @@ export const WorkspaceComposer = memo(function WorkspaceComposer({
           role="status"
         >
           <CloudOffIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          {queuedCount > 0
-            ? t("composer.offlinePending", { count: queuedCount })
-            : t("composer.offlineNotice")}
+          <span className="min-w-0 flex-1">
+            {queuedCount > 0
+              ? t("composer.offlinePending", { count: queuedCount })
+              : t("composer.offlineNotice")}
+          </span>
+          {online && queuedCount > 0 && (
+            <Button
+              size="xs"
+              type="button"
+              variant="outline"
+              onClick={() => void flushQueuedCaptures()}
+            >
+              {t("common.retry")}
+            </Button>
+          )}
         </div>
       )}
       <MemoComposer

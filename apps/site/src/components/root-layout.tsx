@@ -1,5 +1,6 @@
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { Outlet, useLocation } from "@tanstack/react-router";
+import { MotionConfig } from "motion/react";
 import { useEffect } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
@@ -26,16 +27,18 @@ export function RootLayout() {
   }, [locale, dir]);
 
   return (
-    <DirectionProvider direction={dir}>
-      <ThemeProvider>
-        <div className="tone-app flex min-h-screen flex-col bg-tone-bg text-tone-ink antialiased selection:bg-tone-selected selection:text-tone-ink transition-colors duration-[var(--tone-dur-control)]">
-          <SiteNav currentPath={pathname} locale={locale} />
-          <main className="tone-vt-main flex-1">
-            <Outlet />
-          </main>
-          <SiteFooter locale={locale} />
-        </div>
-      </ThemeProvider>
-    </DirectionProvider>
+    <MotionConfig reducedMotion="user">
+      <DirectionProvider direction={dir}>
+        <ThemeProvider>
+          <div className="tone-app flex min-h-screen flex-col bg-tone-bg text-tone-ink antialiased selection:bg-tone-selected selection:text-tone-ink transition-colors duration-[var(--tone-dur-control)]">
+            <SiteNav currentPath={pathname} locale={locale} />
+            <main className="tone-vt-main flex-1">
+              <Outlet />
+            </main>
+            <SiteFooter locale={locale} />
+          </div>
+        </ThemeProvider>
+      </DirectionProvider>
+    </MotionConfig>
   );
 }

@@ -1,13 +1,12 @@
 import type { HomeContent } from "../copy";
 
 export const KO_HOME: HomeContent = {
-  heroEyebrow: "오픈소스 · Cloudflare 네이티브 · 지식 관리",
   heroTitleLine1: "서버는 필요 없습니다.",
   heroTitleLine2: "생각과 함께 자라는 AI 세컨드 브레인.",
   heroSubtitle:
     "Cloudflare 엣지에서 열자마자 기록하세요. 노트는 할 일과 아티클, 검색 가능한 지식 베이스로 자라고, AI 에이전트도 MCP로 같은 노트를 읽고 쓸 수 있습니다.",
   primaryCta: "배포 가이드 읽기",
-  secondaryCta: "GitHub 소스코드",
+  secondaryCta: "GitHub 보기",
   heroFacts: [
     {
       label: "D1 스토리지",
@@ -22,10 +21,7 @@ export const KO_HOME: HomeContent = {
     { label: "엣지 네트워크", value: "300+", detail: "개 거점, 100ms 이내" },
     { label: "배포 시간", value: "5분", detail: "클론에서 공개까지" },
   ],
-  featuresBadge: "핵심 기능",
   featuresHeading: "왜 FlareMo인가",
-  featuresSubtitle:
-    "복잡한 서버 유지보수에서 벗어나 순수하고 강력한 AI 네이티브 지식 관리를 경험하세요",
   features: [
     {
       title: "기본값이 내구성",
@@ -63,9 +59,7 @@ export const KO_HOME: HomeContent = {
         "짧은 메모는 가볍게, 긴 글은 전체 화면 캔버스에서 작성하세요. 메모에 날짜를 지정하면 그 안의 할 일이 작업이 되어 양방향으로 동기화됩니다. 오늘, 다음 7일 또는 프로젝트 보드로 확인하고, 마감 당일 알림과 선택적 Web Push를 받을 수 있습니다.",
     },
   ],
-  comparisonBadge: "한눈에 보는 비교",
   comparisonHeading: "셀프 호스팅 세 가지 방식 비교",
-  comparisonSubtitle: "홈 NAS 및 전통적인 VPS 호스팅과의 비교 분석",
   comparisonRows: [
     {
       label: "데이터 저장 위치",
@@ -107,6 +101,11 @@ export const KO_HOME: HomeContent = {
   screenshotsHeading: "안을 살펴보세요",
   screenshotsSubtitle:
     "라이트, 다크, 모바일까지 — 실제 배포된 앱의 화면입니다.",
+  screenshotsAlt: {
+    light: "FlareMo 데스크톱 화면(라이트 모드)",
+    dark: "FlareMo 데스크톱 화면(다크 모드)",
+    mobile: "FlareMo 모바일 화면",
+  },
   faqHeading: "자주 묻는 질문",
   faqItems: [
     {

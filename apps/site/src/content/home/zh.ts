@@ -1,13 +1,12 @@
 import type { HomeContent } from "../copy";
 
 export const ZH_HOME: HomeContent = {
-  heroEyebrow: "开源免费 · Cloudflare 原生 · 知识管理",
   heroTitleLine1: "不用一台服务器",
   heroTitleLine2: "会生长的 AI 第二大脑",
   heroSubtitle:
     "在 Cloudflare 边缘打开即写：记录自然长成任务、文章与可检索的知识库，也是你的 AI Agent 能通过 MCP 直接读写的记录库。",
-  primaryCta: "快速开始部署",
-  secondaryCta: "GitHub 源码",
+  primaryCta: "查看部署指南",
+  secondaryCta: "浏览 GitHub 源码",
   heroFacts: [
     { label: "D1 数据库", value: "5 GB", detail: "约 250 万条纯文本记录" },
     {
@@ -18,9 +17,7 @@ export const ZH_HOME: HomeContent = {
     { label: "全球边缘", value: "300+", detail: "个节点，就近响应" },
     { label: "部署耗时", value: "5 分钟", detail: "从克隆到上线" },
   ],
-  featuresBadge: "为什么选 FlareMo",
   featuresHeading: "为专注记录与长期沉淀而生",
-  featuresSubtitle: "把运维交给 Cloudflare，把注意力留给记录本身",
   features: [
     {
       title: "多区域持久化，数据稳稳落地",
@@ -58,10 +55,7 @@ export const ZH_HOME: HomeContent = {
         "随手记录，长文进全屏画布。给记录定个日子，里面的待办就转成任务，两头一起变；按今天、未来 7 天或项目看板翻看，到期当天提醒，还能开启浏览器推送。",
     },
   ],
-  comparisonBadge: "横向对比",
   comparisonHeading: "三种自托管方式，一张表看清",
-  comparisonSubtitle:
-    "对比传统家用 NAS 与 VPS，看清 Cloudflare 原生架构的实际差别",
   comparisonRows: [
     {
       label: "数据存储位置",
@@ -103,6 +97,11 @@ export const ZH_HOME: HomeContent = {
   screenshotsHeading: "打开看看",
   screenshotsSubtitle:
     "浅色、深色与手机端，全部是上线版本的真实截图，不是效果图。",
+  screenshotsAlt: {
+    light: "FlareMo 桌面端浅色模式界面截图",
+    dark: "FlareMo 桌面端深色模式界面截图",
+    mobile: "FlareMo 手机端界面截图",
+  },
   faqHeading: "常见问题",
   faqItems: [
     {
@@ -126,7 +125,7 @@ export const ZH_HOME: HomeContent = {
       a: "默认是一套安静专注的单人记录系统；如果需要协同，管理员在后台发一条邀请链接就能加人。记录支持设为私密（仅自己可见）、团队可见（团队成员可阅读并评论）或全网公开，数据归谁，清清楚楚。",
     },
   ],
-  ctaHeading: "灵感已就位，只差一次部署",
+  ctaHeading: "5 分钟部署，数据归你所有",
   ctaSubtitle:
     "无需服务器，无需信用卡，用免费 Cloudflare 账号 5 分钟即可跑起来。",
   ctaButton: "查看部署指南",

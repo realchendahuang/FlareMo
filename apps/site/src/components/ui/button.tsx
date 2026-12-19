@@ -19,7 +19,7 @@ const buttonVariants = cva(
         ghost: "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
         link: "text-tone-ink underline-offset-4 hover:underline",
         destructive:
-          "bg-tone-danger-solid text-tone-danger-fg shadow-[var(--tone-bevel-solid),var(--tone-shadow-xs)] hover:opacity-90",
+          "bg-tone-danger-solid text-tone-danger-fg shadow-[var(--tone-bevel-solid),var(--tone-shadow-xs)] hover:bg-[var(--tone-danger-solid-hover)]",
       },
       size: {
         default: "h-10 px-5",

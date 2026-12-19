@@ -468,12 +468,11 @@ export const MemoList = memo(function MemoList({
         {t(isPaginationError ? "list.loadMoreError" : "list.refreshError")}
       </AlertDescription>
       <Button
-        disabled={isRetrying}
+        loading={isRetrying}
         size="sm"
         variant="outline"
         onClick={onRetry}
       >
-        {isRetrying && <Spinner data-icon="inline-start" />}
         {t("common.retry")}
       </Button>
     </Alert>
@@ -558,13 +557,12 @@ export const MemoList = memo(function MemoList({
             aria-hidden="true"
           />
           <Button
-            disabled={isFetchingNextPage}
+            loading={isFetchingNextPage}
             size="sm"
             variant="outline"
             onClick={onLoadMore}
           >
-            {isFetchingNextPage && <Spinner data-icon="inline-start" />}
-            {isFetchingNextPage ? t("common.loading") : t("list.loadMore")}
+            {t("list.loadMore")}
           </Button>
         </div>
       )}
@@ -585,9 +583,7 @@ export const MemoList = memo(function MemoList({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel variant="ghost">
-                {t("common.cancel")}
-              </AlertDialogCancel>
+              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 variant="destructive"
                 onClick={() => {

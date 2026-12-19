@@ -57,7 +57,7 @@ export const DEFAULT_CONTENT_MAX_WIDTH = 640;
 /** Matches Tailwind's `md`: from here up the sidebar is a column, below a drawer. */
 const DESKTOP_QUERY = "(min-width: 768px)";
 /** Show/hide duration; the sidebar, its gutter, the frame and the toggle share it. */
-const SIDEBAR_MOTION_MS = 400;
+const SIDEBAR_MOTION_MS = 220;
 /** Dragging the handle this far in hides the sidebar on release. */
 const COLLAPSE_DRAG_THRESHOLD = 120;
 
@@ -423,7 +423,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           className={cn(
             "flex h-full md:ms-(--frame-offset)",
             animating &&
-              "motion-safe:transition-[margin] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+              "motion-safe:transition-[margin] motion-safe:duration-[220ms] motion-safe:ease-out",
           )}
           data-sidebar-collapsed={sidebarCollapsed || undefined}
           style={
@@ -443,7 +443,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             className={cn(
               "hidden shrink-0 md:block",
               animating &&
-                "motion-safe:transition-[width] motion-safe:duration-[400ms] motion-safe:ease-in-out",
+                "motion-safe:transition-[width] motion-safe:duration-[220ms] motion-safe:ease-out",
             )}
             style={{ width: sidebarCollapsed ? 0 : FRAME_GUTTER }}
           />

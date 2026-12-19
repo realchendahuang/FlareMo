@@ -24,6 +24,7 @@ import {
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  restoreArticle,
   type Article,
   deleteArticle,
   getArticle,
@@ -52,7 +53,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/i18n";
 import { queryKeys } from "@/lib/query-keys";
@@ -282,14 +282,19 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
 
   // Flush pending edits when leaving the editor or closing the tab; also
   // handle ⌘S / Ctrl+S so muscle-memory saves flush immediately instead of
-  // opening the browser's "Save Webpage" dialog, and track scroll for the
-  // sticky header hairline.
+  // opening the browser's "Save Webpage" dialog, Esc exits preview, and track
+  // scroll for the sticky header hairline.
   useEffect(() => {
     const onScroll = () => {
       const scrolled = window.scrollY > 4;
       setHeaderScrolled((prev) => (prev === scrolled ? prev : scrolled));
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === "Escape" && previewMode) {
+        setPreviewMode(false);
+        return;
+      }
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
@@ -309,12 +314,24 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
       window.removeEventListener("keydown", onKeyDown);
       flushSave();
     };
-  }, [flushSave, keepaliveFlush]);
+  }, [flushSave, keepaliveFlush, previewMode]);
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteArticle(articleId),
     onSuccess: () => {
-      toast.success(t("article.deleted"));
+      toast.success(t("article.deleted"), {
+        action: {
+          label: t("common.undo"),
+          onClick: () => {
+            void restoreArticle(articleId).then(() => {
+              toast.success(t("article.restored"));
+              void queryClient.invalidateQueries({
+                queryKey: queryKeys.articles.all,
+              });
+            });
+          },
+        },
+      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all });
       void navigate({ to: "/articles" });
     },
@@ -459,16 +476,14 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
               isPreparingPublish ||
               (!isPublished && !title.trim() && !content.trim())
             }
+            loading={isUploadingImages || isPreparingPublish}
             onClick={() => void handleOpenPublish()}
             size="sm"
             type="button"
             variant={isPublished ? "outline" : "default"}
           >
-            {(isUploadingImages || isPreparingPublish) && (
-              <Spinner data-icon="inline-start" />
-            )}
             {isPublished
-              ? t("article.publishedBadge")
+              ? t("article.unpublishTitle")
               : t("article.publishAction")}
           </Button>
           <DropdownMenu>
@@ -488,46 +503,49 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
               <DropdownMenuItem
                 disabled={deleteMutation.isPending}
                 variant="destructive"
-                onClick={() => setConfirmingDelete(true)}
+                onClick={() => {
+                  if (isPublished) setConfirmingDelete(true);
+                  else deleteMutation.mutate();
+                }}
               >
                 <Trash2Icon />
-                {t("common.delete")}
+                {t("memo.moveToTrash")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </header>
       <div className={`${containerClass} pt-3`}>
-        <Textarea
-          aria-label={t("article.titleLabel")}
-          className={cn(
-            "mt-2 min-h-0 resize-none rounded-[var(--tone-radius-sm)] border-0 bg-transparent px-0 py-0 leading-tight font-semibold tracking-tight text-tone-ink shadow-none placeholder:text-tone-ink-faint focus-visible:border-transparent",
-            // Preview sets the title the way the public page does: same
-            // size and measure as the body below it.
-            previewMode
-              ? "article-paper mb-[0.6em] text-[1.85rem] leading-[1.3] tracking-[-0.01em] md:text-[1.85rem]"
-              : "font-heading text-3xl md:text-3xl",
-          )}
-          rows={1}
-          readOnly={previewMode}
-          onChange={(event) => {
-            // The refs — not React state — are what the debounced save reads
-            // (state is stale inside the timer closure), so both must update
-            // on every keystroke. A title is one line: newlines are dropped.
-            const value = event.target.value.replace(/\n/g, " ");
-            titleRef.current = value;
-            setTitle(value);
-            scheduleSave();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              editorRef.current?.commands.focus("start");
-            }
-          }}
-          placeholder={t("article.titlePlaceholder")}
-          value={title}
-        />
+        {previewMode ? (
+          <h1 className="article-paper mt-2 mb-[0.6em] text-[1.85rem] leading-[1.3] font-semibold tracking-[-0.01em] text-tone-ink">
+            {title || t("article.untitled")}
+          </h1>
+        ) : (
+          <Textarea
+            aria-label={t("article.titleLabel")}
+            className="mt-2 min-h-0 resize-none rounded-[var(--tone-radius-sm)] border-0 bg-transparent px-0 py-0 font-heading text-3xl leading-tight font-semibold tracking-tight text-tone-ink shadow-none placeholder:text-tone-ink-faint focus-visible:border-transparent md:text-3xl"
+            rows={1}
+            onChange={(event) => {
+              // The refs — not React state — are what the debounced save reads
+              // (state is stale inside the timer closure), so both must update
+              // on every keystroke. A title is one line: newlines are dropped.
+              const value = event.target.value.replace(/\n/g, " ");
+              titleRef.current = value;
+              setTitle(value);
+              scheduleSave();
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229)
+                return;
+              if (event.key === "Enter") {
+                event.preventDefault();
+                editorRef.current?.commands.focus("start");
+              }
+            }}
+            placeholder={t("article.titlePlaceholder")}
+            value={title}
+          />
+        )}
 
         {previewMode ? (
           // The title line above already reads as the article's heading; the
@@ -594,7 +612,7 @@ export function ArticleEditorPage({ articleId }: { articleId: string }) {
                 onClick={() => deleteMutation.mutate()}
                 variant="destructive"
               >
-                {t("common.delete")}
+                {t("memo.moveToTrash")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -762,7 +780,11 @@ function ArticleToolbar({
   return (
     // Pinned under the header so formatting stays a glance away on long
     // articles; one scrollable line instead of wrapping into two on phones.
-    <div className="tone-toolbar no-scrollbar sticky top-14 z-[var(--tone-z-sticky)] flex items-center gap-0.5 overflow-x-auto rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface p-1 shadow-[var(--tone-shadow-xs)]">
+    <div
+      aria-label={t("article.toolH2")}
+      className="tone-toolbar no-scrollbar sticky top-14 z-[var(--tone-z-sticky)] flex items-center gap-0.5 overflow-x-auto rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-surface p-1 shadow-[var(--tone-shadow-xs)]"
+      role="toolbar"
+    >
       {tools.map((tool) => (
         <Fragment key={tool.label}>
           <Button

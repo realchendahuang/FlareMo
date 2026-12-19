@@ -76,7 +76,7 @@ export function PluginListCard({
             <div className="flex shrink-0 items-center gap-2">
               {row.source === "installed" && (
                 <Button
-                  aria-label={t("admin.plugins.uninstall")}
+                  aria-label={`${t("admin.plugins.uninstall")} ${row.name}`}
                   className="text-tone-ink-muted hover:text-[var(--tone-danger-ink)]"
                   disabled={busy}
                   size="icon-sm"
@@ -114,9 +114,7 @@ export function PluginListCard({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {

@@ -57,7 +57,7 @@ export function MemoSnapshotCard({
             params={{ memoId: memo.id || id }}
             to="/memo/$memoId"
           >
-            <time>
+            <time className="tone-tabular">
               {formatMemoTime(memo.display_time ?? memo.create_time, locale)}
             </time>
           </Link>

@@ -69,6 +69,31 @@ export function createSanitizedMarked(
           : ' loading="lazy" decoding="async"';
         return `<img src="${src}" alt="${alt}"${sizeAttributes} />`;
       },
+      table(token: Tokens.Table) {
+        const headerCells = token.header
+          .map((cell) => {
+            const alignAttr = cell.align
+              ? ` style="text-align:${cell.align}"`
+              : "";
+            return `<th${alignAttr}>${this.parser.parseInline(cell.tokens)}</th>`;
+          })
+          .join("");
+        const bodyRows = token.rows
+          .map((row) => {
+            const cells = row
+              .map((cell) => {
+                const alignAttr = cell.align
+                  ? ` style="text-align:${cell.align}"`
+                  : "";
+                return `<td${alignAttr}>${this.parser.parseInline(cell.tokens)}</td>`;
+              })
+              .join("");
+            return `<tr>${cells}</tr>`;
+          })
+          .join("");
+        const tbody = bodyRows ? `<tbody>${bodyRows}</tbody>` : "";
+        return `<div class="table-wrap"><table><thead><tr>${headerCells}</tr></thead>${tbody}</table></div>\n`;
+      },
     },
   });
   return marked;

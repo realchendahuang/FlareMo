@@ -16,7 +16,7 @@ const messages = {
   "article.restoreAction": "復元",
   "article.deleted": "記事をゴミ箱へ移動しました。",
   "article.deleteFailed": "削除に失敗しました",
-  "article.deleteConfirm": "この記事を削除しますか？",
+  "article.deleteConfirm": "この記事をゴミ箱に移動しますか？",
   "article.deleteDescription":
     "記事はゴミ箱に移動し、記事一覧から復元できます。",
   "article.restored": "記事を復元しました。",
@@ -38,10 +38,11 @@ const messages = {
   "article.publishAction": "公開",
   "article.publishSuccess": "記事を公開しました。",
   "article.publishFailed": "公開に失敗しました。再試行してください。",
+  "article.unpublishFailed": "非公開にできませんでした。再試行してください。",
+  "article.publishOptions": "カスタムリンクと概要",
   "article.unpublishTitle": "記事を非公開にする",
   "article.unpublishDescription":
     "非公開にすると公開リンクは即座に無効になり、次のクロールで検索エンジンに 404 が返ります。",
-  "article.unpublishAction": "非公開にする",
   "article.unpublishSuccess": "記事を非公開にしました。",
   "article.slugLabel": "カスタムスラッグ（任意）",
   "article.slugPlaceholder": "空欄で自動生成",
@@ -242,7 +243,6 @@ const messages = {
   "composer.voiceStop": "停止して挿入",
   "composer.voiceCancel": "キャンセル",
   "shortcuts.title": "キーボードショートカット",
-  "shortcuts.subtitle": "いつでも使えるグローバルショートカット。",
   "shortcuts.search": "検索にフォーカス",
   "shortcuts.composer": "新規ノート入力欄にフォーカス",
   "shortcuts.send": "現在の入力を送信",
@@ -308,17 +308,13 @@ const messages = {
   "explorer.deleteTag": "タグを削除",
   "explorer.renameTagLabel": "新しい名前（階層パス可、例：仕事/資料）",
   "explorer.renameTagPlaceholder": "新しいタグパスを入力",
-  "explorer.tagRenameFailed": "名前変更に失敗しました。再試行してください",
   "explorer.tagDeleteConfirm":
     "タグ {tag} を削除しますか？関連ノートの #タグ は削除されます。",
   "explorer.tagDeleted": "タグを削除しました",
-  "explorer.tagDeleteFailed": "削除に失敗しました。再試行してください",
   "share.unavailable": "この共有は利用できません。",
   "share.unavailableDescription":
     "リンクが期限切れ・取り消されたか、ノートが公開でなくなった可能性があります。",
   "memo.visibilityAndShare": "公開範囲と共有",
-  "memo.visibilityDialogDescription":
-    "この記録の公開範囲と共有リンクを管理します。",
   "visibility.privateDescription": "ログインした本人のみが閲覧および編集可能",
   "visibility.protectedDescription": "ワークスペースのメンバーが閲覧可能",
   "visibility.publicDescription": "リンクを知っている全員が閲覧可能",
@@ -328,13 +324,11 @@ const messages = {
   "share.copyLink": "リンクをコピー",
   "share.imageCard": "カードを作成",
   "share.imageTitle": "画像カードを作成",
-  "share.imageSubtitle": "テンプレートを選んで画像として書き出します",
   "share.templateLabel": "テンプレート",
   "share.template.plain": "素白",
   "share.template.daily": "日签",
   "share.template.ticket": "票根",
   "share.exportImage": "画像を書き出す",
-  "share.exporting": "書き出し中…",
   "share.exportFailed": "画像の書き出しに失敗しました。もう一度お試しください",
   "share.imageStats": "{count} 件 · {days} 日",
   "share.copyFailed": "コピーに失敗しました。もう一度お試しください",
@@ -354,10 +348,6 @@ const messages = {
   "explorer.hourlyScopeFallback":
     "選択したスペースでは時間別の内訳を表示できません。現在の{period}は {count} 件です。",
   "explorer.noRecords": "記録なし",
-  "explorer.periodNight": "夜間 (00-06)",
-  "explorer.periodMorning": "朝 (06-12)",
-  "explorer.periodAfternoon": "昼 (12-18)",
-  "explorer.periodEvening": "夕方 (18-24)",
   "explorer.dayBreakdown":
     "{count} 件のノート (朝:{q1} 昼:{q2} 夕:{q3} 夜:{q0})",
   "explorer.yearMonthSummary":
@@ -393,14 +383,12 @@ const messages = {
   "detail.backlinks": "参照されているノート",
   "detail.noRelations": "まだ参照はありません。",
   "detail.noOutgoing": "まだ参照はありません。上で検索して追加できます。",
-  "detail.relationType.reference": "参照",
-  "detail.relationType.comment": "コメント",
   "detail.related": "関連ノート",
   "detail.relatedViaRelation": "直接リンク",
   "detail.relationGraph": "関係図",
   "detail.graphCenter": "このノート",
   "detail.relatedSharedTags": "共通タグ {tags}",
-  "detail.relatedMemoPlaceholder": "ノートの内容を検索、またはノート ID を入力",
+  "detail.relatedMemoPlaceholder": "関連付けるノートの内容を検索",
   "detail.searchingRelations": "ノートを検索しています…",
   "detail.noRelationCandidates": "リンクできるノートが見つかりません",
   "detail.removeRelation": "「{content}」へのリンクを解除",
@@ -425,7 +413,6 @@ const messages = {
   "auth.showPassword": "パスワードを表示",
   "auth.hidePassword": "パスワードを隠す",
   "auth.signIn": "サインイン",
-  "auth.signingIn": "サインイン中…",
   "auth.confirmingSession": "サインインしました。ワークスペースを開いています…",
   "auth.sessionNotStored":
     "サインインは完了しましたが、ブラウザーがログイン状態を保存できませんでした。このサイトの Cookie がブロックされていないか確認して、もう一度お試しください。",
@@ -437,20 +424,16 @@ const messages = {
     "初期化は現在使用できません。しばらくしてから再試行するか、管理者に連絡してください。",
   "auth.recoveryRequired":
     "初期化には管理者による復元が必要です。2 人目のオーナーを作らないよう、初期化はロックされています。",
-  "auth.oneTimeSetup": "一回限りの初期化",
   "auth.setupTitle": "最初のワークスペースアカウントを作成",
   "auth.setupDescription":
     "このページはインスタンスが未初期化の間だけ利用でき、完了後は永久に閉じられます。",
   "auth.bootstrapSecret": "初期化シークレット",
-  "auth.setupSecretNotice":
-    "初期化シークレットは今回のみ使用します。安全な経路で入手してください。",
   "auth.displayName": "表示名",
   "auth.email": "メールアドレス",
   "auth.confirmPassword": "パスワードの確認",
   "auth.passwordLength": "パスワードは 8 文字以上である必要があります。",
   "auth.passwordMismatch": "2 つのパスワードが一致しません。",
   "auth.completeSetup": "初期化を完了",
-  "auth.settingUp": "初期化中…",
   "auth.setupFailed":
     "初期化に失敗しました。入力を確認してください。一部完了している場合は管理者に復旧を依頼してください。",
   "auth.accountTitle": "アカウントとアクセス",
@@ -497,10 +480,9 @@ const messages = {
   "auth.usernameHandle": "ユーザー名",
   "account.readerUntil": "リーダー有効期限: {date}",
   "auth.saveUsername": "ユーザー名を保存",
-  "auth.saving": "保存中…",
   "auth.usernameUpdateFailed": "ユーザー名を更新できませんでした。",
   "auth.emailOrUsername": "メールアドレスまたはユーザー名",
-  "auth.emailOrUsernamePlaceholder": "you@example.com または @username",
+  "auth.emailOrUsernamePlaceholder": "メールまたは @username",
   "auth.avatar": "アバター",
   "auth.changeAvatar": "アバターを変更",
   "auth.uploadAvatar": "画像をアップロード",
@@ -508,6 +490,7 @@ const messages = {
   "auth.avatarPresets": "かわいいプリセット",
   "auth.shufflePresets": "シャッフル",
   "auth.removeAvatar": "デフォルトに戻す",
+  "auth.saveAvatar": "アバターを保存",
   "auth.avatarUpdateFailed": "アバターを更新できませんでした。",
   "auth.nameTitle": "表示名",
   "auth.saveName": "名前を保存",
@@ -564,11 +547,9 @@ const messages = {
   "auth.tokenValidation":
     "名前を入力し、有効期間は空欄（365 日）、1〜365 の整数、またはノート権限のみ無期限を選択してください。",
   "auth.createToken": "トークンを作成",
-  "auth.creatingToken": "作成中…",
   "auth.tokenCreateFailed": "トークンを作成できませんでした。",
   "auth.noTokens": "個人アクセストークンはまだありません。上で作成できます。",
   "usage.vectorTitle": "ベクトル使用量",
-  "usage.vectorUnavailable": "ベクトル使用量を現在取得できません。",
   "usage.model": "モデル",
   "usage.vectors": "ベクトル数",
   "usage.stored": "保存済み次元",
@@ -610,7 +591,7 @@ const messages = {
   "auth.registerLink": "アカウントをお持ちでない方は登録",
   "auth.signUp": "登録",
   "auth.captchaRequired": "先にキャプチャを完了してください。",
-  "auth.captchaVerifying": "キャプチャを確認中…",
+  "auth.captchaVerifyAction": "キャプチャを確認",
   "auth.captchaFailed": "キャプチャの確認に失敗しました。再試行してください。",
   "auth.verifyEmailTitle": "メールアドレスを確認",
   "auth.verifyEmailSent": "確認メールを送信しました：",
@@ -624,7 +605,6 @@ const messages = {
   "auth.forgotPasswordDescription":
     "登録済みのメールアドレスを入力すると、リセットリンクをお送りします。",
   "auth.forgotPasswordSubmit": "リセットリンクを送信",
-  "auth.forgotPasswordSending": "送信中…",
   "auth.forgotPasswordSent":
     "登録済みのアドレスであれば、リセットメールを送信しました（1 時間有効）。メール内のリンクから新しいパスワードを設定してください。",
   "auth.forgotPasswordSelfHostHint":
@@ -633,7 +613,6 @@ const messages = {
   "auth.forgotPasswordFailed":
     "送信に失敗しました。しばらくしてから再試行してください。",
   "auth.resendVerification": "確認メールを再送信",
-  "auth.resendVerificationSending": "送信中…",
   "auth.resendVerificationSent":
     "確認メールを再送信しました。受信箱をご確認ください。",
   "auth.emailChangeVerificationSent":
@@ -650,7 +629,6 @@ const messages = {
     "新しいメールが有効になりました。今後はこちらでサインインしてください。",
   "auth.verifyEmailChangeInvalid":
     "リンクが無効か期限切れです。アカウントページからもう一度変更を開始してください。",
-  "auth.registering": "登録中…",
   "auth.registerFailed":
     "登録に失敗しました。入力を確認して再試行してください。",
   "auth.registrationClosed":
@@ -665,7 +643,6 @@ const messages = {
   "reset.missingToken":
     "リセットトークンがありません。管理者から渡された完全なリンクをお使いください。",
   "reset.submit": "パスワードを再設定",
-  "reset.submitting": "再設定中…",
   "reset.failed":
     "リセットに失敗しました。トークンの期限切れまたは使用済みの可能性があります。",
   "reset.success":
@@ -675,7 +652,6 @@ const messages = {
     "デプロイ時に設定した復旧キーで owner パスワードをリセットします。完了後、そのキーは直ちにローテーションまたは削除してください。",
   "recover.secret": "復旧キー",
   "recover.submit": "パスワードを復旧",
-  "recover.submitting": "復旧中…",
   "recover.failed":
     "復旧に失敗しました。復旧キーを確認して再試行してください。",
   "recover.success": "owner パスワードを復旧しました。サインインできます。",
@@ -694,7 +670,6 @@ const messages = {
   "admin.readerRevokeFailed": "リーダーを取り消せませんでした。",
   "admin.readerRevoked": "リーダーを取り消しました。",
   "admin.createUser": "メンバーを追加",
-  "admin.creatingUser": "追加中…",
   "admin.deleteUser": "チームから外す",
   "admin.deleteConfirm":
     "外すとこのメンバーはサインインできなくなります。非公開の内容と個人データは削除され、チーム公開・公開コンテンツは保持されます。",
@@ -795,6 +770,10 @@ const messages = {
   "projects.newTask": "新規タスク",
   "projects.editProject": "プロジェクトを編集",
   "projects.editTask": "タスクを編集",
+  "projects.createProject": "プロジェクトを作成",
+  "projects.saveProject": "プロジェクトを保存",
+  "projects.createTask": "タスクを作成",
+  "projects.saveTask": "タスクを保存",
   "projects.allTasks": "すべてのタスク",
   "projects.allTasksEmptyTitle": "まだタスクがありません",
   "projects.allTasksEmptyDescription":
@@ -827,30 +806,25 @@ const messages = {
   "projects.field.notes": "備考",
   "projects.field.status": "ステータス",
   "projects.namePlaceholder": "例：サイト改修",
-  "projects.deleteProjectTitle": "プロジェクトを削除しますか？",
+  "projects.deleteProjectTitle": "プロジェクトをゴミ箱へ移動しますか？",
   "projects.deleteProjectDescription":
-    "プロジェクトとそのすべてのタスクが削除されます。この操作は取り消せません。",
-  "projects.deleteTaskTitle": "タスクを削除しますか？",
-  "projects.deleteTaskDescription": "このタスクは永久に削除されます。",
+    "プロジェクトとタスクはゴミ箱へ移動されます。下部のゴミ箱から復元できます。",
   "toast.projectCreated": "プロジェクトを作成しました",
   "toast.projectUpdated": "プロジェクトを更新しました",
   "toast.projectArchived": "プロジェクトをアーカイブしました",
   "toast.projectUnarchived": "プロジェクトを復元しました",
-  "toast.projectDeleted": "プロジェクトを削除しました",
   "toast.projectCreateFailed": "プロジェクトの作成に失敗しました",
   "toast.projectUpdateFailed": "プロジェクトの更新に失敗しました",
   "toast.projectArchiveFailed": "プロジェクトのアーカイブに失敗しました",
   "toast.projectDeleteFailed": "プロジェクトの削除に失敗しました",
   "toast.taskCreated": "タスクを作成しました",
   "toast.taskUpdated": "タスクを更新しました",
-  "toast.taskDeleted": "タスクを削除しました",
   "toast.taskCreateFailed": "タスクの作成に失敗しました",
   "toast.taskUpdateFailed": "タスクの更新に失敗しました",
   "toast.taskDeleteFailed": "タスクの削除に失敗しました",
   "update.title": "最新です",
   "update.checkUpdates": "更新を確認",
   "update.availableTitle": "新しいバージョン {version} があります",
-  "update.badge": "更新あり",
   "update.versionLine": "v{current} · {published} に公開",
   "update.versionLineNoDate": "現在 v{current}",
   "update.rangeLine": "v{current} → v{latest} · {published} に公開",
@@ -893,7 +867,7 @@ const messages = {
     "メールプロバイダ未設定：確認メールとパスワード再設定メールは利用できません。",
   "admin.integrations.emailCloudflareNote":
     "現在 Cloudflare EMAIL バインディング（環境変数）で送信中のため、ここでは編集できません。",
-  "admin.integrations.emailFrom": "送信元アドレス（例: no-reply@example.com）",
+  "admin.integrations.emailFrom": "送信元アドレス",
   "admin.integrations.emailFromName": "送信者名（省略可）",
   "admin.integrations.emailApiKey": "Resend API キー",
   "admin.integrations.saved": "連携設定を保存しました。",
@@ -913,7 +887,6 @@ const messages = {
   "admin.integrations.oauthClientId": "クライアント ID",
   "admin.integrations.oauthClientSecret": "クライアントシークレット",
   "admin.integrations.oauthCallbackPrefix": "コールバック URL：",
-  "admin.integrations.providerActive": "有効",
   "admin.integrations.oauthConfirmDelete":
     "保存済みのソーシャルログイン設定を削除し、ログインページからボタンを外します。",
   "admin.integrations.oauthError":
@@ -925,8 +898,6 @@ const messages = {
   "admin.plugins.tierOfficial": "公式",
   "admin.plugins.tierCommunity": "コミュニティ",
   "admin.plugins.cardCount": "{count} 枚のカード",
-  "admin.plugins.kindSandbox": "サンドボックス",
-  "admin.plugins.kindDocument": "ドキュメント",
   "admin.plugins.defaultBadge": "デフォルト",
   "admin.plugins.pluginOff": "プラグインはオフです",
   "admin.plugins.moveUp": "上へ",
@@ -954,8 +925,6 @@ const messages = {
   "admin.plugins.storeDescription":
     "ディレクトリからプラグインをインストールできます。インストール直後はオフで、有効にするまでユーザーには見えません。",
   "admin.plugins.storeEmpty": "インストール可能なプラグインがまだありません。",
-  "admin.plugins.storeUnavailable":
-    "ディレクトリを利用できません。後でもう一度お試しください。",
   "share.loadingTemplate": "テンプレートを読み込み中…",
   "share.sandboxFrameTitle": "共有カードのプレビュー",
   "share.templateUnavailable":
@@ -977,7 +946,6 @@ const messages = {
   "theme.lightDescription": "清潔で明るいインターフェーススタイル",
   "theme.dark": "ダーク",
   "theme.darkDescription": "暗所でも目に優しいスタイル",
-  "theme.previewDetails": "ショートカット",
   "theme.shortcutTip": "非入力エリアで D キーを押すと明暗モードを切り替えます",
   "admin.selfBadge": "あなた",
   "admin.expired": "期限切れ",
@@ -1023,7 +991,6 @@ const messages = {
   "composer.mention": "メンバーをメンション",
   "common.more": "その他",
   "article.wordCount": "{count} 字",
-  "review.walkKeyHint": "← → キーでも進めます",
   "comments.title": "コメント",
   "comments.placeholder": "コメントや注釈を書く…",
   "comments.empty": "まだコメントはありません",
@@ -1087,8 +1054,6 @@ const messages = {
   "projects.pickerLabel": "プロジェクトを選ぶ",
   "projects.allProjects": "すべてのプロジェクト",
   "projects.archivedGroup": "アーカイブ済み",
-  "review.todayIntro": "読み返すメモがあと {count} 件あります。",
-  "review.todayIntroEmpty": "今日読み返す古いメモはありません。",
   "review.deckProgress": "{current} / {total}",
   "review.previous": "前へ",
   "review.next": "次へ",
@@ -1098,14 +1063,12 @@ const messages = {
     "{count} 件の古いメモを読み返しました。読んだメモは 1 か月間表示されません。",
   "review.readAgain": "最初から",
   "review.goWalk": "ランダムウォークへ",
-  "review.walkIntro": "古いメモから出発し、タグとリンクをたどって次のメモへ。",
   "review.walkBack": "戻る",
   "article.filterAll": "すべて",
   "article.filterEmpty": "まだ記事はありません",
   "review.daysAgo": "{count} 日前",
   "review.weeksAgo": "{count} 週間前",
   "review.monthsAgo": "{count} か月前",
-  "review.todayIntroDone": "今日の {count} 件はすべて読み終えました。",
   "review.reply": "ひとこと足す",
   "review.archive": "アーカイブ",
   "review.mute": "今後表示しない",
@@ -1120,6 +1083,7 @@ const messages = {
   "review.mutedCount": "{count} 件",
   "review.mutedNone": "なし",
   "review.mutedRestore": "すべて戻す",
+  "review.mutedRestored": "非表示のメモをすべて振り返りに戻しました",
   "review.doneWeek": "今週は {count} 件の新しいメモを書きました。",
   "review.doneWeekEmpty":
     "今週はまだ新しいメモがありません。今日ひとつ書いてみましょう。",
@@ -1131,7 +1095,6 @@ const messages = {
   "connect.codePlaceholder": "XXXX-XXXX",
   "connect.codeHint": "英数字 8 桁（0・O・1・I は使いません）。",
   "connect.submit": "ペアリングを承認",
-  "connect.submitting": "承認しています…",
   "connect.approvedTitle": "ペアリングを承認しました",
   "connect.approvedDescription":
     "「{name}」があなたの FlareMo にアクセスできるようになりました。",
@@ -1175,10 +1138,7 @@ const messages = {
   "connect.clientType.script": "スクリプト",
   "connect.clientType.manual": "手動トークン",
   "insight.title": "AI インサイト",
-  "insight.description":
-    "接続済みの AI クライアントにこのノートを読ませ、短いインサイトを返してもらいます。",
   "insight.generate": "インサイトを生成",
-  "insight.creating": "送信しています…",
   "insight.pending": "AI クライアントの処理を待っています…",
   "insight.pendingHint": "通常は 1 分以内に返ります。",
   "insight.timeoutTitle": "まだ結果がありません",
@@ -1190,7 +1150,7 @@ const messages = {
   "insight.loadFailed":
     "インサイトを読み込めませんでした。もう一度お試しください。",
   "insight.retry": "再試行",
-  "insight.delete": "削除",
+  "insight.delete": "インサイトを削除",
   "insight.deleteTitle": "このインサイトを削除しますか？",
   "insight.deleteDescription": "削除すると元に戻せません。",
   "insight.deleted": "インサイトを削除しました",

@@ -129,7 +129,7 @@ export function ImageLightbox({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-[var(--tone-z-modal)] bg-tone-ink/88 duration-200 ease-signal supports-backdrop-filter:backdrop-blur-md data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards dark:bg-tone-bg/92" />
+        <DialogPrimitive.Backdrop className="fixed inset-0 z-[var(--tone-z-modal)] bg-tone-ink/94 duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards dark:bg-tone-bg/96" />
         <DialogPrimitive.Popup
           className="tone-focus fixed inset-0 z-[var(--tone-z-modal)] flex flex-col p-3 select-none duration-200 ease-signal sm:p-4 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97 data-closed:fill-mode-forwards"
           initialFocus={viewportRef}
@@ -160,7 +160,7 @@ export function ImageLightbox({
             {image.filename || image.alt || "Image"}
           </DialogPrimitive.Title>
           <div className="relative z-[var(--tone-z-sticky)] flex items-center justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-2 text-xs text-tone-primary-fg/75 dark:text-tone-ink/75">
+            <span className="flex min-w-0 items-center gap-2 text-xs text-tone-primary-fg dark:text-tone-ink">
               {count > 1 && (
                 <span
                   className="shrink-0 tone-tabular text-tone-primary-fg dark:text-tone-ink"
@@ -188,7 +188,7 @@ export function ImageLightbox({
                 >
                   <ZoomOutIcon className="size-4" />
                 </Button>
-                <span className="min-w-10 text-center text-xs tone-tabular text-tone-primary-fg/75 dark:text-tone-ink/75">
+                <span className="min-w-10 text-center text-xs tone-tabular text-tone-primary-fg dark:text-tone-ink">
                   {Math.round(scale * 100)}%
                 </span>
                 <Button

@@ -13,8 +13,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -127,41 +125,34 @@ export function MemoVisibilityDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("memo.visibilityAndShare")}</DialogTitle>
-          <DialogDescription>
-            {t("memo.visibilityDialogDescription")}
-          </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-2.5 py-1">
+        <div className="flex flex-col divide-y divide-tone-border-subtle py-1">
           {options.map((option) => {
             const Icon = option.icon;
             const isSelected = memo.visibility === option.value;
             return (
-              <Button
+              <button
                 key={option.value}
                 type="button"
-                variant="ghost"
                 aria-pressed={isSelected}
                 disabled={isUpdating}
                 onClick={() => void handleSelectVisibility(option.value)}
                 className={cn(
-                  "relative h-auto w-full justify-start gap-3 rounded-[var(--tone-radius-lg)] border p-3 text-start whitespace-normal",
+                  "tone-focus flex w-full cursor-pointer items-center gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-3 text-start disabled:pointer-events-none disabled:opacity-50",
                   isSelected
-                    ? "border-tone-accent-border bg-tone-accent-soft text-tone-ink shadow-[var(--tone-shadow-xs)] hover:bg-tone-accent-soft"
-                    : "border-tone-border bg-tone-surface text-tone-ink hover:border-tone-border-strong hover:bg-tone-hover",
+                    ? "bg-tone-selected text-tone-ink"
+                    : "text-tone-ink hover:bg-tone-hover",
                 )}
               >
-                <div
+                <Icon
+                  aria-hidden="true"
                   className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-[var(--tone-radius-md)] transition-colors",
-                    isSelected
-                      ? "bg-tone-surface text-tone-accent-ink"
-                      : "bg-tone-subtle text-tone-ink-muted",
+                    "size-4 shrink-0",
+                    isSelected ? "text-tone-accent-ink" : "text-tone-ink-muted",
                   )}
-                >
-                  <Icon className="size-4" />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col">
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-sm font-medium text-tone-ink">
                     {option.label}
                   </span>
@@ -170,11 +161,9 @@ export function MemoVisibilityDialog({
                   </span>
                 </div>
                 {isSelected && (
-                  <div className="flex shrink-0 items-center text-tone-accent-ink motion-safe:animate-scale-in">
-                    <CheckIcon className="size-4" />
-                  </div>
+                  <CheckIcon className="size-4 shrink-0 text-tone-accent-ink" />
                 )}
-              </Button>
+              </button>
             );
           })}
         </div>
@@ -198,14 +187,14 @@ export function MemoVisibilityDialog({
                 readOnly
                 value={shareUrl ?? ""}
                 placeholder={t("share.generatingLink")}
-                className="min-w-0 flex-1 font-mono text-xs select-all md:text-xs"
+                className="min-w-0 flex-1 font-mono text-base select-all md:text-xs"
               />
               <Button
                 type="button"
                 size="sm"
                 variant={copied ? "secondary" : "outline"}
                 onClick={() => void handleCopy()}
-                className="shrink-0 gap-1.5"
+                className="min-w-[6.5rem] shrink-0 gap-1.5"
                 disabled={isUpdating}
               >
                 {copied ? (
@@ -238,17 +227,6 @@ export function MemoVisibilityDialog({
             </div>
           </div>
         )}
-
-        <DialogFooter className="pt-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
-            {t("common.close")}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

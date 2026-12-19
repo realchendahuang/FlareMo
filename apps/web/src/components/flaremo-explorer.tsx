@@ -255,7 +255,7 @@ export const FlareMoExplorer = memo(function FlareMoExplorer({
           <Button
             aria-pressed={untagged}
             className={cn(
-              "h-7 w-full justify-start gap-2.5 rounded-[var(--tone-radius-sm)] border-0 ps-2.5 pe-1 text-[13px] font-normal",
+              "h-7 w-full justify-start gap-2.5 rounded-[var(--tone-radius-sm)] border-0 ps-2.5 pe-1 text-[13px] font-normal [@media(pointer:coarse)]:min-h-11",
               untagged
                 ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border hover:bg-tone-surface [&>svg]:text-tone-accent-ink"
                 : "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
@@ -412,7 +412,7 @@ function TagTree({
       <div className="flex flex-col" key={name}>
         <div
           className={cn(
-            "group relative flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] pe-1 text-[13px] motion-safe:transition-colors motion-safe:duration-150",
+            "group relative flex h-7 items-center gap-1 rounded-[var(--tone-radius-sm)] pe-1 text-[13px] motion-safe:transition-colors motion-safe:duration-150 [@media(pointer:coarse)]:min-h-11",
             isActive
               ? "bg-tone-surface font-medium text-tone-ink shadow-[var(--tone-shadow-xs)] ring-1 ring-tone-border"
               : "text-tone-ink-secondary hover:bg-tone-hover hover:text-tone-ink",
@@ -514,9 +514,7 @@ function TagTree({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel variant="ghost">
-              {t("common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -566,10 +564,14 @@ function TagRenameInput({
     >
       <Input
         aria-label={t("explorer.renameTagLabel")}
-        className="h-7 px-2 text-[13px] md:text-[13px]"
+        className="h-7 px-2 text-base md:text-[13px]"
         onBlur={onCancel}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229) {
+            if (event.key === "Enter") event.preventDefault();
+            return;
+          }
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();

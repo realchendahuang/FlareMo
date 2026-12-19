@@ -22,7 +22,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { type TranslationKey, useI18n } from "@/i18n";
 import { errorMessage } from "@/lib/error";
 
@@ -79,16 +78,32 @@ export function TransferPanel({
         <SettingsRow
           icon={DownloadIcon}
           label={t("transfer.newExport")}
-          action={createExportIsPending ? <Spinner /> : undefined}
-          disabled={createExportIsPending}
-          onClick={onCreateExport}
+          action={
+            <Button
+              loading={createExportIsPending}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={onCreateExport}
+            >
+              {t("common.export")}
+            </Button>
+          }
         />
         <SettingsRow
           icon={UploadIcon}
           label={t("common.import")}
-          action={importMutation.isPending ? <Spinner /> : undefined}
-          disabled={importMutation.isPending}
-          onClick={() => importInputRef.current?.click()}
+          action={
+            <Button
+              loading={importMutation.isPending}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => importInputRef.current?.click()}
+            >
+              {t("common.import")}
+            </Button>
+          }
         />
       </SettingsSectionGroup>
       <input
@@ -151,9 +166,11 @@ export function TransferPanel({
                       {t(`transfer.status.${task.status}`)}
                     </Badge>
                   </div>
-                  <div className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
-                    {task.phase}
-                  </div>
+                  {task.status !== "succeeded" && task.phase && (
+                    <div className="mt-0.5 truncate text-[13px] text-tone-ink-muted">
+                      {task.phase}
+                    </div>
+                  )}
                   {task.status === "failed" && task.error_message && (
                     <div className="mt-1 line-clamp-2 text-[13px] text-[var(--tone-danger-ink)]">
                       {task.error_message}
@@ -212,7 +229,7 @@ export function TransferPanel({
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={retryExportIsPending}
+                      loading={retryExportIsPending}
                       onClick={onRetryExport}
                     >
                       <RefreshCcwIcon
@@ -226,21 +243,17 @@ export function TransferPanel({
                     <Button
                       size="sm"
                       variant="outline"
+                      loading={
+                        retryImportMutation.isPending &&
+                        retryImportMutation.variables === task.id
+                      }
                       disabled={retryImportMutation.isPending}
                       onClick={() => retryImportMutation.mutate(task.id)}
                     >
-                      {retryImportMutation.isPending &&
-                      retryImportMutation.variables === task.id ? (
-                        <Spinner
-                          data-icon="inline-start"
-                          className="size-3.5"
-                        />
-                      ) : (
-                        <RefreshCcwIcon
-                          data-icon="inline-start"
-                          className="size-3.5"
-                        />
-                      )}
+                      <RefreshCcwIcon
+                        data-icon="inline-start"
+                        className="size-3.5"
+                      />
                       {t("transfer.retry")}
                     </Button>
                   )}

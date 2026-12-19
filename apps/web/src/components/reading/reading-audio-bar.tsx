@@ -29,7 +29,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           aria-label={playing ? t("reading.pause") : t("reading.play")}
           className="shrink-0"
@@ -49,7 +49,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
 
         <Slider
           aria-label={t("reading.seek")}
-          className="mx-1 min-w-0 flex-1"
+          className="order-3 mx-1 min-w-full flex-1 sm:order-none sm:min-w-28"
           max={max}
           onValueChange={(value) =>
             audio.seek(Array.isArray(value) ? value[0] : value)
@@ -58,22 +58,23 @@ export function ReadingAudioBar({ className }: { className?: string }) {
           value={[Math.min(currentTime, max)]}
         />
 
-        <div className="flex shrink-0 items-center gap-1">
-          {RATES.map((value) => (
-            <Toggle
-              aria-label={t("reading.rate", { rate: value })}
-              className="h-6 min-w-8 px-1.5 font-sans text-xs tone-tabular"
-              key={value}
-              onPressedChange={() => audio.setRate(value)}
-              pressed={rate === value}
-              size="sm"
-            >
-              {value}×
-            </Toggle>
-          ))}
+        <div className="ms-auto flex shrink-0 items-center gap-1 sm:ms-0">
+          <Button
+            aria-label={t("reading.rate", { rate })}
+            className="h-7 min-w-11 px-2 font-sans text-xs tone-tabular"
+            onClick={() => {
+              const idx = RATES.indexOf(rate);
+              audio.setRate(RATES[(idx + 1) % RATES.length] ?? 1);
+            }}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            {rate}×
+          </Button>
           <Toggle
             aria-label={t("reading.follow")}
-            className="h-6 px-2 text-xs"
+            className="h-7 px-2 text-xs"
             onPressedChange={audio.setFollow}
             pressed={follow}
             size="sm"
@@ -84,9 +85,19 @@ export function ReadingAudioBar({ className }: { className?: string }) {
       </div>
 
       {errored && (
-        <p className="text-sm text-[var(--tone-danger-ink)]">
-          {t("reading.audioUnavailable")}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm text-[var(--tone-danger-ink)]">
+            {t("reading.audioUnavailable")}
+          </p>
+          <Button
+            onClick={audio.retry}
+            size="xs"
+            type="button"
+            variant="outline"
+          >
+            {t("common.retry")}
+          </Button>
+        </div>
       )}
 
       {/* The active file with its download entry — shown even for a single
@@ -105,6 +116,7 @@ export function ReadingAudioBar({ className }: { className?: string }) {
         {audio.tracks.length > 1 &&
           audio.tracks.map((item) => (
             <Button
+              aria-pressed={item.id === track.id}
               className={cn(
                 "h-auto max-w-56 truncate rounded-[var(--tone-radius-sm)] px-2 py-0.5 text-xs font-normal",
                 item.id === track.id

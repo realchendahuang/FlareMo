@@ -99,8 +99,8 @@ export function RecoverPage() {
           onNewPasswordChange={setNewPassword}
         />
         {formError && <Alert variant="destructive">{formError}</Alert>}
-        <Button disabled={isSubmitting} type="submit" variant="brand">
-          {isSubmitting ? t("recover.submitting") : t("recover.submit")}
+        <Button loading={isSubmitting} type="submit" variant="brand">
+          {t("recover.submit")}
         </Button>
         <p className="text-center text-sm">
           <Link

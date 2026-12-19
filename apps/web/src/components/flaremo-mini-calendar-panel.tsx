@@ -60,7 +60,7 @@ function ReminderLink({
 }) {
   return (
     <Link
-      className="tone-focus flex h-7 items-center gap-2 rounded-[var(--tone-radius-sm)] px-2.5 text-xs text-tone-ink-secondary motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover hover:text-tone-ink"
+      className="tone-focus flex h-7 items-center gap-2 rounded-[var(--tone-radius-sm)] px-2.5 text-xs text-tone-ink-secondary motion-safe:transition-colors motion-safe:duration-150 hover:bg-tone-hover hover:text-tone-ink [@media(pointer:coarse)]:min-h-11"
       data-testid={testId}
       search={{ view: "today" }}
       to="/projects"

@@ -73,7 +73,7 @@ export function TaskRow({
       <input
         aria-label={task.title}
         checked={done}
-        className="task-checkbox mt-[3px] shrink-0"
+        className="task-checkbox relative mt-[3px] shrink-0 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3.5 [@media(pointer:coarse)]:after:content-['']"
         disabled={mutation.isPending}
         type="checkbox"
         onChange={() => {

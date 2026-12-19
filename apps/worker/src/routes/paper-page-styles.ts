@@ -20,6 +20,7 @@ const TONE_DARK_PRIMARY_TOKENS = `
   --tone-ink-muted: #b3b1a9;
   --tone-ink-faint: #929088;
   --tone-border: #252522;
+  --tone-border-strong: #3b3b37;
   --tone-border-control: #696760;
   --tone-primary: #f0f0ec;
   --tone-ink-on-primary: #111110;
@@ -30,10 +31,10 @@ const TONE_DARK_PRIMARY_TOKENS = `
 `;
 
 const TONE_DARK_ACCENT_TOKENS = `
-  --tone-accent: #c43519;
-  --tone-accent-ink: #ff977d;
-  --tone-accent-soft: rgba(204, 58, 29, 0.18);
-  --tone-ink-on-accent: #ffffff;
+  --tone-accent: #eeeeec;
+  --tone-accent-ink: #eeeeec;
+  --tone-accent-soft: rgba(238, 238, 236, 0.14);
+  --tone-ink-on-accent: #111110;
 `;
 
 const TONE_LIGHT_PRIMARY_TOKENS = `
@@ -47,6 +48,7 @@ const TONE_LIGHT_PRIMARY_TOKENS = `
   --tone-ink-muted: #504f4a;
   --tone-ink-faint: #63625d;
   --tone-border: #e6e6e1;
+  --tone-border-strong: #cfcfc8;
   --tone-border-control: #8f8d86;
   --tone-primary: #1a1a17;
   --tone-ink-on-primary: #fdfdfc;
@@ -73,10 +75,10 @@ const TONE_LIGHT_PRIMARY_TOKENS = `
 `;
 
 const TONE_LIGHT_ACCENT_TOKENS = `
-  --tone-accent: #cc3a1d;
-  --tone-accent-ink: #b92c11;
-  --tone-accent-soft: #feebe7;
-  --tone-ink-on-accent: #ffffff;
+  --tone-accent: #1a1a17;
+  --tone-accent-ink: #1a1a17;
+  --tone-accent-soft: #eeeeea;
+  --tone-ink-on-accent: #fdfdfc;
 `;
 
 export const PAPER_TOKENS = [
@@ -193,17 +195,17 @@ export const PAPER_PAGE_STYLES = `${PAPER_TOKENS}
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: .5rem;
   transition: color var(--tone-dur-micro) var(--tone-ease-out);
 }
 .masthead a:hover { color: var(--tone-ink); }
 .seal {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: var(--tone-radius-pill);
   background: var(--tone-accent);
-  box-shadow: 0 0 0 3px var(--tone-accent-soft);
 }
 .postmark { font-family: var(--tone-font-sans); font-variant-numeric: tabular-nums; }
 article { overflow-wrap: break-word; hanging-punctuation: first; }
@@ -235,12 +237,12 @@ article strong { font-weight: 600; color: var(--tone-ink); }
 article a {
   color: var(--tone-ink);
   text-decoration: underline;
-  text-decoration-color: var(--tone-accent-ink);
+  text-decoration-color: var(--tone-border-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
-  transition: color var(--tone-dur-micro) var(--tone-ease-out);
+  transition: text-decoration-color var(--tone-dur-micro) var(--tone-ease-out);
 }
-article a:hover { color: var(--tone-accent-ink); }
+article a:hover { text-decoration-color: var(--tone-ink); }
 article img {
   display: block;
   max-width: 100%;
@@ -281,6 +283,8 @@ article code {
   unicode-bidi: isolate;
 }
 article pre code { background: transparent; padding: 0; font-size: inherit; }
+.table-wrap { overflow-x: auto; margin: 1.4em 0; -webkit-overflow-scrolling: touch; }
+.table-wrap table { margin: 0; }
 article table { border-collapse: collapse; width: 100%; margin: 1.4em 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 article th, article td { border-bottom: 1px solid var(--tone-border); padding: .55em .65em; text-align: start; }
 article th { font-weight: 500; color: var(--tone-ink-secondary); border-bottom-color: var(--tone-border-control); }
@@ -305,8 +309,13 @@ article blockquote > :last-child { margin-bottom: 0; }
 }
 .gallery-item figcaption { margin-top: .6rem; text-align: center; color: var(--tone-ink-muted); font-size: 13px; }
 .gallery hr { border: none; border-top: 1px solid var(--tone-border); margin: 2.2em 0 0; }
+.gallery p a[download] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 audio { width: 100%; margin: .6em 0; }
-.muted { color: var(--tone-ink-muted); }
+.muted { color: var(--tone-ink-muted); font-variant-numeric: tabular-nums; }
 .sheet > footer {
   margin-top: clamp(2.25rem, 6vw, 3rem);
   padding-top: 1.2rem;
@@ -323,6 +332,9 @@ audio { width: 100%; margin: .6em 0; }
 .sheet > footer time { font-size: 13px; color: var(--tone-ink-muted); font-variant-numeric: tabular-nums; }
 .colophon { max-width: 42rem; margin: 1.4rem auto 0; text-align: center; font-size: 12px; color: var(--tone-ink-muted); }
 .colophon a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: inherit;
   text-decoration: none;
   border-bottom: 1px solid var(--tone-border);
@@ -359,16 +371,27 @@ body { display: grid; place-items: center; padding: 1.5rem; }
 }
 .note .seal {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: var(--tone-radius-pill);
   background: var(--tone-accent);
-  box-shadow: 0 0 0 3px var(--tone-accent-soft);
   margin-bottom: 1rem;
 }
 .note p { margin: 0; font-size: 15px; color: var(--tone-ink-secondary); }
 .note p + p { margin-top: .75rem; font-size: 13px; color: var(--tone-ink-muted); }
-.note a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--tone-border); }
+.note a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  color: var(--tone-ink-secondary);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid var(--tone-border-strong);
+  transition: color var(--tone-dur-micro) var(--tone-ease-out), border-color var(--tone-dur-micro) var(--tone-ease-out);
+}
+.note a:hover { color: var(--tone-ink); border-bottom-color: var(--tone-ink); }
 `;
 
 /**
@@ -380,6 +403,26 @@ export function paperDateZh(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
   return `${date.getUTCFullYear()}年${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
+}
+
+/**
+ * Localized date string for article footers (UTC, matching paperDateZh).
+ */
+export function paperDateForLang(iso: string, lang: string | null): string {
+  const raw = lang?.trim().toLowerCase() ?? "";
+  if (!raw || raw.startsWith("zh")) return paperDateZh(iso);
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
+  try {
+    return new Intl.DateTimeFormat(raw.replace(/_/g, "-"), {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  } catch {
+    return iso.slice(0, 10);
+  }
 }
 
 /** "2026 · 10 · 29" for the masthead postmark. */

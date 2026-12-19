@@ -1,4 +1,4 @@
-import { Hash, Image as ImageIcon, List, Loader2, Send } from "lucide-react";
+import { Hash, List, Loader2, Send } from "lucide-react";
 import type { Dispatch, KeyboardEvent, SetStateAction } from "react";
 import { cn } from "@/lib/utils";
 import type { ShowcaseDevice } from "./fixtures";
@@ -29,9 +29,9 @@ const TOOL_GROUP_CLASS: Record<ShowcaseDevice, string> = {
 
 const TOOL_BUTTON_CLASS: Record<ShowcaseDevice, string> = {
   desktop:
-    "tone-icon-btn tone-focus rounded-[var(--tone-radius-sm)] p-1 cursor-pointer hover:bg-tone-hover hover:text-tone-ink transition-colors duration-[var(--tone-dur-micro)]",
+    "tone-icon-btn tone-focus tone-touch-target rounded-[var(--tone-radius-sm)] p-1 cursor-pointer hover:bg-tone-hover hover:text-tone-ink transition-colors duration-[var(--tone-dur-micro)]",
   mobile:
-    "tone-icon-btn tone-focus rounded-[var(--tone-radius-sm)] p-1 cursor-pointer hover:bg-tone-hover hover:text-tone-ink transition-colors duration-[var(--tone-dur-micro)]",
+    "tone-icon-btn tone-focus tone-touch-target rounded-[var(--tone-radius-sm)] p-1 cursor-pointer hover:bg-tone-hover hover:text-tone-ink transition-colors duration-[var(--tone-dur-micro)]",
 };
 
 const TOOL_ICON_CLASS: Record<ShowcaseDevice, string> = {
@@ -54,6 +54,8 @@ type ShowcaseComposerProps = {
   isSyncing: boolean;
   placeholder: string;
   sendLabel: string;
+  insertTagLabel: string;
+  insertListLabel: string;
 };
 
 /** 桌面 / 手机共用的笔记发送器（含 CJK IME isComposing 守卫与定宽加载态） */
@@ -65,11 +67,13 @@ export function ShowcaseComposer({
   isSyncing,
   placeholder,
   sendLabel,
+  insertTagLabel,
+  insertListLabel,
 }: ShowcaseComposerProps) {
   const isMobile = variant === "mobile";
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.nativeEvent.isComposing) return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
       if (!isSyncing) onSubmit();
@@ -83,6 +87,7 @@ export function ShowcaseComposer({
         onChange={(e) => onValueChange(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
+        aria-label={placeholder}
         rows={isMobile ? 2 : 3}
         className={TEXTAREA_CLASS[variant]}
       />
@@ -93,20 +98,17 @@ export function ShowcaseComposer({
             type="button"
             onClick={() => onValueChange((prev) => `${prev} #`)}
             className={TOOL_BUTTON_CLASS[variant]}
-            aria-label="插入标签 / Insert tag"
-            title={isMobile ? undefined : "插入标签"}
+            aria-label={insertTagLabel}
+            title={isMobile ? undefined : insertTagLabel}
           >
             <Hash className={TOOL_ICON_CLASS[variant]} />
           </button>
-          <span aria-hidden="true" className="p-1 text-tone-ink-faint">
-            <ImageIcon className={TOOL_ICON_CLASS[variant]} />
-          </span>
           <button
             type="button"
             onClick={() => onValueChange((prev) => `${prev}\n• `)}
             className={TOOL_BUTTON_CLASS[variant]}
-            aria-label="插入列表 / Insert list"
-            title={isMobile ? undefined : "列表项目"}
+            aria-label={insertListLabel}
+            title={isMobile ? undefined : insertListLabel}
           >
             <List className={TOOL_ICON_CLASS[variant]} />
           </button>
@@ -116,6 +118,7 @@ export function ShowcaseComposer({
           type="button"
           onClick={onSubmit}
           disabled={isSyncing}
+          aria-busy={isSyncing || undefined}
           className={SEND_CLASS[variant]}
         >
           <span
@@ -130,7 +133,7 @@ export function ShowcaseComposer({
           {isSyncing && (
             <Loader2
               aria-hidden="true"
-              className="absolute size-3.5 animate-spin"
+              className="absolute size-3.5 motion-safe:animate-spin"
             />
           )}
         </button>

@@ -178,7 +178,7 @@ export function UsersTable({
                         {user.name || user.username}
                       </span>
                       {isSelf && (
-                        <Badge variant="brand" className="font-normal">
+                        <Badge variant="outline" className="font-normal">
                           {t("admin.selfBadge")}
                         </Badge>
                       )}
@@ -194,18 +194,18 @@ export function UsersTable({
                 {/* Right: Role & Status & Actions */}
                 <div className="flex shrink-0 items-center gap-2">
                   {user.role === "owner" ? (
-                    <Badge variant="warning" className="gap-1">
+                    <Badge variant="secondary" className="gap-1 font-normal">
                       <CrownIcon className="size-3" />
                       <span>{t("admin.role.owner")}</span>
                     </Badge>
                   ) : user.role === "admin" ? (
-                    <Badge variant="brand" className="gap-1">
+                    <Badge variant="secondary" className="gap-1 font-normal">
                       <ShieldCheckIcon className="size-3" />
                       <span>{t("admin.role.admin")}</span>
                     </Badge>
                   ) : user.role === "reader" ? (
                     <div className="flex items-center gap-1.5">
-                      <Badge variant="info" className="gap-1">
+                      <Badge variant="secondary" className="gap-1 font-normal">
                         <EyeIcon className="size-3" />
                         <span>{t("admin.role.reader")}</span>
                       </Badge>
@@ -230,81 +230,103 @@ export function UsersTable({
                   )}
 
                   {/* Actions Dropdown */}
-                  {user.role !== "owner" && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            aria-label={t("admin.memberActions")}
-                            size="icon-sm"
-                            type="button"
-                            variant="ghost"
-                            className="size-7 cursor-pointer text-tone-ink-muted hover:text-tone-ink"
-                          >
-                            <MoreHorizontalIcon className="size-4" />
-                          </Button>
-                        }
-                      />
-                      <DropdownMenuContent align="end">
-                        {isTeamOwner && (
-                          <DropdownMenuItem
-                            onClick={() => void handleUpdateRole(user)}
-                          >
-                            <UserCogIcon />
-                            {user.role === "admin"
-                              ? t("admin.makeMember")
-                              : t("admin.makeAdmin")}
-                          </DropdownMenuItem>
-                        )}
-                        {(user.role === "member" ||
-                          user.role === "reader" ||
-                          user.role === null) && (
-                          <>
-                            <DropdownMenuItem
-                              onClick={() => void handleSetReader(user, 30)}
-                            >
-                              <EyeIcon />
-                              {user.role === "reader"
-                                ? t("admin.renewReader30")
-                                : t("admin.makeReader30")}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => void handleSetReader(user, 365)}
-                            >
-                              <EyeIcon />
-                              {user.role === "reader"
-                                ? t("admin.renewReader365")
-                                : t("admin.makeReader365")}
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                        {user.role === "reader" && (
-                          <DropdownMenuItem
-                            onClick={() => void handleRevokeReader(user)}
-                          >
-                            <EyeOffIcon />
-                            {t("admin.revokeReader")}
-                          </DropdownMenuItem>
-                        )}
-                        {(isTeamOwner || user.role === "member") && (
-                          <DropdownMenuItem
-                            onClick={() => void handleResetPassword(user)}
-                          >
-                            <KeyRoundIcon />
-                            {t("admin.resetPassword")}
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(user)}
-                        >
-                          <Trash2Icon />
-                          {t("admin.deleteUser")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
+                  {user.role !== "owner" &&
+                    (() => {
+                      const canChangeRole = isTeamOwner;
+                      const canManageReader =
+                        user.role === "member" ||
+                        user.role === "reader" ||
+                        user.role === null;
+                      const canRevokeReader = user.role === "reader";
+                      const canResetPassword =
+                        isTeamOwner || user.role === "member";
+                      const canDelete = isTeamOwner || user.role !== "admin";
+                      const hasNonDeleteActions =
+                        canChangeRole ||
+                        canManageReader ||
+                        canRevokeReader ||
+                        canResetPassword;
+                      if (!hasNonDeleteActions && !canDelete) return null;
+                      return (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                aria-label={t("admin.memberActions")}
+                                size="icon-sm"
+                                type="button"
+                                variant="ghost"
+                                className="size-7 cursor-pointer text-tone-ink-muted hover:text-tone-ink"
+                              >
+                                <MoreHorizontalIcon className="size-4" />
+                              </Button>
+                            }
+                          />
+                          <DropdownMenuContent align="end">
+                            {canChangeRole && (
+                              <DropdownMenuItem
+                                onClick={() => void handleUpdateRole(user)}
+                              >
+                                <UserCogIcon />
+                                {user.role === "admin"
+                                  ? t("admin.makeMember")
+                                  : t("admin.makeAdmin")}
+                              </DropdownMenuItem>
+                            )}
+                            {canManageReader && (
+                              <>
+                                <DropdownMenuItem
+                                  onClick={() => void handleSetReader(user, 30)}
+                                >
+                                  <EyeIcon />
+                                  {user.role === "reader"
+                                    ? t("admin.renewReader30")
+                                    : t("admin.makeReader30")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    void handleSetReader(user, 365)
+                                  }
+                                >
+                                  <EyeIcon />
+                                  {user.role === "reader"
+                                    ? t("admin.renewReader365")
+                                    : t("admin.makeReader365")}
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                            {canRevokeReader && (
+                              <DropdownMenuItem
+                                onClick={() => void handleRevokeReader(user)}
+                              >
+                                <EyeOffIcon />
+                                {t("admin.revokeReader")}
+                              </DropdownMenuItem>
+                            )}
+                            {canResetPassword && (
+                              <DropdownMenuItem
+                                onClick={() => void handleResetPassword(user)}
+                              >
+                                <KeyRoundIcon />
+                                {t("admin.resetPassword")}
+                              </DropdownMenuItem>
+                            )}
+                            {hasNonDeleteActions && canDelete && (
+                              <DropdownMenuSeparator />
+                            )}
+                            {canDelete && (
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(user)}
+                              >
+                                <Trash2Icon />
+                                {t("admin.deleteUser")}
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    })()}
                 </div>
               </div>
             );

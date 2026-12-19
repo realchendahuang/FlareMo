@@ -29,7 +29,7 @@ export function VoiceCaptureBar({
 }) {
   const { t } = useI18n();
   return (
-    <div className="tone-glass-floating absolute inset-x-4 bottom-12 z-[var(--tone-z-popover)] flex items-center gap-3 rounded-[var(--tone-radius-md)] border border-tone-border bg-tone-popover px-3 py-2.5 text-tone-ink shadow-[var(--tone-shadow-popover)] motion-safe:animate-rise">
+    <div className="tone-glass-floating absolute inset-x-4 bottom-12 z-[var(--tone-z-popover)] flex items-center gap-3 rounded-[var(--tone-radius-md)] border border-tone-border px-3 py-2.5 text-tone-ink shadow-[var(--tone-shadow-popover)] motion-safe:animate-rise">
       {capture.state === "recording" || capture.state === "reconnecting" ? (
         <>
           <span

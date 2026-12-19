@@ -63,7 +63,7 @@ function CommentRow({
           <span className="truncate font-medium text-tone-ink">{name}</span>
           <span aria-hidden="true">·</span>
           <time
-            className="shrink-0"
+            className="tone-tabular shrink-0"
             dateTime={comment.create_time}
             title={formatMemoTime(comment.create_time, locale)}
           >
@@ -197,7 +197,7 @@ function CommentComposer({
             setActiveIndex(0);
           }}
           onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (showSuggestions) {
               if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
@@ -360,7 +360,13 @@ export function MemoComments({
     if (inline || scrolledRef.current || !commentsQuery.data) return;
     if (window.location.hash !== "#comments") return;
     scrolledRef.current = true;
-    sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    sectionRef.current?.scrollIntoView({
+      block: "start",
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
   }, [commentsQuery.data, inline]);
 
   return (
@@ -404,12 +410,12 @@ export function MemoComments({
           </span>
           <Button
             disabled={commentsQuery.isFetching}
+            loading={commentsQuery.isFetching}
             size="xs"
             type="button"
             variant="outline"
             onClick={() => void commentsQuery.refetch()}
           >
-            {commentsQuery.isFetching && <Spinner data-icon="inline-start" />}
             {t("common.retry")}
           </Button>
         </div>

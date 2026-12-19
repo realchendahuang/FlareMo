@@ -8,7 +8,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/i18n";
 
 /**
@@ -39,12 +38,11 @@ export function QueryErrorState({
       </EmptyHeader>
       <EmptyContent>
         <Button
-          disabled={isRetrying}
+          loading={isRetrying}
           size="sm"
           variant="outline"
           onClick={onRetry}
         >
-          {isRetrying && <Spinner data-icon="inline-start" />}
           {t("common.retry")}
         </Button>
       </EmptyContent>

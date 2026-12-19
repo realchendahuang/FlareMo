@@ -2,7 +2,8 @@ import { useLoaderData, useLocation } from "@tanstack/react-router";
 import {
   Bot,
   Database,
-  Layers,
+  Download,
+  FileText,
   ShieldCheck,
   Users,
   WifiOff,
@@ -20,7 +21,15 @@ import { FaqSection } from "./home/faq-section";
 import { Hero } from "./home/hero-section";
 import { ScreenshotsSection } from "./home/screenshots-section";
 
-const FEATURE_ICONS = [ShieldCheck, Database, WifiOff, Bot, Users, Layers];
+const FEATURE_ICONS = [
+  ShieldCheck,
+  Database,
+  WifiOff,
+  Bot,
+  Users,
+  Download,
+  FileText,
+];
 
 export function HomePage() {
   const { pathname } = useLocation();
@@ -35,13 +44,12 @@ export function HomePage() {
       <Hero home={home} locale={locale} />
       <InteractiveShowcase showcase={showcase} />
       <BentoFeatures
-        badge={home.featuresBadge}
         heading={home.featuresHeading}
         icons={FEATURE_ICONS}
         items={home.features}
-        subtitle={home.featuresSubtitle}
       />
       <ScreenshotsSection
+        alt={home.screenshotsAlt}
         heading={home.screenshotsHeading}
         locale={locale}
         subtitle={home.screenshotsSubtitle}
@@ -50,7 +58,6 @@ export function HomePage() {
         heading={home.comparisonHeading}
         locale={locale}
         rows={home.comparisonRows}
-        subtitle={home.comparisonSubtitle}
       />
       <EcosystemSection locale={locale} />
       <CardGallerySection locale={locale} />

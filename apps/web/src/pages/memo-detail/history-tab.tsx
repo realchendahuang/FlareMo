@@ -90,6 +90,7 @@ export function HistoryTab({
 }) {
   const { t } = useI18n();
   const [expandedName, setExpandedName] = useState<string | null>(null);
+  const [restoringName, setRestoringName] = useState<string | null>(null);
 
   return (
     <TabsContent className="flex flex-col gap-2.5 pt-4" value="history">
@@ -110,11 +111,15 @@ export function HistoryTab({
             canManage={canManage}
             currentContent={context.memo.content}
             expanded={expanded}
+            isRestoring={restorePending && restoringName === revision.name}
             key={revision.name}
             locale={locale}
             restorePending={restorePending}
             revision={revision}
-            onRestore={() => onRestore(revision.name)}
+            onRestore={() => {
+              setRestoringName(revision.name);
+              onRestore(revision.name);
+            }}
             onToggleExpand={() =>
               setExpandedName((prev) =>
                 prev === revision.name ? null : revision.name,
@@ -131,6 +136,7 @@ function RevisionItem({
   canManage,
   currentContent,
   expanded,
+  isRestoring = false,
   locale,
   restorePending,
   revision,
@@ -140,6 +146,7 @@ function RevisionItem({
   canManage: boolean;
   currentContent: string;
   expanded: boolean;
+  isRestoring?: boolean;
   locale: string;
   restorePending: boolean;
   revision: MemoContext["revisions"][number];
@@ -187,6 +194,7 @@ function RevisionItem({
           {canManage && (
             <Button
               disabled={restorePending}
+              loading={isRestoring}
               size="sm"
               type="button"
               variant="outline"

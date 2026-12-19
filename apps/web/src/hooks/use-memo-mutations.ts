@@ -127,7 +127,6 @@ export function useMemoMutations() {
     mutationFn: renameTag,
     onError: (error) => {
       handleMutationError(error);
-      toast.error(t("explorer.tagRenameFailed"));
     },
     onSettled: () => void invalidateWorkspace(),
   });
@@ -136,7 +135,6 @@ export function useMemoMutations() {
     mutationFn: deleteTag,
     onError: (error) => {
       handleMutationError(error);
-      toast.error(t("explorer.tagDeleteFailed"));
     },
     onSuccess: () => toast.success(t("explorer.tagDeleted")),
     onSettled: () => void invalidateWorkspace(),
@@ -168,7 +166,7 @@ export function useMemoMutations() {
       optimisticallyPatchMemo(queryClient, id, memoPatchFromUpdate(input)),
     onSuccess: (_data, variables) => {
       if (variables.input.status === "archived") {
-        toast.success(t("toast.saved"), {
+        toast.success(t("memo.stateArchived"), {
           action: {
             label: t("common.undo"),
             onClick: () => {

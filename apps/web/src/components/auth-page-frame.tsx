@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { FlareMoLogo } from "@/components/flaremo-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -9,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
+import { TIMELINE_SEARCH } from "@/lib/timeline-search";
 
 export function AuthPageFrame({
   children,
@@ -27,7 +29,13 @@ export function AuthPageFrame({
     <main className="grid min-h-svh lg:grid-cols-2" data-auth-page>
       <aside className="relative hidden overflow-hidden bg-tone-subtle lg:flex lg:flex-col lg:justify-between lg:border-e lg:border-tone-border lg:p-12">
         <div className="flex items-center gap-2.5">
-          <FlareMoLogo labelClassName="text-lg" markClassName="size-8" />
+          <Link
+            className="tone-focus rounded-[var(--tone-radius-sm)]"
+            search={{ ...TIMELINE_SEARCH }}
+            to="/"
+          >
+            <FlareMoLogo labelClassName="text-lg" markClassName="size-8" />
+          </Link>
         </div>
         <div className="relative max-w-md">
           <span
@@ -39,31 +47,37 @@ export function AuthPageFrame({
           </h1>
         </div>
       </aside>
-      <div className="relative flex items-center justify-center bg-tone-bg px-4 py-8">
-        <header className="absolute inset-x-0 top-0 flex items-center justify-between p-4 lg:justify-end">
-          <span className="lg:hidden">
+      <div className="relative flex min-h-svh flex-col bg-tone-bg">
+        <header className="flex shrink-0 items-center justify-between p-4 lg:absolute lg:inset-x-0 lg:top-0 lg:justify-end">
+          <Link
+            className="tone-focus rounded-[var(--tone-radius-sm)] lg:hidden"
+            search={{ ...TIMELINE_SEARCH }}
+            to="/"
+          >
             <FlareMoLogo labelClassName="text-lg" markClassName="size-7" />
-          </span>
+          </Link>
           <LocaleSwitcher />
         </header>
-        <Card className="w-full max-w-[400px] gap-5 py-6 shadow-[var(--tone-shadow-card)] [--card-spacing:--spacing(6)]">
-          <CardHeader className="gap-2">
-            {eyebrow ? (
-              <span className="text-[13px] font-medium text-tone-accent-ink">
-                {eyebrow}
-              </span>
-            ) : null}
-            <CardTitle className="text-xl font-semibold tracking-tight">
-              {title}
-            </CardTitle>
-            {description ? (
-              <CardDescription className="text-sm leading-6 text-pretty">
-                {description}
-              </CardDescription>
-            ) : null}
-          </CardHeader>
-          <CardContent>{children}</CardContent>
-        </Card>
+        <div className="flex flex-1 items-center justify-center px-4 pb-8 pt-2 lg:py-8">
+          <Card className="w-full max-w-[400px] gap-5 py-6 shadow-[var(--tone-shadow-card)] [--card-spacing:--spacing(6)]">
+            <CardHeader className="gap-2">
+              {eyebrow ? (
+                <span className="text-[13px] font-medium text-tone-accent-ink">
+                  {eyebrow}
+                </span>
+              ) : null}
+              <CardTitle className="text-xl font-semibold tracking-tight">
+                {title}
+              </CardTitle>
+              {description ? (
+                <CardDescription className="text-sm leading-6 text-pretty">
+                  {description}
+                </CardDescription>
+              ) : null}
+            </CardHeader>
+            <CardContent>{children}</CardContent>
+          </Card>
+        </div>
       </div>
     </main>
   );

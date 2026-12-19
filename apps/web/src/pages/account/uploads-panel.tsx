@@ -36,6 +36,7 @@ export function UploadsPanel() {
           }
           action={
             <Switch
+              aria-label={t("uploads.imageCompression")}
               checked={imageCompression}
               onCheckedChange={(checked) => {
                 setImageCompressionState(checked);
@@ -54,6 +55,7 @@ export function UploadsPanel() {
           }
           action={
             <Switch
+              aria-label={t("uploads.audioCompression")}
               checked={audioCompression}
               onCheckedChange={(checked) => {
                 setAudioCompressionState(checked);

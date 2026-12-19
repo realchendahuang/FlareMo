@@ -1,23 +1,19 @@
 import type { HomeContent } from "../copy";
 
 export const EN_HOME: HomeContent = {
-  heroEyebrow: "Open-source · Cloudflare-native · Knowledge Management",
   heroTitleLine1: "Zero servers to run.",
   heroTitleLine2: "An AI-native second brain.",
   heroSubtitle:
     "Write on Cloudflare's edge and let notes grow into tasks, articles and a searchable knowledge base — the same notes your AI agents can read and write over MCP.",
   primaryCta: "Read Deploy Guide",
-  secondaryCta: "View on GitHub",
+  secondaryCta: "Browse GitHub",
   heroFacts: [
     { label: "D1 storage", value: "5 GB", detail: "~2.5M text notes" },
     { label: "R2 storage", value: "10 GB", detail: "~10k photos · $0 egress" },
     { label: "Edge network", value: "300+", detail: "locations, sub-100ms" },
     { label: "Time to deploy", value: "5 min", detail: "from clone to live" },
   ],
-  featuresBadge: "Why FlareMo",
   featuresHeading: "Engineered for Focus and Longevity",
-  featuresSubtitle:
-    "Skip server maintenance. Build a second brain that stays on.",
   features: [
     {
       title: "Durable by default",
@@ -55,10 +51,7 @@ export const EN_HOME: HomeContent = {
         "Quick notes stay quick; long-form gets a full-screen canvas. Schedule a note for a day and its to-dos become tasks, synced both ways. See Today, Next 7 days, or a project board, with due-day reminders and optional Web Push.",
     },
   ],
-  comparisonBadge: "Side-by-Side",
   comparisonHeading: "Three ways to self-host, side by side",
-  comparisonSubtitle:
-    "Comparing Cloudflare Serverless against home NAS and traditional VPS self-hosting",
   comparisonRows: [
     {
       label: "Data Location",
@@ -100,6 +93,11 @@ export const EN_HOME: HomeContent = {
   screenshotsHeading: "A look inside",
   screenshotsSubtitle:
     "Light, dark, and on your phone — real captures from the shipped app, not a mock.",
+  screenshotsAlt: {
+    light: "FlareMo desktop interface in light mode",
+    dark: "FlareMo desktop interface in dark mode",
+    mobile: "FlareMo mobile interface",
+  },
   faqHeading: "Frequently Asked Questions",
   faqItems: [
     {

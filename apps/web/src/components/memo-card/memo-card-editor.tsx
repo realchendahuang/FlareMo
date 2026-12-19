@@ -321,7 +321,13 @@ export function MemoCardEditor({
       className="flex flex-col gap-2.5 rounded-[var(--tone-radius-md)] motion-safe:animate-fade data-[dragging=true]:bg-tone-accent-soft data-[dragging=true]:ring-2 data-[dragging=true]:ring-tone-accent-border"
       data-dragging={isDraggingFiles ? "true" : undefined}
       onKeyDown={(event) => {
-        if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+        if (
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing ||
+          event.keyCode === 229
+        ) {
+          return;
+        }
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
@@ -517,18 +523,18 @@ export function MemoCardEditor({
             disabled={isSaving}
             size="sm"
             type="button"
-            variant={confirmDiscard ? "destructive" : "ghost"}
-            onClick={onCancel}
+            variant={confirmDiscard ? "destructive" : "outline"}
+            onClick={requestEscapeCancel}
           >
             {t("common.cancel")}
           </Button>
           <Button
-            disabled={isSaving || isUploading || !canSave}
+            disabled={isUploading || !canSave}
+            loading={isSaving}
             size="sm"
             type="button"
             onClick={submitSave}
           >
-            {isSaving && <Spinner data-icon="inline-start" />}
             {t("common.save")}
           </Button>
         </div>

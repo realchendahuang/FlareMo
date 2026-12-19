@@ -232,13 +232,6 @@
   }
 }
 
-@utility icon-dock {
-  border-radius: var(--tone-radius-md);
-  corner-shape: var(--tone-corner-shape);
-  background-color: var(--tone-bg-subtle);
-  box-shadow: var(--tone-shadow-border);
-}
-
 @keyframes tab-in {
   from {
     opacity: 0;

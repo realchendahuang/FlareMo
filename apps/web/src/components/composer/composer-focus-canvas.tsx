@@ -236,7 +236,7 @@ export function ComposerFocusCanvas({
       <DialogPortal>
         <DialogPrimitive.Backdrop
           data-slot="composer-canvas-backdrop"
-          className="fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-bg/80 duration-200 ease-signal supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
+          className="fixed inset-0 isolate z-[var(--tone-z-modal)] bg-tone-bg/92 duration-200 ease-signal data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
         />
         <DialogPrimitive.Popup
           data-slot="composer-canvas-popup"

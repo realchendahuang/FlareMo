@@ -38,7 +38,7 @@ export function WorkspaceFilterChips({
       .length > 1;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs text-tone-ink-muted motion-safe:animate-rise">
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-tone-ink-muted">
       {query.trim() && !dayFilter && !isSemanticSearch && (
         <span className="flex h-7 items-center gap-1.5 rounded-[var(--tone-radius-sm)] bg-tone-subtle px-2 text-tone-ink-secondary">
           {t("search.globalScope")}

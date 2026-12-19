@@ -65,7 +65,7 @@ export function ComposerCanvasToolbar({
   const { t } = useI18n();
   const attachmentInputId = `flaremo-canvas-attachment-${useId()}`;
   return (
-    <div className="tone-no-scrollbar flex min-w-0 items-center gap-0.5 sm:gap-1 overflow-x-auto py-0.5 [mask-image:linear-gradient(to_right,black_calc(100%-16px),transparent)] sm:[mask-image:none]">
+    <div className="tone-no-scrollbar flex min-w-0 items-center gap-0.5 sm:gap-1 overflow-x-auto py-0.5">
       {/* Headings */}
       <Button
         aria-label={t("article.toolH2")}

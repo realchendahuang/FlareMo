@@ -145,7 +145,7 @@ const EMAIL_FONT_STACK =
   'Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
 
 function actionButtonHtml(url: string, label: string) {
-  return `<p style="margin:20px 0"><a class="tone-btn" href="${url}" style="display:inline-block;background:#1a1a17;background:var(--tone-primary,#1a1a17);color:#fdfdfc;color:var(--tone-ink-on-primary,#fdfdfc);text-decoration:none;font-size:14px;font-weight:500;line-height:1.25;padding:10px 18px;border-radius:10px">${label}</a></p>`;
+  return `<p style="margin:20px 0"><a class="tone-btn" href="${url}" style="display:inline-block;background:#1a1a17;background:var(--tone-primary,#1a1a17);color:#fdfdfc;color:var(--tone-ink-on-primary,#fdfdfc);text-decoration:none;font-size:14px;font-weight:500;line-height:1.25;padding:12px 20px;min-height:44px;box-sizing:border-box;border-radius:10px">${label}</a></p>`;
 }
 
 function footerHtml(
@@ -269,18 +269,17 @@ export async function sendTestEmail(
   db: SendDb,
   config: EmailSendConfig,
   to: string,
+  acceptLanguage?: string | null,
 ): Promise<boolean> {
   if (config.provider === "none" || !config.from) return false;
+  const locale: EmailLocale = acceptLanguage
+    ? pickEmailLocale(acceptLanguage)
+    : "zh-CN";
+  const copy = emailCopy(locale).testEmail;
   return deliverEmail(env, db, {
     to,
-    subject: "FlareMo — 邮件配置测试成功 / test email",
-    html: emailHtml(
-      "zh-CN",
-      "邮件配置测试成功",
-      "这封邮件确认当前实例的交易邮件配置可用。",
-      "",
-      "",
-    ),
-    text: "FlareMo 邮件配置测试成功 / FlareMo test email: your email configuration works.",
+    subject: copy.subject,
+    html: emailHtml(locale, copy.heading, copy.body, "", ""),
+    text: copy.text,
   });
 }

@@ -172,16 +172,13 @@ export function NotificationList({ onNavigate }: { onNavigate?: () => void }) {
             type="button"
             onClick={() => activate(notification)}
           >
-            <span
+            <Icon
+              aria-hidden="true"
               className={cn(
-                "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[var(--tone-radius-sm)]",
-                unread
-                  ? "border border-tone-border bg-tone-surface text-tone-ink shadow-[var(--tone-shadow-xs)]"
-                  : "bg-tone-subtle text-tone-ink-muted",
+                "mt-0.5 size-4 shrink-0",
+                unread ? "text-tone-ink" : "text-tone-ink-muted",
               )}
-            >
-              <Icon className="size-3.5" />
-            </span>
+            />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span
                 className={cn(

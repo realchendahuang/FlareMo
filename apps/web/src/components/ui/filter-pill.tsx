@@ -29,10 +29,11 @@ export function FilterPill({
 }: FilterPillProps) {
   return (
     <button
+      aria-pressed={active}
       type="button"
       onClick={onClick}
       className={cn(
-        "tone-pill tone-focus inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--tone-radius-pill)] border px-3 text-xs font-medium transition-colors select-none",
+        "tone-pill tone-focus inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--tone-radius-pill)] border px-3 text-xs font-medium select-none",
         active
           ? "border-tone-primary bg-tone-primary text-tone-primary-fg"
           : variant === "sub"
