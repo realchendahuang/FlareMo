@@ -137,23 +137,62 @@ export function MemoVisibilityDialog({
           <DialogTitle>{t("memo.visibilityAndShare")}</DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col divide-y divide-tone-border-subtle py-1">
+        <div
+          aria-label={t("memo.visibilityAndShare")}
+          className="flex flex-col divide-y divide-tone-border-subtle py-1"
+          role="radiogroup"
+          onKeyDown={(event) => {
+            if (
+              event.key !== "ArrowDown" &&
+              event.key !== "ArrowUp" &&
+              event.key !== "ArrowRight" &&
+              event.key !== "ArrowLeft"
+            ) {
+              return;
+            }
+            const radios = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                '[role="radio"]:not(:disabled)',
+              ),
+            );
+            if (radios.length === 0) return;
+            const current = radios.indexOf(
+              document.activeElement as HTMLButtonElement,
+            );
+            if (current < 0) return;
+            event.preventDefault();
+            const isRtl = document.documentElement.dir === "rtl";
+            const forward =
+              event.key === "ArrowDown" ||
+              (event.key === "ArrowRight" && !isRtl) ||
+              (event.key === "ArrowLeft" && isRtl);
+            const next =
+              radios[
+                (current + (forward ? 1 : -1) + radios.length) % radios.length
+              ];
+            next?.focus();
+            next?.click();
+          }}
+        >
           {options.map((option) => {
             const Icon = option.icon;
             const isSelected = memo.visibility === option.value;
             return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={isSelected}
-                disabled={isUpdating}
-                onClick={() => void handleSelectVisibility(option.value)}
+              <Button
+                aria-checked={isSelected}
                 className={cn(
-                  "tone-focus flex w-full cursor-pointer items-center gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-3 text-start disabled:pointer-events-none disabled:cursor-wait disabled:text-tone-ink-disabled",
+                  "h-auto min-h-11 w-full justify-start gap-3 rounded-[var(--tone-radius-md)] px-2.5 py-3 text-start whitespace-normal disabled:cursor-wait disabled:text-tone-ink-disabled disabled:opacity-100",
                   isSelected
-                    ? "bg-tone-selected text-tone-ink"
+                    ? "bg-tone-selected text-tone-ink hover:bg-tone-selected"
                     : "text-tone-ink hover:bg-tone-hover",
                 )}
+                disabled={isUpdating}
+                key={option.value}
+                role="radio"
+                tabIndex={isSelected ? 0 : -1}
+                type="button"
+                variant="ghost"
+                onClick={() => void handleSelectVisibility(option.value)}
               >
                 <Icon
                   aria-hidden="true"
@@ -162,18 +201,18 @@ export function MemoVisibilityDialog({
                     isSelected ? "text-tone-accent-ink" : "text-tone-ink-muted",
                   )}
                 />
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-sm font-medium text-tone-ink">
                     {option.label}
                   </span>
                   <span className="text-[13px] font-normal text-tone-ink-muted">
                     {option.description}
                   </span>
-                </div>
+                </span>
                 {isSelected && (
                   <CheckIcon className="size-4 shrink-0 text-tone-accent-ink" />
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
