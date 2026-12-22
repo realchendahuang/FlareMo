@@ -3,7 +3,7 @@ import {
   setUserRegistrationAllowed,
 } from "@flaremo/domain";
 import type { Hono } from "hono";
-import type { HonoBindings } from "../../context";
+import { type HonoBindings, invalidateOauthAuthCache } from "../../context";
 import { jsonError } from "../../http";
 import { zValidator } from "../../validated";
 import { ownerContext, updateSettingsSchema } from "./context";
@@ -33,6 +33,7 @@ export function registerSettingsRoutes(app: Hono<HonoBindings>) {
           db,
           c.req.valid("json").registration_open,
         );
+        invalidateOauthAuthCache(c.env);
         return c.json({
           registration_open: await getUserRegistrationAllowed(db),
         });

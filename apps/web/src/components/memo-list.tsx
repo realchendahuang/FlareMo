@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import type { Attachment, Memo, MemoVisibility, Share } from "@/api";
-import { MemoVisibilityDialog } from "@/components/memo-visibility-dialog";
 import { QueryErrorState } from "@/components/query-error-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -42,11 +41,16 @@ import { getMemoResourceId } from "@/lib/memo";
 import { MemoCard } from "./memo-card";
 import { MemoTaskProvider } from "./memo-card/memo-task-context";
 
-// The share-image dialog pulls in html-to-image and the plugin card registry;
-// keep it out of the entry chunk — it only downloads on first open.
+// The share-image and visibility dialogs only open on demand; keep them out
+// of the entry chunk so `/` stays lean.
 const ShareImageDialog = lazy(() =>
   import("@/components/share-image-dialog").then((module) => ({
     default: module.ShareImageDialog,
+  })),
+);
+const MemoVisibilityDialog = lazy(() =>
+  import("@/components/memo-visibility-dialog").then((module) => ({
+    default: module.MemoVisibilityDialog,
   })),
 );
 
@@ -208,8 +212,8 @@ function VirtualizedCards({
     const measureMargin = () => {
       // Distance from the scroll container's content origin to this list. The
       // timeline renders the composer, chips and the "on this day" banner above
-      // it; re-measuring when siblings resize (e.g. composer expanding) keeps
-      // virtualized hit-testing accurate.
+      // it; re-measuring when preceding siblings resize keeps virtualized
+      // hit-testing accurate without re-triggering on our own height updates.
       const elementRect = element.getBoundingClientRect();
       const parentRect = parent.getBoundingClientRect();
       const next = elementRect.top - parentRect.top + parent.scrollTop;
@@ -217,12 +221,38 @@ function VirtualizedCards({
     };
     measureMargin();
 
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measureMargin);
-    if (element.parentElement) observer.observe(element.parentElement);
-    return () => observer.disconnect();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- listRef is a ref (its identity never changes) and `memos.length` is the deliberate re-measure trigger, not a value the effect reads.
-  }, [memos.length]);
+    const container = element.parentElement;
+    if (!container) return;
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measureMargin)
+        : null;
+    const observePrecedingSiblings = () => {
+      if (!resizeObserver) return;
+      resizeObserver.disconnect();
+      for (const child of Array.from(container.children)) {
+        if (child === element) break;
+        resizeObserver.observe(child);
+      }
+    };
+    observePrecedingSiblings();
+
+    const mutationObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            observePrecedingSiblings();
+            measureMargin();
+          })
+        : null;
+    mutationObserver?.observe(container, { childList: true });
+
+    return () => {
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- listRef is a ref whose identity never changes; sibling DOM changes are tracked via MutationObserver + ResizeObserver.
+  }, []);
 
   const virtualizer = useVirtualizer({
     count: memos.length,
@@ -649,49 +679,51 @@ export const MemoList = memo(function MemoList({
         </Suspense>
       )}
       {visibilityDialog && (
-        <MemoVisibilityDialog
-          hasTeam={hasTeam}
-          memo={visibilityDialog.memo}
-          open={visibilityDialog.open}
-          onOpenChange={(open) => {
-            if (!open) {
-              setVisibilityDialog((current) =>
-                current ? { ...current, open: false } : current,
-              );
-            }
-          }}
-          onRevokeShare={onRevokeShare}
-          onShare={onShare}
-          onUpdateVisibility={async (visibility) => {
-            const target = visibilityDialog.memo;
-            const id = getMemoResourceId(target);
-            await onUpdate(id, {
-              content: target.content,
-              visibility,
-            });
-            if (visibility === "public") {
-              // Public provisioning creates the share link in the next step;
-              // keep the dialog open so it can be copied, and reflect the new
-              // visibility in the pressed option.
-              setVisibilityDialog((current) =>
-                current
-                  ? { ...current, memo: { ...current.memo, visibility } }
-                  : current,
-              );
-            } else {
-              setVisibilityDialog((current) =>
-                current
-                  ? {
-                      ...current,
-                      memo: { ...current.memo, visibility },
-                      open: false,
-                    }
-                  : current,
-              );
-            }
-          }}
-          share={sharesByMemo.get(visibilityDialog.memo.name)}
-        />
+        <Suspense fallback={null}>
+          <MemoVisibilityDialog
+            hasTeam={hasTeam}
+            memo={visibilityDialog.memo}
+            open={visibilityDialog.open}
+            onOpenChange={(open) => {
+              if (!open) {
+                setVisibilityDialog((current) =>
+                  current ? { ...current, open: false } : current,
+                );
+              }
+            }}
+            onRevokeShare={onRevokeShare}
+            onShare={onShare}
+            onUpdateVisibility={async (visibility) => {
+              const target = visibilityDialog.memo;
+              const id = getMemoResourceId(target);
+              await onUpdate(id, {
+                content: target.content,
+                visibility,
+              });
+              if (visibility === "public") {
+                // Public provisioning creates the share link in the next step;
+                // keep the dialog open so it can be copied, and reflect the new
+                // visibility in the pressed option.
+                setVisibilityDialog((current) =>
+                  current
+                    ? { ...current, memo: { ...current.memo, visibility } }
+                    : current,
+                );
+              } else {
+                setVisibilityDialog((current) =>
+                  current
+                    ? {
+                        ...current,
+                        memo: { ...current.memo, visibility },
+                        open: false,
+                      }
+                    : current,
+                );
+              }
+            }}
+            share={sharesByMemo.get(visibilityDialog.memo.name)}
+          />
+        </Suspense>
       )}
     </MemoTaskProvider>
   );

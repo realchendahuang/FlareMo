@@ -1,8 +1,10 @@
 import type { Editor } from "@tiptap/react";
 import {
   type Dispatch,
+  lazy,
   memo,
   type SetStateAction,
+  Suspense,
   useCallback,
   useRef,
   useState,
@@ -13,11 +15,20 @@ import {
   MemoCardBody,
   MemoCommentButton,
 } from "@/components/memo-card/memo-card-body";
-import { MemoCardEditor } from "@/components/memo-card/memo-card-editor";
 import { MemoCardHeader } from "@/components/memo-card/memo-card-header";
 import { useMemoCardActions } from "@/components/memo-card/use-memo-card-actions";
-import { MemoComments } from "@/components/memo-comments";
 import { cn } from "@/lib/utils";
+
+const MemoCardEditor = lazy(() =>
+  import("@/components/memo-card/memo-card-editor").then((module) => ({
+    default: module.MemoCardEditor,
+  })),
+);
+const MemoComments = lazy(() =>
+  import("@/components/memo-comments").then((module) => ({
+    default: module.MemoComments,
+  })),
+);
 
 type MemoCardProps = {
   memo: Memo;
@@ -210,16 +221,18 @@ export const MemoCard = memo(function MemoCard({
         onRequestVisibility={onRequestVisibility}
       />
       {isEditing ? (
-        <MemoCardEditor
-          attachments={attachments}
-          content={draftContent}
-          editorRef={editEditorRef}
-          initialContent={memo.content}
-          isSaving={isSaving}
-          onCancel={stopEditing}
-          onContentChange={setDraftContent}
-          onSave={saveEditing}
-        />
+        <Suspense fallback={<div className="min-h-7" aria-hidden="true" />}>
+          <MemoCardEditor
+            attachments={attachments}
+            content={draftContent}
+            editorRef={editEditorRef}
+            initialContent={memo.content}
+            isSaving={isSaving}
+            onCancel={stopEditing}
+            onContentChange={setDraftContent}
+            onSave={saveEditing}
+          />
+        </Suspense>
       ) : (
         <MemoCardBody
           attachments={attachments}
@@ -234,13 +247,15 @@ export const MemoCard = memo(function MemoCard({
         />
       )}
       {commentsOpen && !isEditing && canOpenThread && (
-        <MemoComments
-          autoFocus={focusReply}
-          canComment
-          memoId={memo.id}
-          mentions={commentsEnabled && memo.visibility !== "private"}
-          variant="inline"
-        />
+        <Suspense fallback={null}>
+          <MemoComments
+            autoFocus={focusReply}
+            canComment
+            memoId={memo.id}
+            mentions={commentsEnabled && memo.visibility !== "private"}
+            variant="inline"
+          />
+        </Suspense>
       )}
     </article>
   );

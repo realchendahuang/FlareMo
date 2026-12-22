@@ -1,5 +1,3 @@
-import { animate } from "motion";
-import { motion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -17,14 +15,8 @@ export const springPop = {
   damping: 26,
 };
 
-/* ============ SSR 安全入场：hydration 不改变首帧可见状态 ============ */
+/* ============ SSR 安全入场：零运行时动效库依赖 ============ */
 
-/**
- * hydration 前渲染普通元素（SSR/首帧内容完整可见，不伤 SEO/LCP）。挂载后
- * 换成 motion 元素时禁止重新应用 hidden 初始态，避免 Hero 已经可见却在
- * hydration 后短暂变透明。进入视口的元素仍保留 motion transition，首帧
- * 以最终状态为准也让隐藏标签页恢复时直接显示可用内容。
- */
 export function useHydrated() {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
@@ -33,7 +25,7 @@ export function useHydrated() {
   return hydrated;
 }
 
-/** 系统「减弱动态」偏好（SSR 安全）；为真时所有动效组件直接渲染静态内容 */
+/** 系统「减弱动态」偏好（SSR 安全）；为真时所有动效直接渲染静态最终态 */
 export function useReducedMotionPreference() {
   const [reduced, setReduced] = useState(() => {
     if (
@@ -54,95 +46,42 @@ export function useReducedMotionPreference() {
   return reduced;
 }
 
-const entranceViewport = { once: true, margin: "0px 0px -64px 0px" } as const;
-
-/* ============ Reveal：区块入场（进入视口一次） ============ */
+/* ============ Reveal / RevealGroup / RevealItem / PopIn ============ */
+/* SSG 首帧已完全可见（不应用 hidden 初始态，避免 LCP/hydration 闪烁）。 */
 
 export function Reveal({
   children,
   className,
-  delay = 0,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
 }) {
-  const hydrated = useHydrated();
-  const reduced = useReducedMotionPreference();
-  if (!hydrated || reduced) return <div className={className}>{children}</div>;
-  return (
-    <motion.div
-      className={className}
-      initial={false}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={entranceViewport}
-      transition={{ duration: 0.22, ease: easeOutQuint, delay }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
-
-/* ============ RevealGroup + RevealItem：列表/网格错峰入场 ============ */
 
 export function RevealGroup({
   children,
   className,
-  stagger = 0.05,
 }: {
   children: ReactNode;
   className?: string;
   stagger?: number;
 }) {
-  const hydrated = useHydrated();
-  const reduced = useReducedMotionPreference();
-  if (!hydrated || reduced) return <div className={className}>{children}</div>;
-  return (
-    <motion.div
-      className={className}
-      initial={false}
-      whileInView="visible"
-      viewport={entranceViewport}
-      variants={{
-        hidden: {},
-        visible: {
-          transition: { staggerChildren: stagger, delayChildren: 0.03 },
-        },
-      }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 export function RevealItem({
   children,
   className,
-  y = 14,
 }: {
   children: ReactNode;
   className?: string;
   y?: number;
 }) {
-  return (
-    <motion.div
-      className={className}
-      initial={false}
-      variants={{
-        hidden: { opacity: 0, y },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.22, ease: easeOutQuint },
-        },
-      }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
-/** 轻量入场弹性 */
 export function PopIn({
   children,
   className,
@@ -150,25 +89,19 @@ export function PopIn({
   children: ReactNode;
   className?: string;
 }) {
-  const hydrated = useHydrated();
-  const reduced = useReducedMotionPreference();
-  if (!hydrated || reduced) return <div className={className}>{children}</div>;
-  return (
-    <motion.div
-      className={className}
-      initial={false}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={springPop}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 /* ============ AnimatedNumber：数字滚动（遵循 font-sans tone-tabular） ============ */
 
 function formatNumber(n: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(n);
+}
+
+/** Quintic ease-out approximation matching Tone UI deceleration. */
+function easeOut(t: number): number {
+  const inv = 1 - t;
+  return 1 - inv * inv * inv * inv * inv;
 }
 
 export function AnimatedNumber({
@@ -193,19 +126,26 @@ export function AnimatedNumber({
     started.current = true;
     if (
       reduced ||
+      typeof window === "undefined" ||
+      typeof window.requestAnimationFrame !== "function" ||
       (typeof document !== "undefined" &&
         document.visibilityState !== "visible")
     ) {
       setDisplay(value);
       return;
     }
-    const controls = animate(0, value, {
-      duration: 0.24,
-      delay: 0,
-      ease: [0.23, 1, 0.32, 1],
-      onUpdate: (v) => setDisplay(Math.round(v)),
-    });
-    return () => controls.stop();
+    const durationMs = 240;
+    const startTime = performance.now();
+    let frameId = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      setDisplay(Math.round(value * easeOut(progress)));
+      if (progress < 1) {
+        frameId = window.requestAnimationFrame(tick);
+      }
+    };
+    frameId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frameId);
   }, [value, reduced]);
 
   return (

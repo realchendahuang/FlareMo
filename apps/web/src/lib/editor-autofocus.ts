@@ -17,7 +17,7 @@ import type { Editor } from "@tiptap/react";
 export function focusEditorOnNextFrame(editor: Editor | null): () => void {
   if (!editor) return () => {};
   const frame = requestAnimationFrame(() => {
-    if (editor.isDestroyed) return;
+    if (editor.isDestroyed || editor.isFocused) return;
     try {
       editor.commands.focus("end");
     } catch {

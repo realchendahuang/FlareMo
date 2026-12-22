@@ -136,22 +136,8 @@ test("owner saves encrypted credentials through the UI and disables capture", as
 }) => {
   await page.goto("/account");
   await page.getByRole("button", { name: /语音服务|Voice service/i }).click();
-  // The enable switch sits on the pane itself, so flip it before the
-  // credential dialog opens — while that dialog is up, Radix marks the pane
-  // aria-hidden and role queries can no longer reach it.
-  //
-  // The Switch renders an unnamed `role="switch"` next to its label text
-  // rather than a labelled control, so a `getByRole("switch", { name })` query
-  // can never match; locate the row by its visible label and take the switch
-  // inside it. `:visible` picks the rendered responsive branch.
-  await page
-    .locator("div")
-    .filter({ hasText: /^Enable voice capture|^启用语音记录/ })
-    .locator('[role="switch"]:visible')
-    .first()
-    .click();
-  // The credential fields live behind the "凭据" dialog now; the pane
-  // itself only shows the status rows.
+  // Save encrypted credentials first — the enable switch auto-saves on click
+  // and rejects enabling until provider credentials exist on the server.
   await page
     .getByRole("button", { name: /^(凭据|Credentials)/i })
     .locator("visible=true")
@@ -175,7 +161,21 @@ test("owner saves encrypted credentials through the UI and disables capture", as
       .locator("visible=true")
       .first(),
   ).toBeVisible();
-  await expect(secretKey).toHaveValue("");
+  await expect(secretKey).toBeHidden();
+  // Now flip the enable switch on the pane and wait for its auto-save to commit.
+  const enableSwitch = page
+    .locator("div")
+    .filter({ hasText: /^Enable voice capture|^启用语音记录/ })
+    .locator('[role="switch"]:visible')
+    .first();
+  const enableResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/app/voice-settings") &&
+      response.request().method() === "PUT",
+  );
+  await enableSwitch.click();
+  expect((await enableResponse).ok()).toBe(true);
+  await expect(enableSwitch).toHaveAttribute("aria-checked", "true");
   const metadata = await page.request.get("/api/app/voice-settings");
   expect(await metadata.text()).not.toContain("e2e-not-a-real");
   const status = await page.request.get("/api/app/capture/status");

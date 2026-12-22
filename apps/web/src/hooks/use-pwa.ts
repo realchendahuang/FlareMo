@@ -148,7 +148,6 @@ export function usePwaUpdate(): PwaUpdateState {
   const [registration, setRegistration] = useState<PwaRegistrationLike | null>(
     null,
   );
-  const [hasController, setHasController] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const reloadingRef = useRef(false);
 
@@ -158,7 +157,6 @@ export function usePwaUpdate(): PwaUpdateState {
     if (!container) return;
 
     let cancelled = false;
-    setHasController(Boolean(container.controller));
 
     void ensurePwaServiceWorkerRegistration()
       .then((registered) => {
@@ -170,7 +168,6 @@ export function usePwaUpdate(): PwaUpdateState {
     // A controller appearing for the first time (or changing) means the active
     // worker was replaced. Reload only when the user asked for the update.
     const handleControllerChange = () => {
-      setHasController(true);
       if (reloadingRef.current) {
         window.location.reload();
       }
@@ -187,11 +184,11 @@ export function usePwaUpdate(): PwaUpdateState {
     if (!registration) return;
     const stop = watchServiceWorkerUpdate({
       registration,
-      hasController,
+      hasController: () => Boolean(navigator.serviceWorker?.controller),
       onUpdateAvailable: () => setUpdateAvailable(true),
     });
     return stop;
-  }, [registration, hasController]);
+  }, [registration]);
 
   const applyUpdate = useCallback(() => {
     if (!registration) return;

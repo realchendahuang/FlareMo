@@ -14,6 +14,7 @@ import { insertEmbeddingTask } from "./embedding-outbox";
 import { NotFoundError, ValidationError } from "./errors";
 import { createResourceId } from "./ids";
 import { notComment } from "./memo-comment-filter";
+import { escapeLike } from "./memos-query";
 import { insertMemosSseEvent } from "./memos-sse";
 import { insertMemosWebhookEvent } from "./memos-webhooks";
 import { scopedReadScope, type TeamViewer } from "./team-permissions";
@@ -234,6 +235,7 @@ export async function renameTag(
   if (!to) throw new ValidationError("destination tag is invalid");
   if (from === to) return { renamed: 0 };
 
+  const escapedFromPrefix = escapeLike(`${from}/`);
   const rows = await db
     .select({
       memoId: memoTags.memoId,
@@ -244,7 +246,10 @@ export async function renameTag(
     .where(
       and(
         eq(memoTags.userId, user.id),
-        or(eq(memoTags.tag, from), sql`${memoTags.tag} LIKE ${`${from}/%`}`),
+        or(
+          eq(memoTags.tag, from),
+          sql`${memoTags.tag} LIKE ${`${escapedFromPrefix}%`} ESCAPE '\\'`,
+        ),
       ),
     )
     .all();
@@ -289,7 +294,7 @@ export async function renameTag(
             eq(memoTags.userId, user.id),
             or(
               eq(memoTags.tag, from),
-              sql`${memoTags.tag} LIKE ${`${from}/%`}`,
+              sql`${memoTags.tag} LIKE ${`${escapedFromPrefix}%`} ESCAPE '\\'`,
             ),
             inArray(memoTags.memoId, chunkIds),
           ),

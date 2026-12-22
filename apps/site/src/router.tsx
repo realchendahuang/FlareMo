@@ -9,16 +9,22 @@ import { loadHomeContent } from "@/content/copy";
 import { loadShowcaseContent } from "@/content/showcase-i18n";
 import { getDoc } from "@/lib/docs-source.generated";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/lib/seo";
-import { DocsIndexPage } from "@/pages/docs-index-page";
-import { NotFoundPage } from "@/pages/not-found-page";
 
 const DocsDetailPage = lazyRouteComponent(
   () => import("@/pages/docs-detail-page"),
   "DocsDetailPage",
 );
+const DocsIndexPage = lazyRouteComponent(
+  () => import("@/pages/docs-index-page"),
+  "DocsIndexPage",
+);
 const HomePage = lazyRouteComponent(
   () => import("@/pages/home-page"),
   "HomePage",
+);
+const NotFoundPage = lazyRouteComponent(
+  () => import("@/pages/not-found-page"),
+  "NotFoundPage",
 );
 
 export type History = ReturnType<typeof createRouter>["history"];

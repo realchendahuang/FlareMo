@@ -20,7 +20,10 @@ test("approves a pairing code and revokes the connected app", async ({
     data: { client_name: CLIENT_NAME, client_type: "device" },
   });
   expect(started.ok()).toBe(true);
-  const device = (await started.json()) as { user_code: string };
+  const device = (await started.json()) as {
+    device_code: string;
+    user_code: string;
+  };
   expect(device.user_code).toHaveLength(8);
 
   await page.goto(
@@ -37,6 +40,16 @@ test("approves a pairing code and revokes the connected app", async ({
     page.getByText(/配对已批准|Pairing approved/).first(),
   ).toBeVisible();
   await expect(page.getByText(CLIENT_NAME).first()).toBeVisible();
+
+  // Complete the RFC 8628 device flow: the client exchanges the approved
+  // device_code for an access token, which registers the connected app.
+  const redeemed = await page.request.post(`${E2E_BASE_URL}/connect/token`, {
+    data: {
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      device_code: device.device_code,
+    },
+  });
+  expect(redeemed.ok()).toBe(true);
 
   await page.goto(`${E2E_BASE_URL}/account?section=connectedApps`);
   await expect(page.getByText(CLIENT_NAME).first()).toBeVisible();

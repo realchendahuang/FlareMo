@@ -1,10 +1,16 @@
 /**
- * Focus the composer's contenteditable body and park the caret at the end.
- * The old textarea called `setSelectionRange`; a contenteditable caret is set
- * through a collapsed DOM range instead.
+ * Focus the composer input and park the caret at the end. Supports both the
+ * lightweight compact `<textarea>` facade (before TipTap hydrates) and the
+ * upgraded TipTap `contenteditable` body.
  */
 export function focusComposerInput() {
   const el = document.getElementById("flaremo-composer-input");
+  if (el instanceof HTMLTextAreaElement) {
+    el.focus();
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+    return;
+  }
   if (!(el instanceof HTMLElement) || !el.isContentEditable) return;
   el.focus();
   const selection = window.getSelection();

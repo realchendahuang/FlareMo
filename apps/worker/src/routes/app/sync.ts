@@ -46,18 +46,13 @@ const RELATION_UPDATED_AT_SENTINEL = "1970-01-01T00:00:00.000Z";
  */
 const HYDRATE_IDS_PER_QUERY = 90;
 
-/** Runs `query` once per id chunk and concatenates the results in id order. */
-async function selectInChunks<T>(
-  ids: string[],
-  query: (chunk: string[]) => Promise<T[]>,
-): Promise<T[]> {
-  const rows: T[] = [];
+/** Builds chunked queries (≤HYDRATE_IDS_PER_QUERY ids each) for one D1 batch. */
+function chunkIds(ids: string[]): string[][] {
+  const chunks: string[][] = [];
   for (let offset = 0; offset < ids.length; offset += HYDRATE_IDS_PER_QUERY) {
-    rows.push(
-      ...(await query(ids.slice(offset, offset + HYDRATE_IDS_PER_QUERY))),
-    );
+    chunks.push(ids.slice(offset, offset + HYDRATE_IDS_PER_QUERY));
   }
-  return rows;
+  return chunks;
 }
 
 const changesQuerySchema = z.object({
@@ -200,13 +195,24 @@ export function registerSyncRoutes(app: Hono<HonoBindings>) {
         const since = query.since ?? 0;
         const limit = query.limit ?? CHANGES_LIMIT_DEFAULT;
 
-        // Retention watermark. `seq` is AUTOINCREMENT and the 0049 backfill
-        // seeds every pre-existing row, so a cursor at or after `min(seq) - 1`
-        // is contiguous. `min(seq) - 1` rather than `min(seq)`: a client that
-        // consumed exactly the last pruned row is still complete.
-        const [oldest] = await db
-          .select({ seq: sql<number | null>`min(${syncChanges.seq})` })
-          .from(syncChanges);
+        // Retention watermark + cursor scan in a single D1 batch (1 round trip
+        // instead of 2). `seq` is AUTOINCREMENT and the 0049 backfill seeds
+        // every pre-existing row, so a cursor at or after `min(seq) - 1` is
+        // contiguous. Fetch limit+1 rows to answer `has_more` without a COUNT.
+        const [oldestRows, rows] = await db.batch([
+          db
+            .select({ seq: sql<number | null>`min(${syncChanges.seq})` })
+            .from(syncChanges),
+          db
+            .select()
+            .from(syncChanges)
+            .where(
+              and(eq(syncChanges.userId, user.id), gt(syncChanges.seq, since)),
+            )
+            .orderBy(asc(syncChanges.seq))
+            .limit(limit + 1),
+        ]);
+        const oldest = oldestRows[0];
         if (
           oldest?.seq !== null &&
           oldest?.seq !== undefined &&
@@ -215,15 +221,6 @@ export function registerSyncRoutes(app: Hono<HonoBindings>) {
           return cursorExpired(c);
         }
 
-        // Fetch one extra row to answer `has_more` without a COUNT.
-        const rows = await db
-          .select()
-          .from(syncChanges)
-          .where(
-            and(eq(syncChanges.userId, user.id), gt(syncChanges.seq, since)),
-          )
-          .orderBy(asc(syncChanges.seq))
-          .limit(limit + 1);
         const hasMore = rows.length > limit;
         const page = hasMore ? rows.slice(0, limit) : rows;
         const last = page[page.length - 1];
@@ -274,62 +271,91 @@ export function registerSyncRoutes(app: Hono<HonoBindings>) {
           );
         }
 
-        const [memoRows, attachmentRows, articleRows, relationRows] =
-          await Promise.all([
-            selectInChunks(memoIds, (chunk) =>
-              db
-                .select()
-                .from(memos)
-                .where(and(eq(memos.userId, user.id), inArray(memos.id, chunk)))
-                .orderBy(asc(memos.id)),
-            ),
-            selectInChunks(attachmentIds, (chunk) =>
-              db
-                .select()
-                .from(attachments)
-                .where(
-                  and(
-                    eq(attachments.userId, user.id),
-                    inArray(attachments.id, chunk),
-                  ),
-                )
-                .orderBy(asc(attachments.id)),
-            ),
-            selectInChunks(articleIds, (chunk) =>
-              db
-                .select()
-                .from(articles)
-                .where(
-                  and(
-                    eq(articles.userId, user.id),
-                    inArray(articles.id, chunk),
-                  ),
-                )
-                .orderBy(asc(articles.id)),
-            ),
-            selectInChunks(relationIds, (chunk) =>
-              db
-                .select({
-                  memoId: memoRelations.memoId,
-                  relatedMemoId: memoRelations.relatedMemoId,
-                  type: memoRelations.type,
-                  createdAt: memoRelations.createdAt,
-                  updatedAt: memoRelations.updatedAt,
-                })
-                .from(memoRelations)
-                .innerJoin(memos, eq(memos.id, memoRelations.memoId))
-                .where(
-                  and(
-                    eq(memos.userId, user.id),
-                    inArray(memoRelations.memoId, chunk),
-                  ),
-                )
-                .orderBy(
-                  asc(memoRelations.memoId),
-                  asc(memoRelations.relatedMemoId),
+        const memoChunks = chunkIds(memoIds);
+        const attachmentChunks = chunkIds(attachmentIds);
+        const articleChunks = chunkIds(articleIds);
+        const relationChunks = chunkIds(relationIds);
+
+        const statements = [
+          ...memoChunks.map((chunk) =>
+            db
+              .select()
+              .from(memos)
+              .where(and(eq(memos.userId, user.id), inArray(memos.id, chunk)))
+              .orderBy(asc(memos.id)),
+          ),
+          ...attachmentChunks.map((chunk) =>
+            db
+              .select()
+              .from(attachments)
+              .where(
+                and(
+                  eq(attachments.userId, user.id),
+                  inArray(attachments.id, chunk),
                 ),
-            ),
-          ]);
+              )
+              .orderBy(asc(attachments.id)),
+          ),
+          ...articleChunks.map((chunk) =>
+            db
+              .select()
+              .from(articles)
+              .where(
+                and(eq(articles.userId, user.id), inArray(articles.id, chunk)),
+              )
+              .orderBy(asc(articles.id)),
+          ),
+          ...relationChunks.map((chunk) =>
+            db
+              .select({
+                memoId: memoRelations.memoId,
+                relatedMemoId: memoRelations.relatedMemoId,
+                type: memoRelations.type,
+                createdAt: memoRelations.createdAt,
+                updatedAt: memoRelations.updatedAt,
+              })
+              .from(memoRelations)
+              .innerJoin(memos, eq(memos.id, memoRelations.memoId))
+              .where(
+                and(
+                  eq(memos.userId, user.id),
+                  inArray(memoRelations.memoId, chunk),
+                ),
+              )
+              .orderBy(
+                asc(memoRelations.memoId),
+                asc(memoRelations.relatedMemoId),
+              ),
+          ),
+        ];
+
+        const batchResults: readonly unknown[] =
+          statements.length > 0
+            ? await db.batch(
+                statements as unknown as Parameters<typeof db.batch>[0],
+              )
+            : [];
+
+        let cursor = 0;
+        const take = <T>(count: number): T[] => {
+          const out: T[] = [];
+          for (let i = 0; i < count; i += 1) {
+            out.push(...((batchResults[cursor + i] as T[]) ?? []));
+          }
+          cursor += count;
+          return out;
+        };
+
+        const memoRows = take<MemoRow>(memoChunks.length);
+        const attachmentRows = take<AttachmentRow>(attachmentChunks.length);
+        const articleRows = take<ArticleRow>(articleChunks.length);
+        const relationRows = take<{
+          memoId: string;
+          relatedMemoId: string;
+          type: "reference" | "comment";
+          createdAt: string;
+          updatedAt: string;
+        }>(relationChunks.length);
 
         return c.json(
           {

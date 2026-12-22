@@ -101,6 +101,8 @@ export type RichComposerEditorProps = {
   formatMenu?: boolean | "note";
   /** Emitted when Backspace is pressed at the start of the document (pos 1). */
   onBackspaceAtStart?: () => boolean | undefined;
+  /** Emitted once when the TipTap Editor instance mounts (used for facade handoff). */
+  onEditorReady?: (editor: Editor) => void;
 };
 
 /**
@@ -130,6 +132,7 @@ export function RichComposerEditor({
   contentClassName = "composer-editor-content",
   onTransaction,
   onBackspaceAtStart,
+  onEditorReady,
   formatMenu = true,
 }: RichComposerEditorProps) {
   // Callbacks are read through refs: TipTap captures the options object once,
@@ -157,6 +160,8 @@ export function RichComposerEditor({
   onTransactionRef.current = onTransaction;
   const onBackspaceAtStartRef = useRef(onBackspaceAtStart);
   onBackspaceAtStartRef.current = onBackspaceAtStart;
+  const onEditorReadyRef = useRef(onEditorReady);
+  onEditorReadyRef.current = onEditorReady;
   // The markdown last pushed downstream. Guards the restore effect against
   // re-parsing the editor's own output (which would fight the update loop).
   const lastEmittedRef = useRef(content);
@@ -357,6 +362,14 @@ export function RichComposerEditor({
     lastEmittedRef.current = content;
     editor.commands.setContent(content, { contentType: "markdown" });
   }, [content, editor]);
+
+  // Notify facade handoff after content sync so any pending toolbar actions or
+  // pasted images observe the populated document rather than an empty one.
+  useEffect(() => {
+    if (editor) {
+      onEditorReadyRef.current?.(editor);
+    }
+  }, [editor]);
 
   // The placeholder is captured at editor creation; a locale switch mid-session
   // is rare enough that the fresh wording lands on the next composer mount.

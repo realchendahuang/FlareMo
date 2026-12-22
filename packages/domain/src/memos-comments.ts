@@ -236,10 +236,11 @@ export async function createMemoComment(
   // later transition (trash, restore, hard delete) skips the counter for
   // comments too, and the nightly recalibration leaves them out, so nothing
   // is ever debited that was not credited.
+  let createdRow: MemoRow | undefined;
   try {
     if (tags.length > 0) {
-      await db.batch([
-        db.insert(memos).values(row),
+      const [inserted] = await db.batch([
+        db.insert(memos).values(row).returning(),
         db.insert(memoTags).values(
           tags.map((tag) => ({
             memoId: commentId,
@@ -253,14 +254,16 @@ export async function createMemoComment(
         webhookEventStatement,
         ...notificationStatements,
       ]);
+      createdRow = inserted[0];
     } else {
-      await db.batch([
-        db.insert(memos).values(row),
+      const [inserted] = await db.batch([
+        db.insert(memos).values(row).returning(),
         db.insert(memoRelations).values(relation),
         eventStatement,
         webhookEventStatement,
         ...notificationStatements,
       ]);
+      createdRow = inserted[0];
     }
   } catch (error) {
     if (clientId) {
@@ -273,7 +276,7 @@ export async function createMemoComment(
     throw error;
   }
 
-  const created = await getMemoById(db, user, commentId);
+  const created = createdRow ?? (await getMemoById(db, user, commentId));
   return routeInput ? { memo: created, parentName: parentId } : created;
 }
 

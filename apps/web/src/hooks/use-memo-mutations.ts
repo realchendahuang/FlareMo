@@ -1,5 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import type { Share } from "@/api";
 import {
@@ -24,25 +28,45 @@ import {
 import { createMemoWithAttachments } from "@/lib/memo-submission";
 import { queryKeys } from "@/lib/query-keys";
 
-/**
- * All memo mutations (create, trash/restore/update/hard-delete, share, tag
- * rename/delete) plus the optimistic ["memos"] cache patching they share and
- * the workspace invalidation helper reused by import flows.
- */
-export function useMemoMutations() {
-  const queryClient = useQueryClient();
-  const { t } = useI18n();
-  const [sharesByMemo, setSharesByMemo] = useState<Map<string, Share>>(
-    new Map(),
-  );
+export type InvalidateWorkspaceScope = {
+  /** Timeline & semantic search lists (default true). */
+  memos?: boolean;
+  /** Activity heatmaps, counts, hourly stats & day slots (default true). */
+  stats?: boolean;
+  /** Sidebar tag tree (default true). */
+  tags?: boolean;
+  /** Task board & card badges (default true). */
+  tasks?: boolean;
+  /** Memo detail context & related memos (default true). */
+  detail?: boolean;
+};
 
-  // Memo detail pages subscribe to ["memo-context", id] and
-  // ["memo-related", id]; prefix invalidation keeps edits and visibility
-  // changes from serving stale detail data.
-  const invalidateWorkspace = () =>
-    Promise.all([
+/**
+ * Shared workspace cache invalidation with optional surface scoping so narrow
+ * mutations (e.g. toggling pin or visibility) avoid refetching unrelated
+ * queries like tasks, tag hierarchy, or activity heatmaps.
+ */
+function invalidateWorkspaceQueries(
+  queryClient: QueryClient,
+  scope: InvalidateWorkspaceScope = {},
+) {
+  const {
+    memos = true,
+    stats = true,
+    tags = true,
+    tasks = true,
+    detail = true,
+  } = scope;
+  const pending: Array<Promise<void>> = [];
+
+  if (memos) {
+    pending.push(
       queryClient.invalidateQueries({ queryKey: queryKeys.memos.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.semanticSearch.all }),
+    );
+  }
+  if (stats) {
+    pending.push(
       queryClient.invalidateQueries({ queryKey: queryKeys.memoStats.all }),
       // The time-horizon day/week/month/year views read their own stats
       // queries (60s staleTime); without these they would keep pre-mutation
@@ -58,31 +82,68 @@ export function useMemoMutations() {
       // Day slots are a separate query family: without this the horizon kept
       // the pre-edit memo list for the selected day.
       queryClient.invalidateQueries({ queryKey: queryKeys.memosDaySlots.all }),
+    );
+  }
+  if (tags) {
+    pending.push(
       queryClient.invalidateQueries({ queryKey: queryKeys.tagHierarchy.all }),
+    );
+  }
+  if (detail) {
+    pending.push(
       queryClient.invalidateQueries({ queryKey: queryKeys.memoContext.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.memoRelated.all }),
+    );
+  }
+  if (tasks) {
+    pending.push(
       // Ticking a to-do line moves the task scheduled from it (server-side),
       // so the board and the memo badges must re-read.
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
-    ]);
+    );
+  }
 
-  const handleMutationError = (error: unknown) => {
-    if (error instanceof ApiError && error.status === 401) {
-      toast.error(t("toast.accessRequired"));
-      return;
-    }
-    // A 403 is not an expired session: reads keep working while writes are
-    // refused. The common case is opening FlareMo from an address outside
-    // FLAREMO_PUBLIC_URL / FLAREMO_TRUSTED_ORIGINS, which fails the Worker's
-    // exact-Origin check on every cookie mutation.
-    if (isUntrustedOriginError(error)) {
-      toast.error(
-        t("toast.untrustedOrigin", { origin: window.location.origin }),
-      );
-      return;
-    }
-    toast.error(errorMessage(error, t("toast.requestFailed")));
-  };
+  return Promise.all(pending);
+}
+
+function useWorkspaceMutationHelpers() {
+  const queryClient = useQueryClient();
+  const { t } = useI18n();
+
+  const invalidateWorkspace = useCallback(
+    (scope?: InvalidateWorkspaceScope) =>
+      invalidateWorkspaceQueries(queryClient, scope),
+    [queryClient],
+  );
+
+  const handleMutationError = useCallback(
+    (error: unknown) => {
+      if (error instanceof ApiError && error.status === 401) {
+        toast.error(t("toast.accessRequired"));
+        return;
+      }
+      // A 403 is not an expired session: reads keep working while writes are
+      // refused. The common case is opening FlareMo from an address outside
+      // FLAREMO_PUBLIC_URL / FLAREMO_TRUSTED_ORIGINS, which fails the Worker's
+      // exact-Origin check on every cookie mutation.
+      if (isUntrustedOriginError(error)) {
+        toast.error(
+          t("toast.untrustedOrigin", { origin: window.location.origin }),
+        );
+        return;
+      }
+      toast.error(errorMessage(error, t("toast.requestFailed")));
+    },
+    [t],
+  );
+
+  return { queryClient, t, invalidateWorkspace, handleMutationError };
+}
+
+/** Lightweight hook for WorkspaceComposer: avoids instantiating all 8 memo mutations. */
+export function useCreateMemoMutation() {
+  const { queryClient, invalidateWorkspace, handleMutationError } =
+    useWorkspaceMutationHelpers();
 
   const { mutateAsync: createMemoAsync, isPending: isCreatingMemo } =
     useMutation({
@@ -102,6 +163,69 @@ export function useMemoMutations() {
       },
     });
 
+  return { createMemoAsync, isCreatingMemo, handleMutationError };
+}
+
+/** Lightweight hook for WorkspaceShell: tag mutations & shared invalidation only. */
+export function useTagMutations() {
+  const { t, invalidateWorkspace, handleMutationError } =
+    useWorkspaceMutationHelpers();
+
+  const renameTagMutation = useMutation({
+    mutationFn: renameTag,
+    onSuccess: (_data, variables) => {
+      toast.success(t("toast.updated"), {
+        action: {
+          label: t("common.undo"),
+          onClick: () => {
+            void renameTag({ from: variables.to, to: variables.from })
+              .then(() => {
+                toast.success(t("toast.restored"));
+                return invalidateWorkspace({ tasks: false });
+              })
+              .catch(handleMutationError);
+          },
+        },
+      });
+    },
+    onError: (error) => {
+      handleMutationError(error);
+    },
+    onSettled: () => void invalidateWorkspace({ tasks: false }),
+  });
+
+  const deleteTagMutation = useMutation({
+    mutationFn: deleteTag,
+    onError: (error) => {
+      handleMutationError(error);
+    },
+    onSuccess: () => toast.success(t("explorer.tagDeleted")),
+    onSettled: () => void invalidateWorkspace({ tasks: false }),
+  });
+
+  return {
+    deleteTagMutation,
+    handleMutationError,
+    invalidateWorkspace,
+    renameTagMutation,
+  };
+}
+
+/**
+ * All memo mutations (create, trash/restore/update/hard-delete, share, tag
+ * rename/delete) plus the optimistic ["memos"] cache patching they share and
+ * the workspace invalidation helper reused by import flows.
+ */
+export function useMemoMutations() {
+  const { queryClient, t, invalidateWorkspace, handleMutationError } =
+    useWorkspaceMutationHelpers();
+  const [sharesByMemo, setSharesByMemo] = useState<Map<string, Share>>(
+    new Map(),
+  );
+
+  const { createMemoAsync, isCreatingMemo } = useCreateMemoMutation();
+  const { deleteTagMutation, renameTagMutation } = useTagMutations();
+
   const trashMutation = useMutation({
     mutationFn: trashMemo,
     onMutate: (id) =>
@@ -120,38 +244,6 @@ export function useMemoMutations() {
       restoreMemoSnapshot(queryClient, snapshot);
       handleMutationError(error);
     },
-    onSettled: () => void invalidateWorkspace(),
-  });
-
-  const renameTagMutation = useMutation({
-    mutationFn: renameTag,
-    onSuccess: (_data, variables) => {
-      toast.success(t("toast.updated"), {
-        action: {
-          label: t("common.undo"),
-          onClick: () => {
-            void renameTag({ from: variables.to, to: variables.from })
-              .then(() => {
-                toast.success(t("toast.restored"));
-                return invalidateWorkspace();
-              })
-              .catch(handleMutationError);
-          },
-        },
-      });
-    },
-    onError: (error) => {
-      handleMutationError(error);
-    },
-    onSettled: () => void invalidateWorkspace(),
-  });
-
-  const deleteTagMutation = useMutation({
-    mutationFn: deleteTag,
-    onError: (error) => {
-      handleMutationError(error);
-    },
-    onSuccess: () => toast.success(t("explorer.tagDeleted")),
     onSettled: () => void invalidateWorkspace(),
   });
 
@@ -200,7 +292,25 @@ export function useMemoMutations() {
       restoreMemoSnapshot(queryClient, snapshot);
       handleMutationError(error);
     },
-    onSettled: () => void invalidateWorkspace(),
+    onSettled: (_data, _error, variables) => {
+      const { content, status, visibility, payload } = variables.input;
+      const isPinOnly =
+        content === undefined &&
+        status === undefined &&
+        visibility === undefined &&
+        payload === undefined;
+      if (isPinOnly) {
+        void invalidateWorkspace({ stats: false, tags: false, tasks: false });
+        return;
+      }
+      const isVisibilityOnly =
+        content === undefined && status === undefined && payload === undefined;
+      if (isVisibilityOnly) {
+        void invalidateWorkspace({ tags: false, tasks: false });
+        return;
+      }
+      void invalidateWorkspace();
+    },
   });
 
   const hardDeleteMutation = useMutation({

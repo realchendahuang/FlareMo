@@ -137,16 +137,27 @@ export function ReadingAudioProvider({
     };
   }, []);
 
-  // Restore the saved position whenever the active track changes. The element
-  // itself is a single node in the DOM, so its source swaps in place. The
-  // React state and subscribers are synced too, so the readout and the
-  // transcript highlight reflect the restored spot instead of 00:00.
+  const trackId = track?.id ?? null;
+  const trackSrc = track?.src ?? null;
+  const trackDurationSeconds = track?.durationSeconds;
+
+  // Restore the saved position whenever the active track changes. Key on
+  // primitive identity (not the track object) so parent re-renders never wipe
+  // a duration already reported by `<audio>`, and always sync `audio.duration`
+  // when metadata is already available.
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !track) return;
-    setDuration(finiteDuration(track.durationSeconds ?? 0));
-    const saved = readSavedPosition(track.id);
+    if (!audio || !trackId || !trackSrc) return;
+    const initialDuration = finiteDuration(audio.duration);
+    setDuration(
+      initialDuration > 0
+        ? initialDuration
+        : finiteDuration(trackDurationSeconds ?? 0),
+    );
+    const saved = readSavedPosition(trackId);
     const apply = () => {
+      const loadedDuration = finiteDuration(audio.duration);
+      if (loadedDuration > 0) setDuration(loadedDuration);
       if (saved > 0 && audio.duration > saved + 1) {
         audio.currentTime = saved;
         setCurrentTime(saved);
@@ -156,7 +167,7 @@ export function ReadingAudioProvider({
     if (audio.readyState >= 1) apply();
     else audio.addEventListener("loadedmetadata", apply, { once: true });
     return () => audio.removeEventListener("loadedmetadata", apply);
-  }, [emitTime, track]);
+  }, [emitTime, trackDurationSeconds, trackId, trackSrc]);
 
   // Positions are also saved outside explicit pauses: on track switch, on
   // SPA navigation away (unmount) and on tab close (pagehide).
@@ -367,6 +378,10 @@ export function ReadingAudioProvider({
           onDurationChange={(event) =>
             setDuration(finiteDuration(event.currentTarget.duration))
           }
+          onLoadedMetadata={(event) => {
+            const loaded = finiteDuration(event.currentTarget.duration);
+            if (loaded > 0) setDuration(loaded);
+          }}
           onEnded={() => setPlaying(false)}
           onError={() => {
             setErrored(true);

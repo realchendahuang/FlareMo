@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import type { MemoSpace } from "@/api";
 import { MemoComposer } from "@/components/memo-composer";
 import { Button } from "@/components/ui/button";
-import { useMemoMutations } from "@/hooks/use-memo-mutations";
+import { useCreateMemoMutation } from "@/hooks/use-memo-mutations";
 import { useNewMemoCapture } from "@/hooks/use-new-memo-capture";
 import { useI18n } from "@/i18n";
 import { focusComposerInput } from "@/lib/composer-focus";
@@ -84,7 +84,7 @@ export const WorkspaceComposer = memo(function WorkspaceComposer({
     initialVisibility: preferredVisibility,
   });
   const { createMemoAsync, isCreatingMemo, handleMutationError } =
-    useMemoMutations();
+    useCreateMemoMutation();
   const queryClient = useQueryClient();
   // A scheduled memo files its to-dos as tasks once the memo exists. The
   // memo is the durable part: a task failure is reported, never rolled back

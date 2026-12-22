@@ -1,12 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { PinIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import type { Memo, MemoVisibility, Share } from "@/api";
-import { MemoVisibilityDialog } from "@/components/memo-visibility-dialog";
 import { useI18n } from "@/i18n";
 import { formatMemoRelativeTime, formatMemoTime } from "@/lib/memo";
 import { VisibilityBadge, VoiceBadge } from "./memo-card-badges";
 import { MemoCardMenu } from "./memo-card-menu";
+
+const MemoVisibilityDialog = lazy(() =>
+  import("@/components/memo-visibility-dialog").then((module) => ({
+    default: module.MemoVisibilityDialog,
+  })),
+);
 
 type MemoCardHeaderProps = {
   /** The comment toggle, first in the trailing cluster. */
@@ -67,6 +72,11 @@ export function MemoCardHeader({
 }: MemoCardHeaderProps) {
   const { locale, t } = useI18n();
   const [isVisibilityOpen, setIsVisibilityOpen] = useState(false);
+  const [visibilityMounted, setVisibilityMounted] = useState(false);
+  const openLocalVisibility = () => {
+    setVisibilityMounted(true);
+    setIsVisibilityOpen(true);
+  };
   return (
     <>
       <div className="flex w-full items-center justify-between gap-2">
@@ -118,7 +128,7 @@ export function MemoCardHeader({
               onClick={() =>
                 onRequestVisibility
                   ? onRequestVisibility(memo)
-                  : setIsVisibilityOpen(true)
+                  : openLocalVisibility()
               }
             />
           )}
@@ -135,24 +145,26 @@ export function MemoCardHeader({
             onRestore={onRestore}
             onStartEditing={onStartEditing}
             onTrash={onTrash}
-            onOpenVisibility={() => setIsVisibilityOpen(true)}
+            onOpenVisibility={openLocalVisibility}
             onRequestDelete={onRequestDelete}
             onRequestShareImage={onRequestShareImage}
             onRequestVisibility={onRequestVisibility}
           />
         </div>
       </div>
-      {!onRequestVisibility && (
-        <MemoVisibilityDialog
-          hasTeam={hasTeam}
-          memo={memo}
-          open={isVisibilityOpen}
-          onOpenChange={setIsVisibilityOpen}
-          onRevokeShare={onRevokeShare}
-          onShare={onShare}
-          onUpdateVisibility={onUpdateVisibility}
-          share={share}
-        />
+      {!onRequestVisibility && visibilityMounted && (
+        <Suspense fallback={null}>
+          <MemoVisibilityDialog
+            hasTeam={hasTeam}
+            memo={memo}
+            open={isVisibilityOpen}
+            onOpenChange={setIsVisibilityOpen}
+            onRevokeShare={onRevokeShare}
+            onShare={onShare}
+            onUpdateVisibility={onUpdateVisibility}
+            share={share}
+          />
+        </Suspense>
       )}
     </>
   );

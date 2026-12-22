@@ -1,10 +1,6 @@
-import { createOpenApiDocument } from "@flaremo/contracts/openapi";
-import { createCurrentOpenApiDocument } from "@flaremo/contracts/openapi-current";
-import { createDb } from "@flaremo/db";
 import {
   dispatchEmbeddingOutbox,
   dispatchMemosWebhookOutbox,
-  getBranding,
   type PlanLimits,
   parseUserPlanLimits,
   SELF_HOST_UNLIMITED,
@@ -25,36 +21,47 @@ import { createEmbeddingProvider, createVectorIndex } from "./embedding";
 import type { FlareMoEnv } from "./env";
 import { jsonError } from "./http";
 import { resolveOauthIntegration } from "./integrations/config";
+import {
+  forwardLazyRaw,
+  mountLazyRoute,
+  mountLazySsrPages,
+} from "./lazy-routes";
 import { betterAuthRateLimitBucket, rateLimitGuard } from "./rate-limit";
-
-// Cron/queue maintenance surface moved to its own module; re-exported so the
-// original import path (./index) keeps serving it verbatim.
-export { runQueuedJobs, runScheduledMaintenance } from "./scheduled-tasks";
-
-import { mountLazyRoute, mountLazySsrPages } from "./lazy-routes";
 import { accountApi } from "./routes/account-api";
-import { adminApi } from "./routes/admin-api";
 import { appApi } from "./routes/app-api";
 import { authApi } from "./routes/auth-api";
 import { brandingApi } from "./routes/branding-api";
-import { connectApi } from "./routes/connect-api";
-import { connectAppsApi } from "./routes/connect-apps-api";
-import { emailSettingsApi } from "./routes/email-settings-api";
-import { insightApi } from "./routes/insight-api";
 import { memosApi } from "./routes/memos-api";
-import { memosConnectApi } from "./routes/memos-connect";
 import { isLegacyWireRequest, memosCurrentApi } from "./routes/memos-current";
 import { memosFileApi } from "./routes/memos-file-api";
 import { memosSocialApi } from "./routes/memos-social-api";
 import { memosSseApi } from "./routes/memos-sse";
-import { oauthSettingsApi } from "./routes/oauth-settings-api";
 import { pluginsApi } from "./routes/plugins-api";
-import { pluginsStoreApi } from "./routes/plugins-store-api";
 import { projectsApi } from "./routes/projects-api";
 import { publicApi } from "./routes/public-api";
 import { tasksApi } from "./routes/tasks-api";
-import { runQueuedJobs, runScheduledMaintenance } from "./scheduled-tasks";
+import { getBrandingCached } from "./settings-cache";
 import { isKnownFrontendPath } from "./spa-routes";
+
+// Cron/queue maintenance surface lives in ./scheduled-tasks; thin async
+// wrappers keep the historical ./index export contract intact while keeping
+// the maintenance graph (import/export, push, email templates) out of every
+// HTTP isolate's static startup parse.
+export async function runScheduledMaintenance(
+  ...args: Parameters<
+    typeof import("./scheduled-tasks").runScheduledMaintenance
+  >
+) {
+  const { runScheduledMaintenance: run } = await import("./scheduled-tasks");
+  return run(...args);
+}
+
+export async function runQueuedJobs(
+  ...args: Parameters<typeof import("./scheduled-tasks").runQueuedJobs>
+) {
+  const { runQueuedJobs: run } = await import("./scheduled-tasks");
+  return run(...args);
+}
 
 /**
  * Kernel assembly entry. Every call returns a fresh Hono instance so hosts
@@ -93,21 +100,41 @@ function resolveFlareMoOptions(
   };
 }
 
-// The documents are pure data built from literals; caching them keeps
-// /openapi.json from re-allocating a few thousand objects per request.
-let legacyOpenApiDocument: ReturnType<typeof createOpenApiDocument> | undefined;
+// The OpenAPI documents are pure data built from literals (~70 KiB source);
+// loading them dynamically keeps them off the isolate startup graph, and
+// caching the built document keeps repeated /openapi.json calls allocation-free.
+let legacyOpenApiDocument:
+  | Promise<
+      ReturnType<
+        typeof import("@flaremo/contracts/openapi").createOpenApiDocument
+      >
+    >
+  | undefined;
 let currentOpenApiDocument:
-  | ReturnType<typeof createCurrentOpenApiDocument>
+  | Promise<
+      ReturnType<
+        typeof import("@flaremo/contracts/openapi-current").createCurrentOpenApiDocument
+      >
+    >
   | undefined;
 
 function getLegacyOpenApiDocument() {
-  legacyOpenApiDocument ??= createOpenApiDocument();
+  legacyOpenApiDocument ??= import("@flaremo/contracts/openapi").then(
+    ({ createOpenApiDocument }) => createOpenApiDocument(),
+  );
   return legacyOpenApiDocument;
 }
 
 function getCurrentOpenApiDocument() {
-  currentOpenApiDocument ??= createCurrentOpenApiDocument();
+  currentOpenApiDocument ??= import("@flaremo/contracts/openapi-current").then(
+    ({ createCurrentOpenApiDocument }) => createCurrentOpenApiDocument(),
+  );
   return currentOpenApiDocument;
+}
+
+async function loadConnectApi() {
+  const { connectApi } = await import("./routes/connect-api");
+  return connectApi;
 }
 
 export function createFlareMoApp(
@@ -264,13 +291,33 @@ export function createFlareMoApp(
     return voiceSettingsApi;
   });
   app.route("/api/app/account", accountApi);
-  app.route("/api/app/connect", connectAppsApi);
-  // Registered before adminApi so these owner settings routes win; paths
-  // adminApi owns (/plugins GET/PUT) still fall through to it.
-  app.route("/api/app/admin/plugins", pluginsStoreApi);
-  app.route("/api/app/admin/email-settings", emailSettingsApi);
-  app.route("/api/app/admin/oauth-settings", oauthSettingsApi);
-  app.route("/api/app/admin", adminApi);
+  mountLazyRoute(app, "/api/app/connect", async () => {
+    const { connectAppsApi } = await import("./routes/connect-apps-api");
+    return connectAppsApi;
+  });
+  // Admin + owner settings live in one lazily assembled sub-app so Hono's
+  // native route fall-through (e.g. GET/PUT /api/app/admin/plugins falling
+  // through pluginsStoreApi to adminApi) stays identical to static mounts
+  // while keeping admin, plugin store, email/OAuth settings off startup.
+  mountLazyRoute(app, "/api/app/admin", async () => {
+    const [
+      { pluginsStoreApi },
+      { emailSettingsApi },
+      { oauthSettingsApi },
+      { adminApi },
+    ] = await Promise.all([
+      import("./routes/plugins-store-api"),
+      import("./routes/email-settings-api"),
+      import("./routes/oauth-settings-api"),
+      import("./routes/admin-api"),
+    ]);
+    const admin = new Hono<HonoBindings>();
+    admin.route("/plugins", pluginsStoreApi);
+    admin.route("/email-settings", emailSettingsApi);
+    admin.route("/oauth-settings", oauthSettingsApi);
+    admin.route("/", adminApi);
+    return admin;
+  });
   app.route("/api/app/projects", projectsApi);
   // The articles API is a low-traffic tree with real sub-paths (`/:id`,
   // `/:id/publish`, …), so the wildcard registration is required. Lazy mounting
@@ -284,7 +331,10 @@ export function createFlareMoApp(
   app.route("/api/app/tasks", tasksApi);
   // Registered before the catch-all `/api/app` tree: Hono matches in
   // registration order, and the insights contract is its own namespace.
-  app.route("/api/app/insights", insightApi);
+  mountLazyRoute(app, "/api/app/insights", async () => {
+    const { insightApi } = await import("./routes/insight-api");
+    return insightApi;
+  });
   app.route("/api/app", appApi);
   app.route("/api/public", publicApi);
   // SSR public pages (share/article + sitemap/feed): the largest lazy win —
@@ -306,8 +356,9 @@ export function createFlareMoApp(
   app.get("/favicon.ico", async (c) => {
     // Only browsers without a <link rel="icon"> hit this; redirect to the
     // custom favicon when one is configured, else to the bundled asset.
+    c.header("Cache-Control", "public, max-age=300");
     try {
-      const branding = await getBranding(getFlareMoDb(c.env));
+      const branding = await getBrandingCached(getFlareMoDb(c.env));
       if (branding.favicon) {
         return c.redirect(
           `/api/app/branding/favicon?v=${encodeURIComponent(branding.favicon.updated_at)}`,
@@ -326,8 +377,26 @@ export function createFlareMoApp(
     const { mcpStreamableApi } = await import("./routes/mcp");
     return mcpStreamableApi;
   });
-  app.route("/", connectApi);
-  app.route("/", memosConnectApi);
+  // Device pairing (RFC 8628) and Memos Connect-Web RPCs are low-traffic
+  // relative to the primary web SPA; lazy raw forwarding preserves their exact
+  // registration precedence (`connectApi` before `memosConnectApi`) while
+  // keeping ~120 KiB of route code off the isolate startup graph.
+  app.post("/connect/device", (c) =>
+    forwardLazyRaw("raw:/connect", loadConnectApi, c),
+  );
+  app.post("/connect/token", (c) =>
+    forwardLazyRaw("raw:/connect", loadConnectApi, c),
+  );
+  app.post("/:service/:method", (c) =>
+    forwardLazyRaw(
+      "raw:/:service/:method",
+      async () => {
+        const { memosConnectApi } = await import("./routes/memos-connect");
+        return memosConnectApi;
+      },
+      c,
+    ),
+  );
   app.route("/", memosSseApi);
   app.route("/api/v1", memosSocialApi);
   app.route("/api/v1", memosCurrentApi);
@@ -356,11 +425,11 @@ export function createFlareMoApp(
       .catch((error) => jsonError(c, error));
   });
 
-  app.get("/openapi.json", (c) =>
+  app.get("/openapi.json", async (c) =>
     c.json(
       isLegacyWireRequest(c)
-        ? getLegacyOpenApiDocument()
-        : getCurrentOpenApiDocument(),
+        ? await getLegacyOpenApiDocument()
+        : await getCurrentOpenApiDocument(),
     ),
   );
   app.get("/api/v1/openapi.json", async (c) => {
@@ -368,8 +437,8 @@ export function createFlareMoApp(
       await getRequestContext(c);
       return c.json(
         isLegacyWireRequest(c)
-          ? getLegacyOpenApiDocument()
-          : getCurrentOpenApiDocument(),
+          ? await getLegacyOpenApiDocument()
+          : await getCurrentOpenApiDocument(),
       );
     } catch (error) {
       return jsonError(c, error);
@@ -446,22 +515,70 @@ export function createFlareMoApp(
   return app;
 }
 
+const CONNECT_OUTBOX_PATHS = new Set([
+  "/memos.api.v1.MemoService/CreateMemo",
+  "/memos.api.v1.MemoService/UpdateMemo",
+  "/memos.api.v1.MemoService/DeleteMemo",
+  "/memos.api.v1.MemoService/CreateMemoComment",
+]);
+
+/**
+ * Only requests that can actually enqueue memo webhook or embedding outbox
+ * rows should trigger post-response `waitUntil` sweeps. Read-heavy POSTs like
+ * `POST /api/app/sync/hydrate` and Connect-Web `ListMemos`/`GetMemo` otherwise
+ * paid 7-8 D1 queries (including 3 writes) on every request. The daily cron
+ * still reconciles any stale rows.
+ */
+function shouldSweepOutbox(request: Request, response: Response): boolean {
+  if (response.status >= 400) return false;
+  const method = request.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") {
+    return false;
+  }
+  const pathname = new URL(request.url).pathname;
+  return (
+    pathname === "/api/app/memos" ||
+    pathname.startsWith("/api/app/memos/") ||
+    pathname === "/api/app/tags" ||
+    (method === "PATCH" && pathname.startsWith("/api/app/tasks/")) ||
+    pathname === "/api/v1/memos" ||
+    pathname.startsWith("/api/v1/memos/") ||
+    pathname === "/api/v1/import" ||
+    pathname.startsWith("/api/v1/import/") ||
+    pathname === "/mcp" ||
+    pathname === "/api/v1/mcp" ||
+    CONNECT_OUTBOX_PATHS.has(pathname)
+  );
+}
+
 async function dispatchRequestEmbeddingOutbox(
   env: FlareMoEnv,
   options: ResolvedFlareMoOptions,
   hasCustomUserPlanLimits: boolean,
 ) {
-  await dispatchEmbeddingOutbox(createDb(env.DB), {
-    provider: createEmbeddingProvider(env),
-    memosIndex: createVectorIndex(env),
-    limits: await options.resolvePlanLimits(env),
-    userLimits: hasCustomUserPlanLimits
-      ? null
-      : parseUserPlanLimits(env.FLAREMO_USER_LIMITS_JSON),
-    resolveUserLimits: hasCustomUserPlanLimits
-      ? (userId) => options.resolveUserPlanLimits(env, userId)
-      : undefined,
-  });
+  // Short-circuit before touching D1 or resolving plan limits when semantic
+  // indexing is disabled on this deployment; the daily cron handles any
+  // cleanup for disabled deployments.
+  const provider = createEmbeddingProvider(env);
+  const memosIndex = createVectorIndex(env);
+  if (!provider || !memosIndex) return;
+
+  await dispatchEmbeddingOutbox(
+    getFlareMoDb(env),
+    {
+      provider,
+      memosIndex,
+      limits: await options.resolvePlanLimits(env),
+      userLimits: hasCustomUserPlanLimits
+        ? null
+        : parseUserPlanLimits(env.FLAREMO_USER_LIMITS_JSON),
+      resolveUserLimits: hasCustomUserPlanLimits
+        ? (userId) => options.resolveUserPlanLimits(env, userId)
+        : undefined,
+    },
+    new Date(),
+    { prune: false },
+  );
 }
 
 function logBackgroundTaskFailure(task: string, error: unknown) {
@@ -520,15 +637,15 @@ export function createFlareMoWorker(
       // Outbox sweeps are maintenance: mutating requests trigger them (they
       // are the ones that can enqueue work), so reads skip the fixed
       // per-request query tax. The daily cron sweeps whatever reads missed.
-      const method = request.method.toUpperCase();
-      if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+      if (shouldSweepOutbox(request, response)) {
         const db = getFlareMoDb(env);
         // `ExecutionContext` is part of the Worker handler contract. Keeping
         // this post-response work on `waitUntil` avoids changing the route-only
         // test semantics for direct handler calls without a Worker runtime.
+        // 7-day retention pruning stays on the daily cron (`prune: false`).
         ctx?.waitUntil(
-          dispatchMemosWebhookOutbox(db).catch((error) =>
-            logBackgroundTaskFailure("memos_webhook_outbox", error),
+          dispatchMemosWebhookOutbox(db, new Date(), { prune: false }).catch(
+            (error) => logBackgroundTaskFailure("memos_webhook_outbox", error),
           ),
         );
         ctx?.waitUntil(

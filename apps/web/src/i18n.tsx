@@ -47,7 +47,11 @@ const localeLoaders: Record<
   es: () => import("./i18n/messages/es").then((module) => module.es),
   ko: () => import("./i18n/messages/ko").then((module) => module.ko),
   ru: () => import("./i18n/messages/ru").then((module) => module.ru),
-  ar: () => import("./i18n/messages/ar").then((module) => module.ar),
+  ar: () =>
+    Promise.all([
+      import("./i18n/messages/ar"),
+      import("@fontsource-variable/noto-sans-arabic"),
+    ]).then(([module]) => module.ar),
 };
 
 const pendingPacks = new Map<Locale, Promise<Messages>>();

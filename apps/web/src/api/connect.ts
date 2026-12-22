@@ -16,14 +16,17 @@ import { apiRequest } from "./client";
 /** Approve a pairing code for the current browser session. */
 export async function approveDeviceAuthorization(
   input: ApproveDeviceAuthorizationDto,
-) {
-  return apiRequest<ApproveDeviceAuthorizationResponseDto>(
-    "/api/app/connect/approve",
-    {
-      method: "POST",
-      body: JSON.stringify(input),
-    },
-  );
+): Promise<ApproveDeviceAuthorizationResponseDto> {
+  const response = await apiRequest<
+    ApproveDeviceAuthorizationResponseDto & { clientName?: string }
+  >("/api/app/connect/approve", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return {
+    client_name: response.client_name ?? response.clientName ?? "",
+    scopes: response.scopes,
+  };
 }
 
 /** Every app client and manual token connected to the current account. */

@@ -1,4 +1,5 @@
 import {
+  type ApproveDeviceAuthorizationResponseDto,
   type ConnectedAppsResponseDto,
   normalizeUserCode,
 } from "@flaremo/contracts";
@@ -44,7 +45,14 @@ connectAppsApi.post(
         authUserId: context.authUserId,
         scopes: input.scopes,
       });
-      return c.json(result, 200, { "cache-control": "no-store" });
+      return c.json<ApproveDeviceAuthorizationResponseDto>(
+        {
+          client_name: result.clientName,
+          scopes: result.scopes,
+        },
+        200,
+        { "cache-control": "no-store" },
+      );
     } catch (error) {
       return jsonError(c, error);
     }

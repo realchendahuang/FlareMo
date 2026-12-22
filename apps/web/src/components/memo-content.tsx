@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import Markdown from "react-markdown";
@@ -46,6 +47,15 @@ type CachedLinkEntry =
 
 const MAX_LINK_CACHE_ENTRIES = 200;
 const MAX_PREVIEW_URLS_PER_MEMO = 2;
+
+const ARTICLE_REMARK_PLUGINS = [remarkGfm, remarkBreaks, remarkTags];
+const NOTE_REMARK_PLUGINS = [
+  remarkGfm,
+  remarkLiteralBreaks,
+  remarkBreaks,
+  remarkLiteralHashes,
+  remarkTags,
+];
 
 const linkMetadataCache = new Map<string, CachedLinkEntry>();
 const linkMetadataInflight = new Map<string, Promise<CachedLinkEntry>>();
@@ -261,6 +271,11 @@ function LinkPreviewCard({ item }: { item: ResolvedLinkMetadata }) {
 }
 
 function MemoLinkPreviews({ urls }: { urls: readonly string[] }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const allCached = urls.every((url) => linkMetadataCache.has(url));
+  const [shouldFetch, setShouldFetch] = useState(
+    () => allCached || typeof IntersectionObserver === "undefined",
+  );
   const [items, setItems] = useState<ResolvedLinkMetadata[]>(() => {
     const initial: ResolvedLinkMetadata[] = [];
     for (const url of urls) {
@@ -271,6 +286,27 @@ function MemoLinkPreviews({ urls }: { urls: readonly string[] }) {
   });
 
   useEffect(() => {
+    if (shouldFetch) return;
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setShouldFetch(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldFetch(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldFetch]);
+
+  useEffect(() => {
+    if (!shouldFetch) return;
     let cancelled = false;
     void Promise.all(urls.map((url) => fetchCachedLinkMetadata(url))).then(
       (entries) => {
@@ -293,14 +329,17 @@ function MemoLinkPreviews({ urls }: { urls: readonly string[] }) {
     return () => {
       cancelled = true;
     };
-  }, [urls]);
+  }, [shouldFetch, urls]);
 
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return shouldFetch ? null : <div ref={containerRef} aria-hidden="true" />;
+  }
 
   return (
     <div
       className="mt-2.5 flex flex-col gap-2"
       data-testid="memo-link-previews"
+      ref={containerRef}
     >
       {items.map((item) => (
         <LinkPreviewCard item={item} key={item.url} />
@@ -725,15 +764,7 @@ export const MemoContent = memo(function MemoContent({
           }}
           rehypePlugins={rehypePlugins}
           remarkPlugins={
-            rehypePlugins
-              ? [remarkGfm, remarkBreaks, remarkTags]
-              : [
-                  remarkGfm,
-                  remarkLiteralBreaks,
-                  remarkBreaks,
-                  remarkLiteralHashes,
-                  remarkTags,
-                ]
+            rehypePlugins ? ARTICLE_REMARK_PLUGINS : NOTE_REMARK_PLUGINS
           }
           skipHtml
         >

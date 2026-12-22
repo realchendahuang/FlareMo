@@ -91,6 +91,7 @@ export async function dispatchEmbeddingOutbox(
   db: FlareMoDb,
   deps: EmbeddingDispatchDeps,
   now = new Date(),
+  options: { prune?: boolean } = {},
 ) {
   const nowIso = now.toISOString();
   await recoverExpiredEmbeddingLeases(db, nowIso);
@@ -130,7 +131,9 @@ export async function dispatchEmbeddingOutbox(
     }
   }
 
-  await pruneEmbeddingOutbox(db, new Date(now.getTime() - RETENTION_MS));
+  if (options.prune !== false) {
+    await pruneEmbeddingOutbox(db, new Date(now.getTime() - RETENTION_MS));
+  }
 }
 
 async function embeddingBudgetAvailable(

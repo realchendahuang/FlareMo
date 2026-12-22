@@ -71,6 +71,14 @@ describe("FlareMo calendar API", () => {
       }),
     );
 
+    const now = new Date();
+    const dayA = shiftUtcDay(now, 0);
+    const dayB = shiftUtcDay(now, 1);
+    const window: DateWindow = {
+      from: shiftUtcDay(now, -1),
+      to: shiftUtcDay(now, 2),
+    };
+
     const project = await json<{ project: { id: string } }>(
       await fetchApp("http://flaremo.test/api/app/projects", {
         method: "POST",
@@ -85,7 +93,7 @@ describe("FlareMo calendar API", () => {
         body: JSON.stringify({
           project_id: project.project.id,
           title: "9 月 12 日要开周会",
-          due_at: "2026-09-12",
+          due_at: dayA,
         }),
       }),
     );
@@ -96,12 +104,11 @@ describe("FlareMo calendar API", () => {
         body: JSON.stringify({
           project_id: project.project.id,
           title: "9 月 13 日交周报",
-          due_at: "2026-09-13",
+          due_at: dayB,
         }),
       }),
     );
 
-    const window = calendarWindow();
     const view = await json<{
       notes: Array<{ date: string; count: number }>;
       note_tasks: Array<{ date: string; count: number }>;
@@ -118,7 +125,7 @@ describe("FlareMo calendar API", () => {
     );
     expect(
       view.tasks.find((task) => task.title === "9 月 12 日要开周会"),
-    ).toMatchObject({ due_at: "2026-09-12" });
+    ).toMatchObject({ due_at: dayA });
 
     // The unchecked task list is counted exactly once for its day. The memo
     // above predates stamping, so this proves the content scan fallback too.
@@ -149,7 +156,7 @@ describe("FlareMo calendar API", () => {
     // A task whose due date falls outside the window stays out.
     const narrow = await json<{ tasks: Array<{ title: string }> }>(
       await fetchApp(
-        "http://flaremo.test/api/app/calendar?from=2026-09-12&to=2026-09-12",
+        `http://flaremo.test/api/app/calendar?from=${dayA}&to=${dayA}`,
       ),
     );
     expect(narrow.tasks.map((task) => task.title)).toEqual([
@@ -178,7 +185,7 @@ describe("FlareMo calendar API", () => {
       tasks: Array<{ title: string; status: string }>;
     }>(
       await fetchApp(
-        "http://flaremo.test/api/app/calendar?from=2026-09-01&to=2026-09-30",
+        `http://flaremo.test/api/app/calendar?from=${window.from}&to=${window.to}`,
       ),
     );
     expect(
@@ -324,22 +331,12 @@ function extractCookieHeader(response: Response) {
   return cookies.join("; ");
 }
 
-// Scheduled tasks in this suite are pinned to fixed September dates while
-// the notes are stamped with the current time. Anchor the query window on the
-// union of the two, so the test keeps asserting after September instead of
-// expiring on a calendar boundary: it failed from 2026-10-01 onward, and the
-// note_tasks guard below was masking the same calendar assumption there.
-const SEPTEMBER_START = "2026-09-01";
-const SEPTEMBER_END = "2026-09-30";
-
 type DateWindow = { from: string; to: string };
 
-function calendarWindow(now = new Date()): DateWindow {
-  const utcToday = now.toISOString().slice(0, 10);
-  return {
-    from: utcToday < SEPTEMBER_START ? utcToday : SEPTEMBER_START,
-    to: utcToday > SEPTEMBER_END ? utcToday : SEPTEMBER_END,
-  };
+function shiftUtcDay(base: Date, deltaDays: number): string {
+  return new Date(base.getTime() + deltaDays * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 }
 
 function withinWindow(key: string, window: DateWindow): boolean {

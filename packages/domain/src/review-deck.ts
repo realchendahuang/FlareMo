@@ -167,11 +167,14 @@ async function readExcludedTags(db: FlareMoDb, user: UserRow) {
     : [];
 }
 
-export async function buildTodayReview(
+async function selectTodayReviewPicks(
   db: FlareMoDb,
   user: UserRow,
   input: { date: string; tzOffset?: number },
-): Promise<ReviewDeckEntry[]> {
+): Promise<{
+  ordered: Array<{ id: string; reason: ReviewReason }>;
+  readToday: Set<string>;
+}> {
   const date = input.date.trim();
   assertDate(date);
   const tzOffset = input.tzOffset ?? 0;
@@ -353,6 +356,15 @@ export async function buildTodayReview(
     // Furthest back first: the older a note, the more it has to say again.
     ...ladder.reverse(),
   ].slice(0, REVIEW_DECK_LIMIT);
+  return { ordered, readToday };
+}
+
+export async function buildTodayReview(
+  db: FlareMoDb,
+  user: UserRow,
+  input: { date: string; tzOffset?: number },
+): Promise<ReviewDeckEntry[]> {
+  const { ordered, readToday } = await selectTodayReviewPicks(db, user, input);
   if (ordered.length === 0) return [];
 
   const rows = await db
@@ -374,21 +386,21 @@ export async function buildTodayReview(
 }
 
 /**
- * The timeline banner only needs a count. Building the deck still selects the
- * seven notes, but skipping memo/attachment hydration keeps the home page from
- * paying the review page's serialization cost.
+ * The timeline banner only needs a count. Selecting picks without hydrating
+ * full `memos` rows avoids an extra D1 round trip and skips transferring up
+ * to 7 full memo content/payload blobs on every home timeline load.
  */
 export async function buildTodayReviewSummary(
   db: FlareMoDb,
   user: UserRow,
   input: { date: string; tzOffset?: number },
 ): Promise<{ total: number; reviewed: number; remaining: number }> {
-  const entries = await buildTodayReview(db, user, input);
-  const reviewed = entries.filter((entry) => entry.reviewed).length;
+  const { ordered, readToday } = await selectTodayReviewPicks(db, user, input);
+  const reviewed = ordered.filter((item) => readToday.has(item.id)).length;
   return {
-    total: entries.length,
+    total: ordered.length,
     reviewed,
-    remaining: entries.length - reviewed,
+    remaining: ordered.length - reviewed,
   };
 }
 

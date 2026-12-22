@@ -1,4 +1,5 @@
 import {
+  type ApproveDeviceAuthorizationResponseDto,
   type ConnectedAppsResponseDto,
   DEVICE_CODE_GRANT_TYPE,
   type DeviceAuthorizationResponseDto,
@@ -93,7 +94,13 @@ describe("device authorization", () => {
     expect(pending.status).toBe(400);
     expect(pending.body.error).toBe("authorization_pending");
 
-    await approve(device.user_code);
+    const approvedRes = await approve(device.user_code);
+    const approvedBody =
+      (await approvedRes.json()) as ApproveDeviceAuthorizationResponseDto;
+    expect(approvedBody).toEqual({
+      client_name: "DSH Test Client",
+      scopes: ["notes"],
+    });
 
     const redeemed = await redeem(device.device_code);
     expect(redeemed.status).toBe(200);

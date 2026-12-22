@@ -2,7 +2,6 @@ import { FLAREMO_API_VERSION } from "@flaremo/contracts/constants";
 import {
   canManageVoiceService,
   countOrganizationMembers,
-  getBranding,
   getMembershipState,
   getSchedulerHeartbeat,
   isInstanceOwner,
@@ -12,8 +11,9 @@ import {
 import type { Hono } from "hono";
 import { z } from "zod";
 import { getRequestContext, type HonoBindings } from "../../context";
-import { jsonError } from "../../http";
+import { etagMatches, jsonError } from "../../http";
 import { getAuthUserCached } from "../../identity-cache";
+import { getBrandingCached } from "../../settings-cache";
 import { zValidator } from "../../validated";
 import { normalizeGitHubRepository } from "./helpers";
 
@@ -44,16 +44,13 @@ export function registerMeRoutes(app: Hono<HonoBindings>) {
       const { db, user, authUserId, authUser } = await getRequestContext(c);
       // Browser sessions carry the auth identity inside the (session-cached)
       // Better Auth session, so no extra D1 lookup is needed; non-browser
-      // credentials fall back to the TTL-cached row read.
-      const resolvedAuthUser =
-        authUser ?? (await getAuthUserCached(db, authUserId));
-      // Drives the workspace sidebar: the team space entry renders only when
-      // the viewer holds an unexpired membership, labelled with the
-      // organization name. team_expired distinguishes "membership lapsed"
-      // (reader seat past its expiry) from "never joined" so the UI can show
-      // a renewal notice instead of silently hiding the space, and
-      // reader_expires_at lets the reader see their own seat's validity.
-      const state = await getMembershipState(db, authUserId);
+      // credentials resolve identity and membership in parallel.
+      const [resolvedAuthUser, state] = await Promise.all([
+        authUser
+          ? Promise.resolve(authUser)
+          : getAuthUserCached(db, authUserId),
+        getMembershipState(db, authUserId),
+      ]);
       const teamExpired =
         state?.role === "reader" &&
         state.expiresAt !== null &&
@@ -189,6 +186,10 @@ export function registerMeRoutes(app: Hono<HonoBindings>) {
 
   app.get("/avatar/:userId", async (c) => {
     const userId = c.req.param("userId");
+    if (!/^[A-Za-z0-9._-]+$/.test(userId)) {
+      return c.json({ error: { message: "Avatar not found" } }, 404);
+    }
+    const ifNoneMatch = c.req.header("if-none-match");
     for (const ext of ["webp", "png", "jpg", "gif"]) {
       const object = await c.env.ATTACHMENTS.get(
         `avatars/users/${userId}.${ext}`,
@@ -202,6 +203,10 @@ export function registerMeRoutes(app: Hono<HonoBindings>) {
         if (contentType) headers.set("content-type", contentType);
         headers.set("etag", object.httpEtag);
         headers.set("Cache-Control", "public, max-age=3600");
+        if (etagMatches(ifNoneMatch, object.httpEtag)) {
+          void object.body?.cancel().catch(() => undefined);
+          return new Response(null, { status: 304, headers });
+        }
         return new Response(object.body, { headers });
       }
     }
@@ -215,7 +220,7 @@ export function registerMeRoutes(app: Hono<HonoBindings>) {
         c.env.FLAREMO_DEPLOY_REPOSITORY ?? "",
       );
       const [branding, scheduler] = await Promise.all([
-        getBranding(db),
+        getBrandingCached(db),
         getSchedulerHeartbeat(db),
       ]);
       return c.json({

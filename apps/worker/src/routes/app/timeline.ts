@@ -23,7 +23,7 @@ import {
   createVectorIndex,
   memoSearchNamespaces,
 } from "../../embedding";
-import { jsonError } from "../../http";
+import { jsonError, waitUntilSafe } from "../../http";
 import { zValidator } from "../../validated";
 
 export function registerTimelineRoutes(app: Hono<HonoBindings>) {
@@ -83,7 +83,8 @@ export function registerTimelineRoutes(app: Hono<HonoBindings>) {
           query.q,
           query.limit,
         );
-        c.executionCtx.waitUntil(
+        waitUntilSafe(
+          c,
           Promise.all([
             incrementUsageCounter(
               db,

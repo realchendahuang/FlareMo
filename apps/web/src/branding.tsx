@@ -154,14 +154,26 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     void getPublicBranding().then((info) => {
       if (cancelled || !info) return;
-      setBranding({
+      const next: Branding = {
         product: info.product,
         accent: normalizeBrandingAccent(info.accent, info.accent_hex),
         accentHex: info.accent_hex ?? null,
         markLightUrl: info.mark_light_url,
         markDarkUrl: info.mark_dark_url,
         faviconUrl: info.favicon_url ?? null,
-      });
+      };
+      // Skip the root context re-render on default instances whose branding
+      // matches the compiled-in defaults.
+      setBranding((current) =>
+        current.product === next.product &&
+        current.accent === next.accent &&
+        current.accentHex === next.accentHex &&
+        current.markLightUrl === next.markLightUrl &&
+        current.markDarkUrl === next.markDarkUrl &&
+        current.faviconUrl === next.faviconUrl
+          ? current
+          : next,
+      );
     });
     return () => {
       cancelled = true;

@@ -30,7 +30,7 @@ function getPwaServiceWorkerRuntime(): PwaServiceWorkerRuntime {
   return {
     isProduction: import.meta.env.PROD,
     isSecureContext:
-      typeof window !== "undefined" && window.isSecureContext === true,
+      typeof window !== "undefined" && Boolean(window.isSecureContext),
     serviceWorker,
   };
 }
@@ -123,14 +123,21 @@ export type PwaWorkerLike = {
  */
 export function watchServiceWorkerUpdate(options: {
   registration: PwaRegistrationLike;
-  hasController: boolean;
+  /**
+   * Static boolean or live getter indicating whether an active service worker
+   * already controls the page. Prefer a getter in long-lived tabs so a worker
+   * that claimed the tab after first install still reports later updates.
+   */
+  hasController: boolean | (() => boolean);
   onUpdateAvailable: () => void;
 }): () => void {
   const { registration, hasController, onUpdateAvailable } = options;
+  const isControlled = () =>
+    typeof hasController === "function" ? hasController() : hasController;
 
   // A worker already parked in `waiting` at page load means a new version was
   // installed during a previous session and is still pending.
-  if (hasController && registration.waiting) {
+  if (isControlled() && registration.waiting) {
     onUpdateAvailable();
   }
 
@@ -139,7 +146,7 @@ export function watchServiceWorkerUpdate(options: {
   };
   const handleStateChange = () => {
     const installing = installingRef.current;
-    if (installing?.state === "installed" && hasController) {
+    if (installing?.state === "installed" && isControlled()) {
       onUpdateAvailable();
     }
   };

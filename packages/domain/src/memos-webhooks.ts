@@ -446,6 +446,7 @@ export function insertMemosWebhookEvent(
 export async function dispatchMemosWebhookOutbox(
   db: FlareMoDb,
   now = new Date(),
+  options: { prune?: boolean } = {},
 ) {
   const nowIso = now.toISOString();
   await recoverExpiredDeliveryLeases(db, nowIso);
@@ -480,7 +481,9 @@ export async function dispatchMemosWebhookOutbox(
     }),
   );
 
-  await pruneMemosWebhookOutbox(db, new Date(now.getTime() - RETENTION_MS));
+  if (options.prune !== false) {
+    await pruneMemosWebhookOutbox(db, new Date(now.getTime() - RETENTION_MS));
+  }
 }
 
 export async function pruneMemosWebhookOutbox(db: FlareMoDb, before: Date) {

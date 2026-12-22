@@ -448,91 +448,103 @@ export async function getMemoStats(
   // Comments sit under their parent and are not records of their own.
   const corpus = and(scopedReadScope(user, options.space), notComment());
   const normalOrArchived = inArray(memos.status, ["normal", "archived"]);
-  // A local-day window can start up to 15 hours before its first UTC day, so
-  // the raw-row cutoff is padded to match `hourRangeForLocalWindow` (+1 day
-  // covers that pad). Anchored at the window's end day, not at now, so a
-  // historical anchor reaches back into its own year.
+  // A local-day window can start up to 15 hours before its first UTC day and
+  // extend up to 15 hours past its last UTC day, so both ends are padded to
+  // match `hourRangeForLocalWindow`. Bounding the upper end prevents historical
+  // `until` requests from scanning every newer memo up to today.
   const anchorUtcStart = new Date(`${anchorKey}T00:00:00Z`).getTime();
+  const anchorBaseMs = Number.isNaN(anchorUtcStart)
+    ? Date.now()
+    : anchorUtcStart;
   const recentCutoff = new Date(
-    (Number.isNaN(anchorUtcStart) ? Date.now() : anchorUtcStart) -
-      (days + 1) * 24 * 60 * 60 * 1000,
+    anchorBaseMs - (days + 1) * 24 * 60 * 60 * 1000,
   );
+  const recentUpperBound = new Date(anchorBaseMs + 2 * 24 * 60 * 60 * 1000);
 
-  const [countRow, tagRows, activeDayRows, recentRows, spaceCountRows] =
-    await Promise.all([
-      db
-        .select({
-          normal:
-            sql<number>`SUM(CASE WHEN ${memos.status} = 'normal' THEN 1 ELSE 0 END)`.mapWith(
-              Number,
-            ),
-          archived:
-            sql<number>`SUM(CASE WHEN ${memos.status} = 'archived' THEN 1 ELSE 0 END)`.mapWith(
-              Number,
-            ),
-          trashed:
-            sql<number>`SUM(CASE WHEN ${memos.status} = 'trashed' THEN 1 ELSE 0 END)`.mapWith(
-              Number,
-            ),
-          total:
-            sql<number>`SUM(CASE WHEN ${memos.status} IN ('normal', 'archived') THEN 1 ELSE 0 END)`.mapWith(
-              Number,
-            ),
-        })
-        .from(memos)
-        .where(corpus)
-        .get(),
-      db
-        .select({
-          name: memoTags.tag,
-          count: sql<number>`COUNT(*)`.mapWith(Number),
-        })
-        .from(memoTags)
-        .innerJoin(memos, eq(memoTags.memoId, memos.id))
-        .where(and(corpus, normalOrArchived))
-        .groupBy(memoTags.tag)
-        .orderBy(asc(memoTags.tag)),
-      db
-        .select({ day: sql<string>`substr(${memos.createdAt}, 1, 10)` })
-        .from(memos)
-        .where(and(corpus, normalOrArchived))
-        .groupBy(sql`substr(${memos.createdAt}, 1, 10)`),
-      db
-        .select({ createdAt: memos.createdAt })
-        .from(memos)
-        .where(
-          and(
-            corpus,
-            normalOrArchived,
-            gte(memos.createdAt, recentCutoff.toISOString()),
+  const [
+    countRows,
+    tagRows,
+    activeDayRows,
+    recentRows,
+    personalCountRows,
+    teamCountRows,
+  ] = await db.batch([
+    db
+      .select({
+        normal:
+          sql<number>`SUM(CASE WHEN ${memos.status} = 'normal' THEN 1 ELSE 0 END)`.mapWith(
+            Number,
           ),
+        archived:
+          sql<number>`SUM(CASE WHEN ${memos.status} = 'archived' THEN 1 ELSE 0 END)`.mapWith(
+            Number,
+          ),
+        trashed:
+          sql<number>`SUM(CASE WHEN ${memos.status} = 'trashed' THEN 1 ELSE 0 END)`.mapWith(
+            Number,
+          ),
+        total:
+          sql<number>`SUM(CASE WHEN ${memos.status} IN ('normal', 'archived') THEN 1 ELSE 0 END)`.mapWith(
+            Number,
+          ),
+      })
+      .from(memos)
+      .where(corpus),
+    db
+      .select({
+        name: memoTags.tag,
+        count: sql<number>`COUNT(*)`.mapWith(Number),
+      })
+      .from(memoTags)
+      .innerJoin(memos, eq(memoTags.memoId, memos.id))
+      .where(and(corpus, normalOrArchived))
+      .groupBy(memoTags.tag)
+      .orderBy(asc(memoTags.tag)),
+    db
+      .select({
+        count:
+          sql<number>`COUNT(DISTINCT substr(${memos.createdAt}, 1, 10))`.mapWith(
+            Number,
+          ),
+      })
+      .from(memos)
+      .where(and(corpus, normalOrArchived)),
+    db
+      .select({ createdAt: memos.createdAt })
+      .from(memos)
+      .where(
+        and(
+          corpus,
+          normalOrArchived,
+          gte(memos.createdAt, recentCutoff.toISOString()),
+          lt(memos.createdAt, recentUpperBound.toISOString()),
         ),
-      // Sidebar badges for the two spaces, computed under the same read
-      // boundary as the mixed timeline.
-      Promise.all([
-        db
-          .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
-          .from(memos)
-          .where(
-            and(
-              scopedReadScope(user, "personal"),
-              eq(memos.status, "normal"),
-              notComment(),
-            ),
-          ),
-        db
-          .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
-          .from(memos)
-          .where(
-            and(
-              scopedReadScope(user, "team"),
-              eq(memos.status, "normal"),
-              notComment(),
-            ),
-          ),
-      ]),
-    ]);
+      ),
+    // Sidebar badges for the two spaces, computed under the same read
+    // boundary as the mixed timeline.
+    db
+      .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
+      .from(memos)
+      .where(
+        and(
+          scopedReadScope(user, "personal"),
+          eq(memos.status, "normal"),
+          notComment(),
+        ),
+      ),
+    db
+      .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
+      .from(memos)
+      .where(
+        and(
+          scopedReadScope(user, "team"),
+          eq(memos.status, "normal"),
+          notComment(),
+        ),
+      ),
+  ]);
 
+  const countRow = countRows[0];
   const activityCounts = new Map<string, number>();
   for (const row of recentRows) {
     const date = new Date(row.createdAt);
@@ -541,7 +553,6 @@ export async function getMemoStats(
     activityCounts.set(key, (activityCounts.get(key) ?? 0) + 1);
   }
 
-  const [personalCountRows, teamCountRows] = spaceCountRows;
   return {
     counts: {
       normal: countRow?.normal ?? 0,
@@ -553,7 +564,7 @@ export async function getMemoStats(
         team: teamCountRows[0]?.count ?? 0,
       },
     },
-    active_days: activeDayRows.length,
+    active_days: activeDayRows[0]?.count ?? 0,
     tags: tagRows,
     activity: buildActivity(anchorKey, activityCounts, days),
   };

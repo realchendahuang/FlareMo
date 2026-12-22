@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   activateWaitingServiceWorker,
@@ -191,6 +192,44 @@ describe("watchServiceWorkerUpdate", () => {
     registration.fireUpdateFound();
     worker.setState("installed");
     expect(onUpdateAvailable).not.toHaveBeenCalled();
+  });
+
+  it("evaluates a dynamic hasController getter so long-lived first-install tabs still report later updates", () => {
+    const worker = createWorker("installing");
+    const registration = createRegistration({ installing: worker });
+    const onUpdateAvailable = vi.fn();
+    let controlled = false;
+
+    watchServiceWorkerUpdate({
+      registration,
+      hasController: () => controlled,
+      onUpdateAvailable,
+    });
+    expect(onUpdateAvailable).not.toHaveBeenCalled();
+
+    // First service worker later claims the tab; a subsequent deploy update
+    // must now surface the update prompt.
+    controlled = true;
+    registration.fireUpdateFound();
+    worker.setState("installed");
+    expect(onUpdateAvailable).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("public/sw.js offline shell & push click contract", () => {
+  const swSource = readFileSync(
+    new URL("../public/sw.js", import.meta.url),
+    "utf8",
+  );
+
+  it("caches app shell navigations for /articles and /connect routes", () => {
+    expect(swSource).toContain("`${scopePath}articles`");
+    expect(swSource).toContain("`${scopePath}connect`");
+  });
+
+  it("matches notificationclick targets by resolved URL rather than endsWith", () => {
+    expect(swSource).toContain("new URL(target, self.registration.scope)");
+    expect(swSource).not.toContain("client.url.endsWith(target)");
   });
 });
 

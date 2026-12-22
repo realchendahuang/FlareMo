@@ -31,7 +31,7 @@ function RouteErrorPage({ error }: { error: unknown }) {
   // service worker's cached shell (which pins the old document) and reload so
   // the browser fetches the freshly deployed index.html and chunk graph.
   const isChunkLoadFailure =
-    /Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+    /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(
       message,
     );
   const [retrying, setRetrying] = useState(false);

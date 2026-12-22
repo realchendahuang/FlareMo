@@ -2,10 +2,12 @@ import {
   extractReferencedAttachmentIds,
   injectShareTokenIntoFileUrls,
 } from "@flaremo/contracts";
-import { getBranding, getPublicShareByToken } from "@flaremo/domain";
+import { getPublicShareByToken } from "@flaremo/domain";
 import type { Context, Hono } from "hono";
 import { SitemapIndexStream, streamToPromise } from "sitemap";
 import { getFlareMoDb, type HonoBindings } from "../context";
+import { etagMatches, weakEtagFromParts } from "../http";
+import { getBrandingCached } from "../settings-cache";
 import {
   attachmentImageDimensions,
   contentToPlainText,
@@ -391,12 +393,32 @@ export function registerSharePage(app: Hono<HonoBindings>): void {
 
   app.get("/share/:token", async (c) => {
     const db = getFlareMoDb(c.env);
+    const token = c.req.param("token");
+    const origin = publicOrigin(c.env, c.req.raw);
     try {
-      const data = await getPublicShareByToken(db, c.req.param("token"));
-      const branding = await getBranding(db);
+      const [data, branding] = await Promise.all([
+        getPublicShareByToken(db, token),
+        getBrandingCached(db),
+      ]);
+      const etag = weakEtagFromParts([
+        "share-v1",
+        token,
+        origin,
+        data.memo.id,
+        data.memo.updatedAt,
+        data.user.name,
+        String(data.attachments.length),
+        ...data.attachments.map((a) => `${a.id}:${a.updatedAt}`),
+        branding.product,
+        branding.favicon?.updated_at ?? "",
+      ]);
+      const headers = { ...SHARE_RESPONSE_INIT.headers, etag };
+      if (etagMatches(c.req.header("if-none-match"), etag)) {
+        return new Response(null, { status: 304, headers });
+      }
       const input: ShareMetaInput = {
-        origin: publicOrigin(c.env, c.req.raw),
-        token: c.req.param("token"),
+        origin,
+        token,
         product: branding.product,
         faviconUrl: branding.favicon
           ? `/api/app/branding/favicon?v=${encodeURIComponent(branding.favicon.updated_at)}`
@@ -404,13 +426,10 @@ export function registerSharePage(app: Hono<HonoBindings>): void {
         faviconType: branding.favicon?.content_type ?? null,
         data,
       };
-      return new Response(renderShareDocument(input), {
-        ...SHARE_RESPONSE_INIT,
-      });
+      return new Response(renderShareDocument(input), { headers });
     } catch {
-      const branding = await getBranding(db).catch(() => null);
+      const branding = await getBrandingCached(db).catch(() => null);
       const product = branding?.product ?? "FlareMo";
-      const origin = publicOrigin(c.env, c.req.raw);
       return new Response(renderShareUnavailableDocument(product, origin), {
         ...SHARE_RESPONSE_INIT,
         status: 404,

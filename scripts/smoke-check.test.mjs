@@ -21,24 +21,65 @@ test("rejects configs without a public URL", () => {
   );
 });
 
-test("treats 2xx-4xx as servable and 5xx as down", () => {
+test("treats only HTTP 200 as healthy and rejects 4xx/5xx", () => {
   assert.equal(isServiceable(200), true);
-  assert.equal(isServiceable(404), true);
+  assert.equal(isServiceable(401), false);
+  assert.equal(isServiceable(404), false);
   assert.equal(isServiceable(503), false);
 });
 
-test("checkOrigin retries transient failures and recovers", async () => {
-  const responses = [null, { status: 200 }];
-  const status = await checkOrigin("https://smoke.example.com", {
+test("checkOrigin retries transient failures and verifies /, /openapi.json, and /api/app/instance", async () => {
+  let attempts = 0;
+  const result = await checkOrigin("https://smoke.example.com", {
     attempts: 2,
     delayMs: 1,
-    fetchImpl: async () => {
-      const next = responses.shift();
-      if (!next) throw new Error("socket hang up");
-      return next;
+    expectedVersion: "0.33.0",
+    fetchImpl: async (url) => {
+      if (url.endsWith("/") && attempts === 0) {
+        attempts += 1;
+        throw new Error("socket hang up");
+      }
+      if (url.endsWith("/")) return { status: 200 };
+      if (url.endsWith("/openapi.json")) {
+        return {
+          status: 200,
+          json: async () => ({ info: { version: "0.33.0" } }),
+        };
+      }
+      if (url.endsWith("/api/app/instance")) {
+        return {
+          status: 200,
+          json: async () => ({ version: "0.33.0" }),
+        };
+      }
+      throw new Error(`unexpected URL ${JSON.stringify(url)}`);
     },
   });
-  assert.equal(status, 200);
+  assert.deepEqual(result, { homeStatus: 200, version: "0.33.0" });
+});
+
+test("checkOrigin rejects version mismatch between /openapi.json and /api/app/instance", async () => {
+  await assert.rejects(
+    () =>
+      checkOrigin("https://smoke-mismatch.example.com", {
+        attempts: 1,
+        delayMs: 1,
+        fetchImpl: async (url) => {
+          if (url.endsWith("/")) return { status: 200 };
+          if (url.endsWith("/openapi.json")) {
+            return {
+              status: 200,
+              json: async () => ({ info: { version: "0.33.0" } }),
+            };
+          }
+          return {
+            status: 200,
+            json: async () => ({ version: "0.32.1" }),
+          };
+        },
+      }),
+    /version mismatch/,
+  );
 });
 
 test("checkOrigin throws after exhausting attempts", async () => {

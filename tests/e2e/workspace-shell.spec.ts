@@ -40,7 +40,7 @@ test("centers sidebar and column as one group and keeps it across pages", async 
   expect(await box(page, "aside")).toEqual({ x: 85, width: 312 });
   expect(await box(page, "main")).toEqual({ x: 405, width: 640 });
 
-  const sidebar = page.locator("aside aside").first();
+  const sidebar = page.locator("aside").first();
   await sidebar.evaluate((element) => {
     (window as unknown as { shellSidebar: Element }).shellSidebar = element;
   });
@@ -54,7 +54,7 @@ test("centers sidebar and column as one group and keeps it across pages", async 
     await page.evaluate(
       () =>
         (window as unknown as { shellSidebar: Element }).shellSidebar ===
-        document.querySelector("aside aside"),
+        document.querySelector("aside"),
     ),
   ).toBe(true);
   // The wide board grows to the right from the same left edge.
@@ -66,7 +66,7 @@ test("centers sidebar and column as one group and keeps it across pages", async 
       const rect = element?.getBoundingClientRect();
       return rect ? rect.y + rect.height / 2 : Number.NaN;
     };
-    const sidebarHeader = document.querySelector("aside aside > header");
+    const sidebarHeader = document.querySelector("aside header");
     const pageHeader = [...document.querySelectorAll("header")].find(
       (header) => !header.closest("aside"),
     );
@@ -213,4 +213,25 @@ test("gives way to a narrowing window instantly: sidebar first, then the column"
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("lazy-loads Spotlight (Cmd/Ctrl+K) and Shortcuts (?) overlays on demand", async ({
+  page,
+}) => {
+  await openTimeline(page);
+  await page.locator("#flaremo-composer-input").blur();
+
+  // Open Spotlight via Ctrl/Cmd+K and verify combobox renders, then close.
+  await page.keyboard.press("ControlOrMeta+k");
+  const spotlightInput = page.getByRole("combobox");
+  await expect(spotlightInput).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(spotlightInput).toBeHidden();
+
+  // Open Shortcuts dialog via `?` and verify dialog renders, then close.
+  await page.keyboard.press("Shift+Slash");
+  const shortcutsDialog = page.locator('[role="dialog"]:visible').last();
+  await expect(shortcutsDialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(shortcutsDialog).toBeHidden();
 });

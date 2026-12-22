@@ -291,25 +291,7 @@ test("shows the new card optimistically before the create request answers", asyn
   await page.route("**/api/app/memos*", async (route) => {
     if (route.request().method() === "POST") {
       await createAnswered;
-      await route.fulfill({
-        status: 201,
-        contentType: "application/json",
-        body: JSON.stringify({
-          id: "persisted",
-          name: "memos/persisted",
-          creator: "users/e2e_owner",
-          content,
-          visibility: "private",
-          state: "normal",
-          pinned: false,
-          payload: {},
-          create_time: "2026-09-01T00:00:00Z",
-          update_time: "2026-09-01T00:00:00Z",
-          display_time: "2026-09-01T00:00:00Z",
-          attachments: [],
-          can_manage: true,
-        }),
-      });
+      await route.continue();
       return;
     }
     await route.continue();
@@ -399,7 +381,7 @@ test("edits and shares a memo", async ({ page }) => {
     .click();
   const visibilityDialog = page.locator('[role="dialog"]:visible').last();
   await visibilityDialog
-    .getByRole("button", { name: /全网公开|Public web/i })
+    .getByRole("radio", { name: /全网公开|Public web/i })
     .click();
   // Choosing public keeps the dialog open precisely so the freshly created
   // share URL is visible without reopening it.
@@ -520,15 +502,15 @@ test("shows the installed version and safe update fallback", async ({
   ).json<{ version: string }>();
   const version = `v${health.version}`;
 
-  await page.route("https://api.github.com/**", async (route) => {
+  await page.route("**/api/app/releases/latest*", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        tag_name: version,
+        version,
         name: version,
         published_at: "2026-09-14T00:00:00Z",
-        html_url: `https://github.com/realchendahuang/FlareMo/releases/tag/${version}`,
+        url: `https://github.com/realchendahuang/FlareMo/releases/tag/${version}`,
       }),
     });
   });
@@ -579,9 +561,9 @@ test("creates, follows, reads, and removes memo relations", async ({
   await page.goto(`/memo/${source.id}`);
   await page.getByRole("tab", { name: /links|关联/i }).click();
   await page
-    .getByRole("textbox", { name: /search note content|搜索记录内容/i })
+    .getByRole("combobox", { name: /search note content|搜索记录内容/i })
     .fill(targetContent);
-  await page.getByRole("button", { name: targetContent }).click();
+  await page.getByRole("option", { name: new RegExp(targetContent) }).click();
   const outgoing = page.getByRole("heading", {
     name: /references|引用了谁/i,
   });
@@ -729,4 +711,36 @@ test("keeps the mobile navigation usable", async ({ page }) => {
   await expect(
     page.getByRole("menuitem", { name: /language|切换语言/i }),
   ).toBeVisible();
+});
+
+test("defers TipTap on cold timeline load and upgrades seamlessly on c shortcut", async ({
+  page,
+}) => {
+  const tiptapRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/vendor-tiptap/i.test(request.url())) {
+      tiptapRequests.push(request.url());
+    }
+  });
+
+  await startWithCleanClientState(page);
+  await page.goto("/");
+  const facade = page.locator("textarea#flaremo-composer-input");
+  await expect(facade).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  // Cold read-only arrival on `/` must stay free of the TipTap bundle.
+  expect(tiptapRequests).toHaveLength(0);
+
+  // Pressing `c` focuses the composer and triggers the facade → TipTap handoff
+  // without dropping characters typed right after.
+  await page.keyboard.press("c");
+  const marker = `Facade handoff #lazy${Date.now()}`;
+  const richComposer = page.locator(
+    '#flaremo-composer-input[contenteditable="true"]',
+  );
+  await expect(richComposer).toBeVisible();
+  await richComposer.fill(marker);
+  await page.getByRole("button", { name: /^(save|保存|send|发送)$/i }).click();
+  await expect(richComposer).toHaveText("");
+  await expect(page.getByText(marker)).toBeVisible();
 });

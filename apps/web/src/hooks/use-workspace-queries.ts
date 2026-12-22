@@ -4,7 +4,6 @@ import {
   getCaptureStatus,
   getCurrentFlareMoUser,
   getMemoStats,
-  getTagHierarchy,
   getTodayReviewSummary,
   getVectorUsage,
   listMemos,
@@ -165,11 +164,6 @@ export function useWorkspaceQueries({
     queryFn: () => getMemoStats(timeZone, space, ACTIVITY_WINDOW_DAYS),
     retry: false,
   });
-  const tagHierarchyQuery = useQuery({
-    queryKey: queryKeys.tagHierarchy.forSpace(space),
-    queryFn: () => getTagHierarchy(space),
-    retry: false,
-  });
   const currentUserQuery = useQuery({
     queryKey: queryKeys.currentUser,
     queryFn: getCurrentFlareMoUser,
@@ -261,7 +255,6 @@ export function useWorkspaceQueries({
     semanticResultsQuery,
     showOnThisDayBanner,
     stats,
-    tagHierarchyQuery,
     taskSearchQuery,
     teamExpired,
     toggleSemantic,

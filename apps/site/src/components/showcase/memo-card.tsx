@@ -1,5 +1,4 @@
 import { MoreHorizontal } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Memo, ShowcaseDevice } from "./fixtures";
@@ -84,26 +83,15 @@ export function MemoCard({
   const isMobile = variant === "mobile";
 
   return (
-    <motion.article
-      layout
-      initial={
-        isMobile
-          ? { opacity: 0, y: -12, scale: 0.98 }
-          : { opacity: 0, y: -14, scale: 0.98 }
-      }
-      animate={{
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        transition: {
-          duration: 0.2,
-          ease: [0.23, 1, 0.32, 1],
-        },
-      }}
-      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
+    <article
       className={cn(
         CARD_CLASS[variant],
-        isHighlighted ? HIGHLIGHT_CLASS[variant] : REST_CLASS[variant],
+        isHighlighted
+          ? cn(
+              HIGHLIGHT_CLASS[variant],
+              "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-200",
+            )
+          : REST_CLASS[variant],
       )}
     >
       {/* 卡片头部 */}
@@ -167,7 +155,7 @@ export function MemoCard({
           </div>
         </div>
       )}
-    </motion.article>
+    </article>
   );
 }
 
@@ -214,18 +202,16 @@ export function MemoCardList({
 
   return (
     <div className={variant === "mobile" ? "space-y-2.5" : "space-y-3"}>
-      <AnimatePresence initial={false}>
-        {memos.map((memo) => (
-          <MemoCard
-            key={memo.id}
-            memo={memo}
-            variant={variant}
-            isHighlighted={memo.id === lastSyncedId}
-            recordPrefix={recordPrefix}
-            onTagClick={onTagClick}
-          />
-        ))}
-      </AnimatePresence>
+      {memos.map((memo) => (
+        <MemoCard
+          key={memo.id}
+          memo={memo}
+          variant={variant}
+          isHighlighted={memo.id === lastSyncedId}
+          recordPrefix={recordPrefix}
+          onTagClick={onTagClick}
+        />
+      ))}
     </div>
   );
 }

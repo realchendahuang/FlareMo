@@ -2,7 +2,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { Attachment, Memo } from "@/api";
 import { MemoCard } from "@/components/memo-card";
 import type { RichComposerEditorProps } from "@/components/rich-composer-editor";
@@ -213,6 +221,12 @@ afterEach(() => {
 });
 
 describe("MemoCardEditor attachment uploads and keyboard UX (Issue #162)", () => {
+  // MemoCard lazy-loads MemoCardEditor; warm the module once so clicks inside
+  // act() settle deterministically without extra timer waits.
+  beforeAll(async () => {
+    await import("@/components/memo-card/memo-card-editor");
+  });
+
   it("uploads picked files, blocks save while uploading, and merges kept + new attachments on save", async () => {
     const existingKeep = makeAttachment(
       "att-keep",

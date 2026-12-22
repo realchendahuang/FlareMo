@@ -243,8 +243,8 @@ export async function setConnectRelations(
   value: unknown,
 ) {
   const body = record(value);
-  const relations = list(body.relations).map((value) => {
-    const relation = record(value);
+  const relations = list(body.relations).map((item) => {
+    const relation = record(item);
     const relatedMemo = record(relation.relatedMemo);
     return {
       related_memo:

@@ -2,7 +2,7 @@ import { ArchiveIcon, LayoutGridIcon, Trash2Icon } from "lucide-react";
 import type { MemoSpace } from "@/api";
 import type { ExplorerView } from "@/components/flaremo-explorer";
 import { ScopeSwitcher } from "@/components/scope-switcher";
-import { SpotlightSearchTrigger } from "@/components/spotlight-search";
+import { SpotlightSearchTrigger } from "@/components/spotlight-search-trigger";
 import { WorkspacePageHeader } from "@/components/workspace/workspace-page-header";
 import type { WorkspaceSidebarContent } from "@/components/workspace/workspace-sidebar";
 import { useI18n } from "@/i18n";

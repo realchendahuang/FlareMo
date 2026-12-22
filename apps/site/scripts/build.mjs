@@ -73,11 +73,14 @@ async function main() {
   const viteShell = path.join(outDir, "index.html");
   await rm(viteShell, { force: true });
 
-  // Read the hashed entry script + css from the manifest.
+  // Read the hashed entry script, CSS, and full manifest so every prerendered
+  // HTML document emits `<link rel="modulepreload">` for its entry & route
+  // chunks instead of discovering them in a 3-hop hydration waterfall.
   let entryJs = "/src/main.tsx";
   let entryCss = "";
+  let manifest = {};
   try {
-    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     const entry = manifest["index.html"];
     if (entry?.file) entryJs = `/${entry.file}`;
     if (entry?.css?.length) entryCss = `/${entry.css[0]}`;
@@ -103,7 +106,8 @@ async function main() {
     for (const routePath of paths) {
       console.log(`[site] rendering ${routePath}`);
       let { html } = await renderRoute(routePath);
-      html = injectAssets(html, entryJs, entryCss);
+      const preloads = collectPreloadsForRoute(manifest, routePath);
+      html = injectAssets(html, entryJs, entryCss, preloads);
       const out = outputPathFor(routePath);
       await mkdir(path.dirname(out), { recursive: true });
       await writeFile(out, html, "utf8");
@@ -114,7 +118,8 @@ async function main() {
     // it the site answered with a zero-byte blank page.
     {
       const notFound = await renderRoute("/__404");
-      const html = injectAssets(notFound.html, entryJs, entryCss);
+      const preloads = collectPreloadsForRoute(manifest, "/__404");
+      const html = injectAssets(notFound.html, entryJs, entryCss, preloads);
       await writeFile(path.join(outDir, "404.html"), html, "utf8");
       console.log("[site] 404.html written");
     }
@@ -163,16 +168,67 @@ async function main() {
   }
 }
 
-function injectAssets(html, entryJs, entryCss) {
+/**
+ * Resolves static `imports` closures from Vite's manifest so a prerendered page
+ * preloads its entry vendors and active route chunk(s) in parallel before
+ * `router.load()` runs during hydration.
+ */
+function collectPreloadsForRoute(manifest, routePath) {
+  const seen = new Set();
+  const files = [];
+  const visit = (key, includeSelf) => {
+    const chunk = manifest[key];
+    if (!chunk || seen.has(key)) return;
+    seen.add(key);
+    if (includeSelf && chunk.file?.endsWith(".js")) {
+      files.push(`/${chunk.file}`);
+    }
+    for (const imp of chunk.imports ?? []) {
+      visit(imp, true);
+    }
+  };
+
+  // Always preload the entry's direct vendor imports (entry itself is <script>).
+  visit("index.html", false);
+
+  const normalized = routePath.replace(/\/+$/, "") || "/";
+  const parts = normalized.split("/").filter(Boolean);
+  const hasLocale = SUPPORTED_LOCALES.includes(parts[0]);
+  const locale = hasLocale ? parts[0] : "en";
+  const rest = hasLocale ? parts.slice(1) : parts;
+
+  if (normalized === "/__404") {
+    visit("src/pages/not-found-page.tsx", true);
+  } else if (rest.length === 0) {
+    visit("src/pages/home-page.tsx", true);
+    visit(`src/content/home/${locale}.ts`, true);
+    visit(`src/content/showcase/${locale}.ts`, true);
+  } else if (rest[0] === "docs" && rest.length === 1) {
+    visit("src/pages/docs-index-page.tsx", true);
+  } else if (rest[0] === "docs" && rest.length >= 2) {
+    visit("src/pages/docs-detail-page.tsx", true);
+  }
+
+  return Array.from(new Set(files));
+}
+
+function injectAssets(html, entryJs, entryCss, preloads = []) {
   let out = html.replace(
     '<script type="module" src="/src/main.tsx"></script>',
     `<script type="module" crossorigin src="${entryJs}"></script>`,
   );
-  if (entryCss) {
-    out = out.replace(
-      "</head>",
-      `    <link rel="stylesheet" href="${entryCss}" />\n  </head>`,
+  const headTags = [];
+  for (const href of preloads) {
+    if (href === entryJs) continue;
+    headTags.push(
+      `    <link rel="modulepreload" crossorigin href="${href}" />`,
     );
+  }
+  if (entryCss) {
+    headTags.push(`    <link rel="stylesheet" href="${entryCss}" />`);
+  }
+  if (headTags.length > 0) {
+    out = out.replace("</head>", `${headTags.join("\n")}\n  </head>`);
   }
   return out;
 }

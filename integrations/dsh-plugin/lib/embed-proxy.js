@@ -27,6 +27,10 @@ import { asText } from './util.js'
 export const DEFAULT_PORT = 8788
 /** 端口探测上限：够避开常见的本地服务。 */
 const PORT_ATTEMPTS = 24
+/** 上游请求默认超时（毫秒），避免网络卡死导致本地 socket 永久挂起。 */
+export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
+/** 代理缓冲请求体硬上限（默认 100 MiB），防止误传超大文件触发 host OOM。 */
+export const DEFAULT_MAX_BODY_BYTES = 100 * 1024 * 1024
 
 /** 这些请求头属于逐跳（hop-by-hop），不能透传。 */
 const DROP_REQUEST_HEADERS = new Set([
@@ -94,12 +98,24 @@ export class EmbedProxy {
   /**
    * @param {{ connection: import('./connection.js').FlareMoConnection,
    *   logger?: { warn?: (message: string) => void },
-   *   port?: number }} options
+   *   port?: number,
+   *   requestTimeoutMs?: number,
+   *   maxBodyBytes?: number,
+   *   fetchImpl?: typeof fetch }} options
    */
   constructor(options) {
     this.connection = options.connection
     this.logger = options.logger
     this.preferredPort = Number.isFinite(options.port) ? options.port : DEFAULT_PORT
+    this.requestTimeoutMs =
+      Number.isFinite(options.requestTimeoutMs) && options.requestTimeoutMs > 0
+        ? options.requestTimeoutMs
+        : DEFAULT_REQUEST_TIMEOUT_MS
+    this.maxBodyBytes =
+      Number.isFinite(options.maxBodyBytes) && options.maxBodyBytes > 0
+        ? options.maxBodyBytes
+        : DEFAULT_MAX_BODY_BYTES
+    this.fetchImpl = options.fetchImpl ?? fetch
     /** @type {import('node:http').Server | null} */
     this.server = null
     this.port = null
@@ -180,8 +196,9 @@ export class EmbedProxy {
     if (this.account !== null && now - this.accountAt < 60_000) return this.account
     try {
       const me = await this.connection.withAuth({ id: this.instanceId }, async (instanceUrl, accessToken) => {
-        const response = await fetch(`${instanceUrl}/api/app/me`, {
+        const response = await this.fetchImpl(`${instanceUrl}/api/app/me`, {
           headers: { authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(this.requestTimeoutMs),
         })
         return response.ok ? await response.json() : null
       })
@@ -224,8 +241,40 @@ export class EmbedProxy {
 
     let body
     if (req.method !== 'GET' && req.method !== 'HEAD') {
+      const declaredLength = Number(req.headers['content-length'])
+      if (Number.isFinite(declaredLength) && declaredLength > this.maxBodyBytes) {
+        req.resume()
+        res.writeHead(413, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+        })
+        res.end(
+          JSON.stringify({
+            error: { message: `request body exceeds ${this.maxBodyBytes} bytes limit` },
+          }),
+        )
+        return
+      }
       const chunks = []
-      for await (const chunk of req) chunks.push(chunk)
+      let totalBytes = 0
+      for await (const chunk of req) {
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        totalBytes += buf.length
+        if (totalBytes > this.maxBodyBytes) {
+          req.resume()
+          res.writeHead(413, {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store',
+          })
+          res.end(
+            JSON.stringify({
+              error: { message: `request body exceeds ${this.maxBodyBytes} bytes limit` },
+            }),
+          )
+          return
+        }
+        chunks.push(buf)
+      }
       body = Buffer.concat(chunks)
     }
 
@@ -245,23 +294,35 @@ export class EmbedProxy {
     let upstream
     try {
       upstream = await this.connection.withAuth({ id: this.instanceId }, (instanceUrl, accessToken) =>
-        fetch(`${instanceUrl}${incoming.pathname}${incoming.search}`, {
+        this.fetchImpl(`${instanceUrl}${incoming.pathname}${incoming.search}`, {
           method: req.method,
           headers: { ...headers, authorization: `Bearer ${accessToken}` },
           body,
           redirect: 'manual',
+          signal: AbortSignal.timeout(this.requestTimeoutMs),
         }),
       )
     } catch (error) {
-      // 刷新/重试都失败：把「这条数据面不可用」如实告诉页面，而不是让整个
+      // 刷新/重试/超时失败：把「这条数据面不可用」如实告诉页面，而不是让整个
       // iframe 崩成 502——网页版对单个端点失败会自己降级（例如语音按钮不显示）。
-      const status =
-        error instanceof FlareMoError && Number.isFinite(error.status) ? Number(error.status) : 502
+      const isTimeout =
+        error?.name === 'TimeoutError' || error?.name === 'AbortError'
+      const status = isTimeout
+        ? 504
+        : error instanceof FlareMoError && Number.isFinite(error.status)
+          ? Number(error.status)
+          : 502
       res.writeHead(status >= 400 ? status : 502, {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': 'no-store',
       })
-      res.end(JSON.stringify({ error: { message: error?.message ?? 'upstream failed' } }))
+      res.end(
+        JSON.stringify({
+          error: {
+            message: isTimeout ? 'upstream request timed out' : (error?.message ?? 'upstream failed'),
+          },
+        }),
+      )
       return
     }
 

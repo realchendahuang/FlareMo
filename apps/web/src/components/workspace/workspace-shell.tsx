@@ -24,15 +24,13 @@ import {
   type MemoSpace,
   type MemoStatsResponse,
 } from "@/api";
-import { SpotlightSearch } from "@/components/spotlight-search";
-import { ShortcutsDialog } from "@/components/workspace/shortcuts-dialog";
 import {
   SidebarToggle,
   WorkspaceSidebar,
   type WorkspaceSidebarContent,
 } from "@/components/workspace/workspace-sidebar";
 import { useDataTransfer } from "@/hooks/use-data-transfer";
-import { useMemoMutations } from "@/hooks/use-memo-mutations";
+import { useTagMutations } from "@/hooks/use-memo-mutations";
 import { dayFilterFromQuery } from "@/lib/calendar-date";
 import { focusComposerInput } from "@/lib/composer-focus";
 import { queryKeys } from "@/lib/query-keys";
@@ -44,6 +42,16 @@ import { cn, stripResourceName } from "@/lib/utils";
 const AccountSettingsDialog = lazy(() =>
   import("@/pages/account-page").then((module) => ({
     default: module.AccountSettingsDialog,
+  })),
+);
+const SpotlightSearch = lazy(() =>
+  import("@/components/spotlight-search").then((module) => ({
+    default: module.SpotlightSearch,
+  })),
+);
+const ShortcutsDialog = lazy(() =>
+  import("@/components/workspace/shortcuts-dialog").then((module) => ({
+    default: module.ShortcutsDialog,
   })),
 );
 
@@ -76,8 +84,19 @@ function clampSidebarWidth(width: number) {
 }
 
 function subscribeViewport(onChange: () => void) {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
+  let frame = 0;
+  const handleResize = () => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = 0;
+      onChange();
+    });
+  };
+  window.addEventListener("resize", handleResize);
+  return () => {
+    window.removeEventListener("resize", handleResize);
+    if (frame) window.cancelAnimationFrame(frame);
+  };
 }
 
 /** The window's width, live; the shell's layout math reads it. */
@@ -171,8 +190,18 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const timeline = useTimelineSearch();
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
-  const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpenState] = useState(false);
+  const [spotlightMounted, setSpotlightMounted] = useState(false);
+  const [shortcutsOpen, setShortcutsOpenState] = useState(false);
+  const [shortcutsMounted, setShortcutsMounted] = useState(false);
+  const setSpotlightOpen = useCallback((open: boolean) => {
+    if (open) setSpotlightMounted(true);
+    setSpotlightOpenState(open);
+  }, []);
+  const setShortcutsOpen = useCallback((open: boolean) => {
+    if (open) setShortcutsMounted(true);
+    setShortcutsOpenState(open);
+  }, []);
   const [semanticMode, setSemanticMode] = useState(false);
   const toggleSemantic = useCallback(
     () => setSemanticMode((value) => !value),
@@ -303,7 +332,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         event.key.toLocaleLowerCase() === "k"
       ) {
         event.preventDefault();
-        setSpotlightOpen((open) => !open);
+        setSpotlightMounted(true);
+        setSpotlightOpenState((open) => !open);
         return;
       }
       const target = event.target;
@@ -333,7 +363,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [setShortcutsOpen, setSpotlightOpen]);
 
   const [timeZone] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -404,7 +434,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     handleMutationError,
     invalidateWorkspace,
     renameTagMutation,
-  } = useMemoMutations();
+  } = useTagMutations();
   const { handleExport, handleImportFile } = useDataTransfer({
     handleMutationError,
     invalidateWorkspace,
@@ -575,6 +605,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       explorer,
       mobileSheetOpen,
       semanticMode,
+      setShortcutsOpen,
+      setSpotlightOpen,
       shortcutsOpen,
       sidebarCollapsed,
       spotlightOpen,
@@ -645,21 +677,32 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             />
           )}
         </Suspense>
-        <SpotlightSearch
-          open={spotlightOpen}
-          onOpenChange={setSpotlightOpen}
-          query={spotlightQuery}
-          onQueryChange={handleSpotlightQueryChange}
-          onNewMemo={handleSpotlightNewMemo}
-          onSelectMemo={handleSpotlightSelectMemo}
-          onSelectTask={handleSpotlightSelectTask}
-          tasks={taskSearchQuery.data?.tasks ?? []}
-          memos={cachedSpotlightMemos}
-          semanticMode={semanticMode}
-          onToggleSemantic={semanticEnabled ? toggleSemantic : undefined}
-          semanticPending={vectorUsageQuery.isPending}
-        />
-        <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+        {spotlightMounted && (
+          <Suspense fallback={null}>
+            <SpotlightSearch
+              open={spotlightOpen}
+              onOpenChange={setSpotlightOpen}
+              query={spotlightQuery}
+              onQueryChange={handleSpotlightQueryChange}
+              onNewMemo={handleSpotlightNewMemo}
+              onSelectMemo={handleSpotlightSelectMemo}
+              onSelectTask={handleSpotlightSelectTask}
+              tasks={taskSearchQuery.data?.tasks ?? []}
+              memos={cachedSpotlightMemos}
+              semanticMode={semanticMode}
+              onToggleSemantic={semanticEnabled ? toggleSemantic : undefined}
+              semanticPending={vectorUsageQuery.isPending}
+            />
+          </Suspense>
+        )}
+        {shortcutsMounted && (
+          <Suspense fallback={null}>
+            <ShortcutsDialog
+              open={shortcutsOpen}
+              onOpenChange={setShortcutsOpen}
+            />
+          </Suspense>
+        )}
       </div>
     </WorkspaceShellContext.Provider>
   );

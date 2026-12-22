@@ -166,7 +166,9 @@ export function mobileSearchInput(page: Page) {
 export async function openSemanticSearch(page: Page) {
   await searchTrigger(page).click();
   const dialog = page.locator('[role="dialog"]:visible').last();
-  const toggle = dialog.getByRole("button", { name: /^语义$|^Semantic$/i });
+  const toggle = dialog.getByRole("button", {
+    name: /^语义(搜索)?$|^Semantic(\s+search)?$/i,
+  });
   await expect(toggle).toBeEnabled();
   await toggle.click();
   // Selected styling proves semantic mode is on, not merely toggled.

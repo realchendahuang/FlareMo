@@ -13,13 +13,19 @@ export function BrandMark() {
         alt=""
         aria-hidden="true"
         className="size-6 shrink-0 dark:hidden"
+        decoding="async"
+        height={24}
         src="/brand/flaremo-mark-light-300.png"
+        width={24}
       />
       <img
         alt=""
         aria-hidden="true"
         className="hidden size-6 shrink-0 dark:block"
+        decoding="async"
+        height={24}
         src="/brand/flaremo-mark-dark-320.png"
+        width={24}
       />
       <span className="text-[length:var(--tone-text-caption)] font-semibold tracking-[var(--tone-tracking-heading)] text-tone-ink">
         FlareMo

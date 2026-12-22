@@ -12,7 +12,7 @@ import {
   getClientRequestContext,
   type HonoBindings,
 } from "../context";
-import { jsonError } from "../http";
+import { jsonError, waitUntilSafe } from "../http";
 import { rateLimitGuard } from "../rate-limit";
 
 export const captureApi = new Hono<HonoBindings>();
@@ -139,11 +139,7 @@ captureApi.post("/transcribe", async (c) => {
     const seconds = Math.max(0, Math.round(transcription.durationMs / 1000));
     // Fire-and-forget per-user metering (same pattern as the search paths):
     // usage tracking must never fail the transcription response.
-    c.executionCtx.waitUntil(
-      incrementUsageCounter(db, user, "asr_seconds", seconds).catch(
-        () => undefined,
-      ),
-    );
+    waitUntilSafe(c, incrementUsageCounter(db, user, "asr_seconds", seconds));
     return c.json(
       {
         utterances: transcription.utterances,

@@ -37,6 +37,7 @@ const workspaceDirs = [
   "packages/db",
   "packages/domain",
   "packages/memos",
+  "plugins",
 ];
 for (const dir of workspaceDirs) {
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));

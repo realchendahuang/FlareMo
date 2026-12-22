@@ -26,12 +26,18 @@ export function SiteMark({
       <img
         alt={iconAlt}
         className={cn(iconSize, "shrink-0 dark:hidden")}
+        decoding="async"
+        height={28}
         src={iconSrc}
+        width={28}
       />
       <img
         alt={iconAlt}
         className={cn("hidden", iconSize, "shrink-0 dark:block")}
+        decoding="async"
+        height={28}
         src={iconDarkSrc}
+        width={28}
       />
       {withWordmark ? (
         <span className="font-heading text-[length:var(--tone-text-base)] font-semibold tracking-[var(--tone-tracking-heading)] text-tone-ink">

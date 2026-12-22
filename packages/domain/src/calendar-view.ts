@@ -34,58 +34,39 @@ export async function getCalendarView(
     new Date(`${to}T00:00:00Z`).getTime() + 24 * 60 * 60 * 1000 + boundShift,
   );
 
-  const [noteRows, noteTaskRows, taskRows] = await Promise.all([
+  // Single pass over the date-bounded memo range computes both daily note
+  // counts and incomplete-task note counts together, halving D1 rows_read.
+  // `has_incomplete_tasks` is stamped on write; legacy rows without it fall
+  // back to the inline checkbox check in the same conditional sum.
+  const localDayExpr = sql<string>`substr(datetime(${memos.createdAt}, ${`${offsetMinutes} minutes`}), 1, 10)`;
+  const [memoDayRows, taskRows] = await db.batch([
     db
       .select({
-        date: sql<string>`substr(datetime(${memos.createdAt}, ${`${offsetMinutes} minutes`}), 1, 10)`,
-        count: sql<number>`count(*)`.mapWith(Number),
-      })
-      .from(memos)
-      .where(
-        and(
-          eq(memos.userId, user.id),
-          inArray(memos.status, ["normal", "archived"]),
-          gte(memos.createdAt, startUtc.toISOString()),
-          lt(memos.createdAt, endUtc.toISOString()),
-          notComment(),
-        ),
-      )
-      .groupBy(
-        sql`substr(datetime(${memos.createdAt}, ${`${offsetMinutes} minutes`}), 1, 10)`,
-      ),
-    // `has_incomplete_tasks` is stamped by the memo write path whenever the
-    // Markdown task list has unchecked items. Rows written before stamping
-    // existed fall back to a content scan in the same predicate, so legacy
-    // memos show up without rewriting them.
-    db
-      .select({
-        date: sql<string>`substr(datetime(${memos.createdAt}, ${`${offsetMinutes} minutes`}), 1, 10)`,
-        count: sql<number>`count(*)`.mapWith(Number),
-      })
-      .from(memos)
-      .where(
-        and(
-          eq(memos.userId, user.id),
-          inArray(memos.status, ["normal", "archived"]),
-          gte(memos.createdAt, startUtc.toISOString()),
-          lt(memos.createdAt, endUtc.toISOString()),
-          notComment(),
-          sql`(
-            json_extract(${memos.payload}, '$.property.has_incomplete_tasks') = 1
-            OR (
-              json_extract(${memos.payload}, '$.property.has_incomplete_tasks') IS NULL
-              AND (
-                ${memos.content} LIKE '%- [ ]%'
-                OR ${memos.content} LIKE '%* [ ]%'
-                OR ${memos.content} LIKE '%+ [ ]%'
-              )
+        date: localDayExpr,
+        notes: sql<number>`count(*)`.mapWith(Number),
+        noteTasks: sql<number>`sum(case when (
+          json_extract(${memos.payload}, '$.property.has_incomplete_tasks') = 1
+          OR (
+            json_extract(${memos.payload}, '$.property.has_incomplete_tasks') IS NULL
+            AND (
+              ${memos.content} LIKE '%- [ ]%'
+              OR ${memos.content} LIKE '%* [ ]%'
+              OR ${memos.content} LIKE '%+ [ ]%'
             )
-          )`,
+          )
+        ) then 1 else 0 end)`.mapWith(Number),
+      })
+      .from(memos)
+      .where(
+        and(
+          eq(memos.userId, user.id),
+          inArray(memos.status, ["normal", "archived"]),
+          gte(memos.createdAt, startUtc.toISOString()),
+          lt(memos.createdAt, endUtc.toISOString()),
+          notComment(),
         ),
       )
-      .groupBy(
-        sql`substr(datetime(${memos.createdAt}, ${`${offsetMinutes} minutes`}), 1, 10)`,
-      ),
+      .groupBy(localDayExpr),
     db
       .select()
       .from(tasks)
@@ -102,6 +83,14 @@ export async function getCalendarView(
       )
       .orderBy(asc(tasks.dueAt), asc(tasks.sortOrder), asc(tasks.id)),
   ]);
+
+  const noteRows = memoDayRows.map((row) => ({
+    date: row.date,
+    count: row.notes,
+  }));
+  const noteTaskRows = memoDayRows
+    .filter((row) => row.noteTasks > 0)
+    .map((row) => ({ date: row.date, count: row.noteTasks }));
 
   return {
     notes: noteRows,

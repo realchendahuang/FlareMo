@@ -257,6 +257,33 @@ describe("Article page (standalone SEO HTML)", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("data-flaremo-article");
   });
+
+  it("returns weak ETag and 304 Not Modified on /article/:slug, /sitemap-articles.xml, and /feed.xml", async () => {
+    await seedArticle();
+    for (const path of [
+      `/article/${SLUG}`,
+      "/sitemap-articles.xml",
+      "/feed.xml",
+    ]) {
+      const first = await app.fetch(
+        new Request(`https://flaremo.example${path}`),
+        env,
+      );
+      expect(first.status).toBe(200);
+      const etag = first.headers.get("etag");
+      expect(etag).toMatch(/^W\/"[0-9a-f]{16}"$/);
+
+      const second = await app.fetch(
+        new Request(`https://flaremo.example${path}`, {
+          headers: { "if-none-match": etag ?? "" },
+        }),
+        env,
+      );
+      expect(second.status).toBe(304);
+      expect(second.headers.get("etag")).toBe(etag);
+      expect(await second.text()).toBe("");
+    }
+  });
 });
 
 describe("Article file-URL rewriting (parity with share-page helpers)", () => {

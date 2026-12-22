@@ -1,7 +1,7 @@
-import "@fontsource-variable/noto-sans-arabic";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { authClient } from "@/auth-client";
 import { BrandingProvider } from "@/branding";
 import { ThemeProvider } from "@/components/theme-provider.tsx";
 import { getInitialLocale, I18nProvider, loadLocaleMessages } from "@/i18n.tsx";
@@ -49,6 +49,13 @@ void ensurePwaServiceWorkerRegistration();
 // the English fallback is always better than no frame at all.
 const LOCALE_GATE_TIMEOUT_MS = 1_500;
 
+// Overlap Better Auth's session fetch with the locale catalog download so
+// non-English cold boots do not pay two sequential network round-trips before
+// rendering the workspace. Public share pages stay anonymous.
+const stopSessionWarmup = !window.location.pathname.startsWith("/share/")
+  ? authClient.$store.atoms.session.listen(() => {})
+  : undefined;
+
 void Promise.race([
   loadLocaleMessages(getInitialLocale()),
   new Promise<void>((resolve) => {
@@ -68,4 +75,8 @@ void Promise.race([
       </QueryClientProvider>
     </StrictMode>,
   );
+  if (stopSessionWarmup) {
+    // Keep the warmup subscription until React's useSession() attaches.
+    window.setTimeout(stopSessionWarmup, 5_000);
+  }
 });

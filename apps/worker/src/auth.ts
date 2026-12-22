@@ -238,11 +238,14 @@ export function createFlareMoAuth(
       const authContext = await auth.$context;
       const identifier = `email-verify:${token}`;
       const record =
-        await authContext.internalAdapter.findVerificationValue(identifier);
+        await authContext.internalAdapter.consumeVerificationValue(identifier);
       if (!record) return null;
-      await authContext.internalAdapter.deleteVerificationByIdentifier(
-        identifier,
-      );
+      if (
+        record.expiresAt &&
+        new Date(record.expiresAt).getTime() <= Date.now()
+      ) {
+        return null;
+      }
       return record.value;
     },
     findAuthUserByEmail: async (email) => {
@@ -286,11 +289,14 @@ export function createFlareMoAuth(
       const authContext = await auth.$context;
       const identifier = `email-change:${token}`;
       const record =
-        await authContext.internalAdapter.findVerificationValue(identifier);
+        await authContext.internalAdapter.consumeVerificationValue(identifier);
       if (!record) return null;
-      await authContext.internalAdapter.deleteVerificationByIdentifier(
-        identifier,
-      );
+      if (
+        record.expiresAt &&
+        new Date(record.expiresAt).getTime() <= Date.now()
+      ) {
+        return null;
+      }
       try {
         const parsed = JSON.parse(record.value) as {
           authUserId?: unknown;

@@ -1,5 +1,6 @@
 import { thumbnailKeyFor } from "@flaremo/contracts/constants";
 import type { AttachmentRow } from "@flaremo/db";
+import { etagMatches } from "./http";
 
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 // The client renders a 640px WebP preview (tens of KB); 1 MiB is a generous
@@ -37,10 +38,16 @@ export async function attachmentObjectResponse(input: {
   // A thumbnail request serves the derived preview object when one exists and
   // silently falls back to the original otherwise, so a client that always
   // asks for `?thumbnail=true` keeps working for every attachment uploaded
-  // before previews existed. Ranges are not negotiable against the preview:
+  // before previews existed. When the D1 metadata explicitly records no
+  // thumbnail (`thumbnailSize === 0` and `payload.thumbnail !== true`), skip
+  // the guaranteed-miss R2 GET. Ranges are not negotiable against the preview:
   // it is a small complete image, and video/audio scrub paths never take this
   // branch.
-  const wantsThumbnail = input.thumbnailRequested === true;
+  const definitelyNoThumbnail =
+    input.attachment.thumbnailSize === 0 &&
+    input.attachment.payload?.thumbnail !== true;
+  const wantsThumbnail =
+    input.thumbnailRequested === true && !definitelyNoThumbnail;
   if (wantsThumbnail && !r2Range) {
     const preview = await input.bucket.get(
       thumbnailKeyFor(input.attachment.r2Key),
@@ -57,7 +64,13 @@ export async function attachmentObjectResponse(input: {
           "inline",
         ),
       });
-      if (input.request.headers.get("if-none-match") === preview.httpEtag) {
+      if (
+        etagMatches(
+          input.request.headers.get("if-none-match"),
+          preview.httpEtag,
+        )
+      ) {
+        cancelStreamBody(preview.body);
         return new Response(null, { status: 304, headers });
       }
       headers.set("content-length", String(preview.size));
@@ -89,7 +102,10 @@ export async function attachmentObjectResponse(input: {
     ),
   );
 
-  if (input.request.headers.get("if-none-match") === object.httpEtag) {
+  if (
+    etagMatches(input.request.headers.get("if-none-match"), object.httpEtag)
+  ) {
+    cancelStreamBody(object.body);
     return new Response(null, { status: 304, headers });
   }
 
@@ -111,6 +127,12 @@ export async function attachmentObjectResponse(input: {
 
   headers.set("content-length", String(object.size));
   return new Response(object.body, { headers });
+}
+
+function cancelStreamBody(body: unknown): void {
+  if (body && typeof (body as ReadableStream).cancel === "function") {
+    void (body as ReadableStream).cancel().catch(() => undefined);
+  }
 }
 
 function parseRangeHeader(value: string): R2Range | undefined {

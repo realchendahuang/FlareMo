@@ -24,11 +24,16 @@ import {
   sameActiveFormats,
 } from "@/components/composer/format-actions";
 import { VoiceCaptureBar } from "@/components/composer/voice-capture-bar";
-import { RichComposerEditor } from "@/components/rich-composer-editor-lazy";
+import {
+  getLoadedRichComposerEditor,
+  isRichComposerLoaded,
+  loadRichComposerEditor,
+} from "@/components/rich-composer-editor-lazy";
 import { useComposerSuggestions } from "@/hooks/use-composer-suggestions";
 import { useComposerVoice } from "@/hooks/use-composer-voice";
 import { useInlineImageUploads } from "@/hooks/use-inline-image-uploads";
 import { useI18n } from "@/i18n";
+import { extractImageFiles } from "@/lib/image-insert";
 import type { MemoCaptureInput } from "@/lib/local-memo-capture";
 import { extractTags } from "@/lib/memo";
 import { scheduledTaskTitles } from "@/lib/memo-schedule";
@@ -50,19 +55,6 @@ type MemoComposerProps = {
 };
 
 /**
- * Placeholder while the editor chunk streams in on the very first visit; the
- * idle prefetch makes this flash last one frame in practice.
- */
-function ComposerEditorSkeleton() {
-  return (
-    <div
-      className="min-h-32 rounded-t-[var(--tone-radius-lg)] bg-tone-subtle"
-      aria-hidden="true"
-    />
-  );
-}
-
-/**
  * The single memo composer: rich text body, inline image uploads, the two
  * autocompletes, quick voice capture, and the submit rail. The behaviour lives
  * in three hooks (voice session, inline uploads, suggestions); this component
@@ -80,12 +72,63 @@ export function MemoComposer({
 }: MemoComposerProps) {
   const { t } = useI18n();
   const editorRef = useRef<Editor | null>(null);
+  const facadeRef = useRef<HTMLTextAreaElement | null>(null);
+  const facadePasteCleanupRef = useRef<(() => void) | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const dragDepthRef = useRef(0);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
   // Latch mount so closing the focus canvas keeps Base UI's exit animation.
   const [fullscreenMounted, setFullscreenMounted] = useState(false);
+  // Defer mounting TipTap (~535KB raw / ~164KB gz) until the user shows
+  // intent to write or a non-empty draft restores. While the chunk loads, the
+  // lightweight `<textarea>` facade stays mounted and interactive so zero
+  // keystrokes or IME sessions are dropped.
+  const [editorReady, setEditorReady] = useState(isRichComposerLoaded);
+  const isComposingFacadeRef = useRef(false);
+  const chunkResolvedWhileComposingRef = useRef(false);
+  const handoffFocusRef = useRef(false);
+  const pendingEditorActionRef = useRef<((editor: Editor) => void) | null>(
+    null,
+  );
+  const pendingImageFilesRef = useRef<File[] | null>(null);
+  const activatingRef = useRef(false);
+
+  const activateRichEditor = (options?: { focus?: boolean }) => {
+    if (options?.focus) handoffFocusRef.current = true;
+    if (editorReady) return;
+    if (isRichComposerLoaded()) {
+      if (isComposingFacadeRef.current) {
+        chunkResolvedWhileComposingRef.current = true;
+      } else {
+        setEditorReady(true);
+      }
+      return;
+    }
+    if (activatingRef.current) return;
+    activatingRef.current = true;
+    void loadRichComposerEditor()
+      .then(() => {
+        activatingRef.current = false;
+        if (isComposingFacadeRef.current) {
+          chunkResolvedWhileComposingRef.current = true;
+        } else {
+          setEditorReady(true);
+        }
+      })
+      .catch(() => {
+        activatingRef.current = false;
+      });
+  };
+
+  // Non-empty restored drafts (e.g. reload recovery) upgrade immediately so
+  // rich formatting and markdown render faithfully.
+  useEffect(() => {
+    if (!editorReady && draft.content.length > 0) {
+      activateRichEditor({ focus: false });
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only upgrade when non-empty content appears before TipTap is mounted
+  }, [draft.content, editorReady]);
   // Toolbar highlight for the selection; only re-renders when a flag flips.
   const [activeFormats, setActiveFormats] =
     useState<ActiveFormats>(NO_ACTIVE_FORMATS);
@@ -228,9 +271,92 @@ export function MemoComposer({
   const withEditor = (action: (editor: Editor) => void) => {
     if (isPending) return;
     const editor = editorRef.current;
-    if (!editor) return;
+    if (!editor) {
+      pendingEditorActionRef.current = action;
+      activateRichEditor({ focus: true });
+      return;
+    }
     action(editor);
   };
+
+  const handleRichEditorReady = (editor: Editor) => {
+    const pendingAction = pendingEditorActionRef.current;
+    if (pendingAction) {
+      pendingEditorActionRef.current = null;
+      pendingAction(editor);
+    }
+    const pendingImages = pendingImageFilesRef.current;
+    if (pendingImages && pendingImages.length > 0) {
+      pendingImageFilesRef.current = null;
+      // Place facade-queued images at the end of the synced document rather
+      // than pos 1 (before autoFocus has moved the caret to the end).
+      const insertPos = Math.min(
+        Math.max(1, editor.state.doc.content.size - 1),
+        editor.state.doc.content.size,
+      );
+      handleInlineImageFiles(pendingImages, insertPos);
+    }
+    // Clear the handoff latch on the next animation frame after TipTap's
+    // autoFocus lands so a normal subsequent blur collapses the composer.
+    if (handoffFocusRef.current) {
+      window.requestAnimationFrame(() => {
+        handoffFocusRef.current = false;
+      });
+    }
+  };
+
+  const handleFacadePasteRef = useRef<(event: ClipboardEvent) => void>(
+    () => undefined,
+  );
+  handleFacadePasteRef.current = (event: ClipboardEvent) => {
+    const images = extractImageFiles(event.clipboardData?.files ?? []);
+    if (images.length === 0) return;
+    event.preventDefault();
+    const editor = editorRef.current;
+    if (editor) {
+      const insertPos = Math.min(
+        Math.max(1, editor.state.doc.content.size - 1),
+        editor.state.doc.content.size,
+      );
+      handleInlineImageFiles(images, insertPos);
+      return;
+    }
+    pendingImageFilesRef.current = [
+      ...(pendingImageFilesRef.current ?? []),
+      ...images,
+    ];
+    activateRichEditor({ focus: true });
+  };
+
+  const dispatchFacadePaste = (event: ClipboardEvent) => {
+    handleFacadePasteRef.current(event);
+  };
+
+  // Attach a native paste listener directly to the `<textarea>` facade so even
+  // a clipboard paste landing across the exact frame the facade swaps to TipTap
+  // (when React's delegated `#root` listener no longer sees the detached node)
+  // still routes into the inline image upload pipeline.
+  const bindFacadeRef = (node: HTMLTextAreaElement | null) => {
+    facadeRef.current = node;
+    if (!node) return;
+    facadePasteCleanupRef.current?.();
+    node.addEventListener("paste", dispatchFacadePaste);
+    facadePasteCleanupRef.current = () => {
+      node.removeEventListener("paste", dispatchFacadePaste);
+    };
+  };
+
+  useEffect(() => {
+    return () => {
+      facadePasteCleanupRef.current?.();
+      facadePasteCleanupRef.current = null;
+    };
+  }, []);
+
+  // Resolve the loaded component synchronously once ready so swapping from
+  // the `<textarea>` facade to TipTap commits in one frame with no Suspense
+  // fallback unmount gap (which would drop rapid paste events).
+  const LoadedRichEditor = editorReady ? getLoadedRichComposerEditor() : null;
 
   return (
     <form
@@ -240,15 +366,39 @@ export function MemoComposer({
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return;
         // Focus moving somewhere real means the author left on purpose.
-        if (event.relatedTarget) refocusAfterSendRef.current = false;
-        if (isPendingRef.current && !event.relatedTarget) return;
+        if (event.relatedTarget) {
+          refocusAfterSendRef.current = false;
+          handoffFocusRef.current = false;
+        }
+        if (
+          (isPendingRef.current || handoffFocusRef.current) &&
+          !event.relatedTarget
+        ) {
+          return;
+        }
         setIsComposerFocused(false);
       }}
       onFocus={() => setIsComposerFocused(true)}
+      onPointerEnter={() => {
+        if (!editorReady && !isRichComposerLoaded()) {
+          void loadRichComposerEditor().catch(() => undefined);
+        }
+      }}
       onPaste={(event) => {
-        const nonImages = extractNonImageFiles(
-          event.clipboardData?.files ?? [],
-        );
+        const clipboardFiles = event.clipboardData?.files ?? [];
+        if (!event.defaultPrevented && !editorRef.current) {
+          const images = extractImageFiles(clipboardFiles);
+          if (images.length > 0) {
+            event.preventDefault();
+            pendingImageFilesRef.current = [
+              ...(pendingImageFilesRef.current ?? []),
+              ...images,
+            ];
+            activateRichEditor({ focus: true });
+            return;
+          }
+        }
+        const nonImages = extractNonImageFiles(clipboardFiles);
         if (nonImages.length === 0) return;
         event.preventDefault();
         appendDraftFiles(nonImages);
@@ -288,13 +438,15 @@ export function MemoComposer({
         void submit();
       }}
     >
-      <Suspense fallback={<ComposerEditorSkeleton />}>
-        <RichComposerEditor
+      {LoadedRichEditor ? (
+        <LoadedRichEditor
           ariaLabel={t("composer.ariaLabel")}
+          autoFocus={handoffFocusRef.current}
           content={draft.content}
           disabled={isPending}
           editorRef={editorRef}
           onContentChange={updateContent}
+          onEditorReady={handleRichEditorReady}
           onImageFiles={handleInlineImageFiles}
           onTagTokenChange={tags ? setActiveTagToken : undefined}
           onWikiLinkTokenChange={setActiveWikiToken}
@@ -309,7 +461,56 @@ export function MemoComposer({
           }}
           placeholder={t("composer.placeholder")}
         />
-      </Suspense>
+      ) : (
+        <textarea
+          aria-label={t("composer.ariaLabel")}
+          className="composer-editor-content w-full resize-none bg-transparent text-tone-ink placeholder:text-muted-foreground"
+          disabled={isPending}
+          id="flaremo-composer-input"
+          placeholder={t("composer.placeholder")}
+          ref={bindFacadeRef}
+          rows={1}
+          value={draft.content}
+          onChange={(event) => {
+            updateContent(event.target.value);
+            activateRichEditor({ focus: true });
+          }}
+          onCompositionEnd={() => {
+            isComposingFacadeRef.current = false;
+            if (chunkResolvedWhileComposingRef.current) {
+              chunkResolvedWhileComposingRef.current = false;
+              setEditorReady(true);
+            }
+          }}
+          onCompositionStart={() => {
+            isComposingFacadeRef.current = true;
+          }}
+          onDrop={(event) => {
+            const images = extractImageFiles(event.dataTransfer?.files ?? []);
+            if (images.length === 0) return;
+            event.preventDefault();
+            pendingImageFilesRef.current = [
+              ...(pendingImageFilesRef.current ?? []),
+              ...images,
+            ];
+            activateRichEditor({ focus: true });
+          }}
+          onFocus={() => {
+            activateRichEditor({ focus: true });
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (
+              event.key === "Enter" &&
+              (event.metaKey || event.ctrlKey) &&
+              !event.altKey
+            ) {
+              event.preventDefault();
+              if (!isUploadingImages && !voiceActive) void submit();
+            }
+          }}
+        />
+      )}
       {voiceActive && (
         <VoiceCaptureBar
           capture={capture}

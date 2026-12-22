@@ -140,7 +140,7 @@ export async function createMemo(
     createdAt: now,
   });
 
-  const insertMemo = db.insert(memos).values(row);
+  const insertMemo = db.insert(memos).values(row).returning();
   const embeddingTaskStatement = insertEmbeddingTask(db, {
     userId: user.id,
     resourceType: "memo",
@@ -159,9 +159,10 @@ export async function createMemo(
     adjustmentForNewMemo(row),
     now,
   );
+  let createdRow: MemoRow | undefined;
   try {
     if (tags.length > 0) {
-      await db.batch([
+      const [inserted] = await db.batch([
         insertMemo,
         db.insert(memoTags).values(
           tags.map((tag) => ({
@@ -177,8 +178,9 @@ export async function createMemo(
         ...counterStatements,
         ...notificationStatements,
       ]);
+      createdRow = inserted[0];
     } else {
-      await db.batch([
+      const [inserted] = await db.batch([
         insertMemo,
         eventStatement,
         webhookEventStatement,
@@ -186,6 +188,7 @@ export async function createMemo(
         ...counterStatements,
         ...notificationStatements,
       ]);
+      createdRow = inserted[0];
     }
   } catch (error) {
     // A second tab can submit the same queued entry at the same time. The
@@ -208,7 +211,7 @@ export async function createMemo(
     }
     throw error;
   }
-  return getMemoById(db, user, row.id, { includeDeleted: true });
+  return createdRow ?? getMemoById(db, user, row.id, { includeDeleted: true });
 }
 
 export async function updateMemo(
@@ -409,7 +412,7 @@ export async function updateMemo(
         eq(memos.updatedAt, existing.updatedAt),
       ),
     )
-    .returning({ id: memos.id });
+    .returning();
   const revisionStatement = db.insert(memoRevisions).values({
     id: revisionId ?? createResourceId("revisions"),
     memoId: existing.id,
@@ -489,14 +492,19 @@ export async function updateMemo(
     batchResults = await runBatch([updateStatement, ...restStatements]);
   }
 
-  const updatedRows = batchResults[0] as { id: string }[] | undefined;
-  if (!updatedRows || updatedRows.length === 0) {
+  const updatedRows = batchResults[0] as MemoRow[] | undefined;
+  const updatedMemo = updatedRows?.[0];
+  if (!updatedMemo) {
     throw new ConflictError(
       "Memo was modified concurrently; reload it and try again.",
     );
   }
 
-  void pruneMemoRevisions(db, id).catch(() => undefined);
+  // Only prune when a revision was actually inserted, and await cleanly so
+  // workerd does not cancel a dangling floating promise after response return.
+  if (shouldCreateRevision) {
+    await pruneMemoRevisions(db, id).catch(() => undefined);
+  }
 
   // A thread follows its memo: moving a memo between personal and team takes
   // its comments with it, so they stay readable exactly where the memo is.
@@ -533,7 +541,7 @@ export async function updateMemo(
     }).catch(() => undefined);
   }
 
-  return getMemoById(db, user, id, { includeDeleted: true });
+  return updatedMemo;
 }
 
 type MemoMentionNotificationInput = {

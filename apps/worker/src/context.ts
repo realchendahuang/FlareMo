@@ -45,6 +45,13 @@ export type HonoBindings = {
       env: FlareMoEnv,
       userId: string,
     ) => Promise<UserPlanLimits | null> | UserPlanLimits | null;
+    /**
+     * Full pre-rebased request pathname propagated across `mountLazyRoute`
+     * proxies so path-based security checks (like PAT scopes) evaluate the
+     * external mount path (`/api/app/admin/...`) rather than the stripped
+     * sub-app path (`/plugins/...`).
+     */
+    originalPath?: string;
   };
 };
 
@@ -155,11 +162,17 @@ const oauthAuthCache = new WeakMap<
   { key: string; auth: FlareMoAuth }
 >();
 
+/** Clear the cached OAuth-enabled Better Auth instance for this env. */
+export function invalidateOauthAuthCache(env: FlareMoEnv): void {
+  oauthAuthCache.delete(env);
+}
+
 /**
  * Auth instance for /api/auth/* with social providers wired in when the
  * instance has them configured (env first, then the owner's encrypted D1
  * settings). Provider config is checked against a short TTL cache; the
- * rebuild itself only happens when the resolved config actually changes.
+ * rebuild itself only happens when the resolved config or registration policy
+ * actually changes.
  */
 export async function getFlareMoAuthHandler(env: FlareMoEnv) {
   const db = getFlareMoDb(env);
@@ -167,22 +180,27 @@ export async function getFlareMoAuthHandler(env: FlareMoEnv) {
   if (!oauth.google && !oauth.github) {
     return getFlareMoAuth(env);
   }
-  const key =
-    oauth.revision ??
-    `env:${oauth.google?.clientId ?? ""}:${oauth.github?.clientId ?? ""}`;
-  const cached = oauthAuthCache.get(env);
-  if (cached && cached.key === key) return cached.auth;
-  let registrationOpen = true;
+  let registrationOpen = false;
+  let registrationReadOk = true;
   try {
     registrationOpen = await getUserRegistrationAllowed(db);
   } catch (error) {
-    // Fail open: the registration toggle read must never break sign-in.
-    // Leave a trace — a silently broken D1 binding would otherwise
-    // re-open registration without anyone noticing.
+    registrationReadOk = false;
+    // Fail closed: registration is closed by default, so a transient D1 read
+    // failure must never silently open implicit OAuth sign-up or cache that
+    // degraded state for the isolate's lifetime.
     console.error(
-      "[auth] registration toggle read failed, failing open",
+      "[auth] registration toggle read failed, failing closed",
       error,
     );
+  }
+  const baseKey =
+    oauth.revision ??
+    `env:${oauth.google?.clientId ?? ""}:${oauth.github?.clientId ?? ""}`;
+  const key = `${baseKey}:reg=${registrationOpen ? "1" : "0"}`;
+  if (registrationReadOk) {
+    const cached = oauthAuthCache.get(env);
+    if (cached && cached.key === key) return cached.auth;
   }
   const { createFlareMoAuth } = await loadAuthFactory();
   const auth = createFlareMoAuth(env, db, {
@@ -192,7 +210,9 @@ export async function getFlareMoAuthHandler(env: FlareMoEnv) {
     },
     disableSocialImplicitSignUp: !registrationOpen,
   });
-  oauthAuthCache.set(env, { key, auth });
+  if (registrationReadOk) {
+    oauthAuthCache.set(env, { key, auth });
+  }
   return auth;
 }
 
@@ -267,10 +287,14 @@ export async function getRequestContext(c: Context<HonoBindings>) {
 
     // A PAT only reaches the surfaces its scopes cover. Migration 0050 narrows
     // legacy rows to notes; null remains unrestricted for an un-migrated row.
+    // Check `originalPath` first so lazily mounted sub-apps (which re-base
+    // `c.req.path` relative to their mount prefix) enforce the exact same
+    // external prefix rules as static mounts.
     const patScopes = memosPatScopesFromPermissions(
       verification.key.permissions,
     );
-    if (!memosPatScopesAllowPath(patScopes, c.req.path)) {
+    const effectivePath = c.get("originalPath") ?? c.req.path;
+    if (!memosPatScopesAllowPath(patScopes, effectivePath)) {
       throw new ForbiddenError(
         "This personal access token is not allowed to use this endpoint.",
       );
