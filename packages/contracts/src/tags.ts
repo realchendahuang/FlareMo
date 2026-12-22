@@ -48,7 +48,7 @@ export function normalizeMemoTags(values: string[]) {
     if (tag) tags.add(tag);
     if (tags.size >= MAX_MEMO_TAGS) break;
   }
-  return [...tags].sort((a, b) => a.localeCompare(b));
+  return [...tags].toSorted((a, b) => a.localeCompare(b));
 }
 
 /** The token shape shared by extraction and title cleanup. */

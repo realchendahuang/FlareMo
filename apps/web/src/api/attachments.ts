@@ -1,5 +1,3 @@
-import { createThumbnail } from "@/lib/upload/image-compression";
-import { prepareUploadFile } from "@/lib/upload-compression";
 import { apiRequest } from "./client";
 import type { Attachment } from "./types";
 
@@ -59,7 +57,10 @@ export async function uploadAttachment(input: {
   clientId?: string;
 }) {
   // Uploads go through the compression pipeline last (settings-gated, never
-  // throws): probes below must read the actual bytes being uploaded.
+  // throws): probes below must read the actual bytes being uploaded. Loaded on
+  // demand so canvas/audio compression helpers stay out of the `/` entry chunk.
+  const { createThumbnail, prepareUploadFile } =
+    await import("@/lib/upload-compression");
   const file = await prepareUploadFile(input.file);
   const formData = new FormData();
   formData.set("file", file);

@@ -13,6 +13,7 @@ struct SyncEngineTests {
     /// 可编排的假传输层：记录调用、按脚本返回。
     actor FakeTransport: SyncTransport {
         var changesPages: [SyncChangesPage] = []
+        var changesErrors: [any Error] = []
         var hydration: HydrateResponse
         var pushResponse: PushResponse
         private(set) var pushRequests: [PushRequest] = []
@@ -28,9 +29,13 @@ struct SyncEngineTests {
         }
 
         func queue(page: SyncChangesPage) { changesPages.append(page) }
+        func queueChangesError(_ error: any Error) { changesErrors.append(error) }
 
         func fetchChanges(since: Int, limit: Int) async throws -> SyncChangesPage {
             changesCalls.append((since, limit))
+            if !changesErrors.isEmpty {
+                throw changesErrors.removeFirst()
+            }
             if changesPages.isEmpty {
                 return SyncChangesPage(changes: [], nextSeq: since, hasMore: false)
             }
@@ -92,6 +97,13 @@ struct SyncEngineTests {
         #expect(stateAfter.lastPullAt != nil)
         // 空轮询不该发 hydrate 请求
         #expect(await transport.hydrateRequests.isEmpty)
+
+        // 空页但 nextSeq 前进时，水位必须同步推进避免空页死循环
+        await transport.queue(page: SyncChangesPage(changes: [], nextSeq: 42, hasMore: false))
+        let advanced = try await engine.pullOnce()
+        #expect(advanced.applied == 0)
+        #expect(advanced.nextSince == 42)
+        #expect(try SyncStateStore(database: database).current().seq == 42)
     }
 
     @Test("有变更：补正文 → 落库 → 推进水位")
@@ -151,7 +163,141 @@ struct SyncEngineTests {
         let stored = try MemoStore(database: database, userId: "local-user").memo(id: memoID)
         #expect(stored?.status == .trashed)
         #expect(stored?.deletedAt != nil)
+        #expect(stored?.version == 2)
         #expect(try SyncStateStore(database: database).current().seq == 9)
+    }
+
+    @Test("同页先 delete 后 upsert（恢复）按最终 seq 生效，不被墓碑反盖")
+    func pullSamePageDeleteThenUpsertRestoresMemo() async throws {
+        let database = try TestDatabase.make()
+        defer { TestDatabase.destroy(database) }
+
+        let memoID = "memos/0199aa00-0000-7000-8000-0000000000b1"
+        let restored = remoteMemo(id: memoID, content: "已恢复的正文", version: 4, deletedAt: nil)
+        let transport = FakeTransport(
+            hydration: HydrateResponse(memos: [restored])
+        )
+        await transport.queue(
+            page: SyncChangesPage(
+                changes: [
+                    SyncChange(seq: 10, entity: "memo", entityId: memoID, op: "delete", version: 3),
+                    SyncChange(seq: 11, entity: "memo", entityId: memoID, op: "upsert", version: 4),
+                ],
+                nextSeq: 11,
+                hasMore: false
+            )
+        )
+        let engine = SyncEngine(database: database, transport: transport)
+        _ = try await engine.pullOnce()
+
+        let stored = try MemoStore(database: database, userId: "local-user").memo(id: memoID)
+        #expect(stored?.status == .normal)
+        #expect(stored?.deletedAt == nil)
+        #expect(stored?.content == "已恢复的正文")
+        #expect(stored?.version == 4)
+    }
+
+    @Test("同页先 upsert 后 delete 直接落墓碑且不浪费 hydrate")
+    func pullSamePageUpsertThenDeleteSkipsHydrate() async throws {
+        let database = try TestDatabase.make()
+        defer { TestDatabase.destroy(database) }
+
+        let memoID = "memos/0199aa00-0000-7000-8000-0000000000b2"
+        try RemoteApplyStore(database: database).apply(memos: [remoteMemo(id: memoID, content: "旧内容", version: 1)])
+        let transport = FakeTransport()
+        await transport.queue(
+            page: SyncChangesPage(
+                changes: [
+                    SyncChange(seq: 12, entity: "memo", entityId: memoID, op: "upsert", version: 2),
+                    SyncChange(seq: 13, entity: "memo", entityId: memoID, op: "delete", version: 3),
+                ],
+                nextSeq: 13,
+                hasMore: false
+            )
+        )
+        let engine = SyncEngine(database: database, transport: transport)
+        _ = try await engine.pullOnce()
+
+        #expect(await transport.hydrateRequests.isEmpty)
+        let stored = try MemoStore(database: database, userId: "local-user").memo(id: memoID)
+        #expect(stored?.status == .trashed)
+        #expect(stored?.version == 3)
+    }
+
+    @Test("relation 删除变更清理本地 memo_relations")
+    func pullDeletesRemovedRelation() async throws {
+        let database = try TestDatabase.make()
+        defer { TestDatabase.destroy(database) }
+
+        let parentID = "memos/0199aa00-0000-7000-8000-0000000000c1"
+        let commentID = "memos/0199aa00-0000-7000-8000-0000000000c2"
+        let remoteApply = RemoteApplyStore(database: database)
+        try remoteApply.apply(memos: [
+            remoteMemo(id: parentID, content: "父记录"),
+            remoteMemo(id: commentID, content: "评论"),
+        ])
+        try remoteApply.apply(relations: [
+            RemoteRelation(
+                id: commentID,
+                memoId: commentID,
+                relatedMemoId: parentID,
+                type: "comment",
+                createdAt: "2026-11-08T10:00:00.000Z",
+                updatedAt: "2026-11-08T10:00:00.000Z",
+                version: 0
+            )
+        ])
+        let store = MemoStore(database: database, userId: "local-user")
+        #expect(try store.comments(for: parentID).count == 1)
+
+        let transport = FakeTransport()
+        await transport.queue(
+            page: SyncChangesPage(
+                changes: [
+                    SyncChange(seq: 15, entity: "relation", entityId: commentID, op: "delete", version: 0)
+                ],
+                nextSeq: 15,
+                hasMore: false
+            )
+        )
+        let engine = SyncEngine(database: database, transport: transport)
+        _ = try await engine.pullOnce()
+
+        #expect(try store.comments(for: parentID).isEmpty)
+    }
+
+    @Test("runOnce：410 触发全量重拉；错误携带结构化 SyncFailureKind")
+    func runOnceHandles410AndStructuredErrorKinds() async throws {
+        let database = try TestDatabase.make()
+        defer { TestDatabase.destroy(database) }
+
+        let memoID = "memos/0199aa00-0000-7000-8000-0000000000d1"
+        let freshMemo = remoteMemo(id: memoID, content: "重建后拉回")
+        let transport = FakeTransport(hydration: HydrateResponse(memos: [freshMemo]))
+        await transport.queueChangesError(SyncError.cursorExpired)
+        await transport.queue(
+            page: SyncChangesPage(
+                changes: [SyncChange(seq: 3, entity: "memo", entityId: memoID, op: "upsert", version: 1)],
+                nextSeq: 3,
+                hasMore: false
+            )
+        )
+
+        let engine = SyncEngine(database: database, transport: transport)
+        let recovered = await engine.runOnce()
+        #expect(recovered.pullError == nil)
+        #expect(recovered.pullErrorKind == nil)
+        #expect(try SyncStateStore(database: database).current().generation == 1)
+        #expect(try MemoStore(database: database, userId: "local-user").memo(id: memoID)?.content == "重建后拉回")
+
+        // 401 与取消分别打标为 .unauthorized / .cancelled
+        await transport.queueChangesError(SyncError.unauthorized)
+        let unauth = await engine.runOnce()
+        #expect(unauth.pullErrorKind == .unauthorized)
+
+        await transport.queueChangesError(CancellationError())
+        let cancelled = await engine.runOnce()
+        #expect(cancelled.pullErrorKind == .cancelled)
     }
 
     // MARK: 推

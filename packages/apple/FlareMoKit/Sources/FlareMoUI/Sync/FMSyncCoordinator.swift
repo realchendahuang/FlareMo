@@ -75,7 +75,9 @@ public final class FMSyncCoordinator {
         hasRestoredOnce = true
         await reloadSavedInstances(notifySwitch: true)
         if let active = activeInstance {
-            await configureEngine(baseURL: active.baseURL)
+            if onActiveInstanceChanged == nil {
+                await configureEngine(baseURL: active.baseURL)
+            }
             state = .idle
             startAutoSync()
             if let caps = try? await apiClient?.instance() {
@@ -272,8 +274,11 @@ public final class FMSyncCoordinator {
                     instanceVersion = nil
                     if let next = collection.active {
                         instanceURL = next.baseURL
-                        await onActiveInstanceChanged?(next)
-                        await configureEngine(baseURL: next.baseURL)
+                        if let onActiveInstanceChanged {
+                            await onActiveInstanceChanged(next)
+                        } else {
+                            await configureEngine(baseURL: next.baseURL)
+                        }
                         state = .idle
                         if isForegroundActive { startAutoSync() }
                     } else {
@@ -321,8 +326,16 @@ public final class FMSyncCoordinator {
         if case .syncing = state { return }
         state = .syncing
         let summary = await engine.runOnce()
+        if let errorKind = summary.pullErrorKind ?? summary.pushErrorKind {
+            if errorKind == .cancelled {
+                state = .idle
+                return
+            }
+            state = .failed(Self.friendlySyncError(kind: errorKind))
+            return
+        }
         if let error = summary.pullError ?? summary.pushError {
-            state = .failed(Self.friendlySyncError(error))
+            state = .failed(Self.friendlySyncError(raw: error))
             return
         }
         lastSyncedAt = .now
@@ -372,8 +385,11 @@ public final class FMSyncCoordinator {
         if !instances.contains(where: { $0.id == credentials.id }) {
             instances.append(credentials)
         }
-        await onActiveInstanceChanged?(credentials)
-        await configureEngine(baseURL: credentials.baseURL)
+        if let onActiveInstanceChanged {
+            await onActiveInstanceChanged(credentials)
+        } else {
+            await configureEngine(baseURL: credentials.baseURL)
+        }
         state = .idle
         if isForegroundActive {
             startAutoSync()
@@ -449,14 +465,25 @@ public final class FMSyncCoordinator {
         }
     }
 
-    private static func friendlySyncError(_ raw: String) -> String {
-        if raw.contains("unauthorized") {
+    static func friendlySyncError(kind: SyncFailureKind) -> String {
+        switch kind {
+        case .unauthorized:
             return "登录凭证已失效，请在设置里重新连接实例。"
+        case .retryable, .cursorExpired:
+            return "网络不稳定，待同步记录已保存在本地，稍后将自动重试。"
+        case .cancelled, .other:
+            return "同步未完成，请检查网络后点击重试。"
+        }
+    }
+
+    private static func friendlySyncError(raw: String) -> String {
+        if raw.contains("unauthorized") {
+            return friendlySyncError(kind: .unauthorized)
         }
         if raw.contains("retryable") {
-            return "网络不稳定，待同步记录已保存在本地，稍后将自动重试。"
+            return friendlySyncError(kind: .retryable)
         }
-        return "同步未完成，请检查网络后点击重试。"
+        return friendlySyncError(kind: .other)
     }
 
     private static func describe(_ summary: SyncRunSummary) -> String {

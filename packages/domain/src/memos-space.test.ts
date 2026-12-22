@@ -2,6 +2,7 @@ import { applyFlaremoMigrations, createDb, memos } from "@flaremo/db";
 import { eq } from "drizzle-orm";
 import { Miniflare } from "miniflare";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getFlaremoUserByAuthUserId } from "./auth";
 import { recalibrateUserHourlyCounts } from "./memo-hourly-counts";
 import {
   createMemo,
@@ -10,6 +11,10 @@ import {
   listMemosForViewer,
   updateMemo,
 } from "./memos";
+import {
+  insertMemoNotification,
+  listUserNotifications,
+} from "./memos-user-notifications";
 import { listTagHierarchy } from "./tags";
 import type { TeamViewer } from "./team-permissions";
 import { createTeamMember, ensureTeamOwner } from "./test-support";
@@ -421,5 +426,128 @@ describe("listTagHierarchy aggregation", () => {
     });
     const tree = await listTagHierarchy(db, member, {});
     expect(tree.find((node) => node.name === "平铺")?.count).toBe(2);
+  });
+});
+
+describe("single-user fast-path & multi-window notification pagination", () => {
+  it("disables singleUserOnly immediately when a second user exists and preserves multi-user isolation", async () => {
+    // Dedicated fresh single-user D1 instance so we can observe the transition
+    // from 1 user (singleUserOnly=true) -> 2 users (singleUserOnly=false).
+    const soloMf = new Miniflare({
+      script: "export default { fetch() { return new Response('ok') } }",
+      modules: true,
+      compatibilityDate: "2026-07-10",
+      compatibilityFlags: ["nodejs_compat"],
+      d1Databases: { DB: "flaremo-solo-transition-test" },
+    });
+    try {
+      const soloD1 = await soloMf.getD1Database("DB");
+      const soloDb = createDb(soloD1);
+      await applyFlaremoMigrations(soloD1);
+      await ensureTeamOwner(soloDb);
+
+      const resolvedSolo = await getFlaremoUserByAuthUserId(
+        soloDb,
+        "auth/test-owner",
+      );
+      expect(resolvedSolo?.singleUserOnly).toBe(true);
+      expect(resolvedSolo?.teamMemberCount).toBe(1);
+
+      const ownerMemo = await createMemo(soloDb, resolvedSolo!, {
+        content: "solo private note",
+        visibility: "private",
+        source: "web",
+      });
+      const soloList = await listMemosForViewer(soloDb, resolvedSolo, {
+        page_size: 20,
+        order_by: "created_at desc",
+        include_deleted: false,
+      });
+      expect(soloList.memos.map((m) => m.id)).toEqual([ownerMemo.id]);
+
+      // Adding a second user immediately flips singleUserOnly to false.
+      const secondUser = await createTeamMember(soloDb, "Bob");
+      const resolvedMulti = await getFlaremoUserByAuthUserId(
+        soloDb,
+        "auth/test-owner",
+      );
+      expect(resolvedMulti?.singleUserOnly).toBe(false);
+      expect(resolvedMulti?.teamMemberCount).toBe(2);
+
+      const bobPrivate = await createMemo(soloDb, secondUser, {
+        content: "bob secret note",
+        visibility: "private",
+        source: "web",
+      });
+      const bobTeam = await createMemo(soloDb, secondUser, {
+        content: "bob team note",
+        visibility: "protected",
+        source: "web",
+      });
+      const multiList = await listMemosForViewer(soloDb, resolvedMulti, {
+        page_size: 20,
+        order_by: "created_at desc",
+        include_deleted: false,
+      });
+      const visibleIds = new Set(multiList.memos.map((m) => m.id));
+      expect(visibleIds.has(ownerMemo.id)).toBe(true);
+      expect(visibleIds.has(bobTeam.id)).toBe(true);
+      expect(visibleIds.has(bobPrivate.id)).toBe(false);
+    } finally {
+      await soloMf.dispose();
+    }
+  });
+
+  it("paginates accurately across multiple scan windows when hidden notifications outnumber window size", async () => {
+    const hiddenMemo = await createMemo(db, owner, {
+      content: "owner private memo hidden from member",
+      visibility: "private",
+      source: "web",
+    });
+    const visibleMemo = await createMemo(db, owner, {
+      content: "team visible memo",
+      visibility: "protected",
+      source: "web",
+    });
+
+    // Window size for pageSize=5 is max(5*4, 60)+1 = 61. Insert 8 older valid
+    // notifications and 65 newer hidden ones so page 1 must scan past window 1.
+    const statements = [];
+    for (let i = 0; i < 8; i += 1) {
+      statements.push(
+        insertMemoNotification(db, {
+          receiverId: member.id,
+          senderId: owner.id,
+          type: "memo_mention",
+          sourceEventId: `valid-${i}`,
+          memoId: visibleMemo.id,
+          createdAt: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(),
+        }),
+      );
+    }
+    for (let i = 0; i < 65; i += 1) {
+      statements.push(
+        insertMemoNotification(db, {
+          receiverId: member.id,
+          senderId: owner.id,
+          type: "memo_mention",
+          sourceEventId: `hidden-${i}`,
+          memoId: hiddenMemo.id,
+          createdAt: new Date(Date.UTC(2026, 0, 2, 0, i)).toISOString(),
+        }),
+      );
+    }
+    await db.batch(statements as unknown as Parameters<typeof db.batch>[0]);
+
+    const page1 = await listUserNotifications(db, member, { pageSize: 5 });
+    expect(page1.notifications).toHaveLength(5);
+    expect(page1.nextPageToken).toBeDefined();
+
+    const page2 = await listUserNotifications(db, member, {
+      pageSize: 5,
+      pageToken: page1.nextPageToken,
+    });
+    expect(page2.notifications).toHaveLength(3);
+    expect(page2.nextPageToken).toBeUndefined();
   });
 });

@@ -109,7 +109,7 @@ function readStoredBranding(value: unknown): StoredBranding {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return {};
   }
-  return value as StoredBranding;
+  return value;
 }
 
 function normalizeMark(value: unknown): BrandingMark | null {

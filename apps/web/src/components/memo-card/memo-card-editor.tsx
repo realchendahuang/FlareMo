@@ -316,7 +316,6 @@ export function MemoCardEditor({
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Esc/paste/drop delegation around the editor and its toolbar controls
     <div
       className="flex flex-col gap-2.5 rounded-[var(--tone-radius-md)] motion-safe:animate-fade data-[dragging=true]:bg-tone-accent-soft data-[dragging=true]:ring-2 data-[dragging=true]:ring-tone-accent-border"
       data-dragging={isDraggingFiles ? "true" : undefined}

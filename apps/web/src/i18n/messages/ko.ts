@@ -64,21 +64,14 @@ const messages = {
   "article.toolQuote": "인용",
   "article.toolRule": "수평선",
   "article.toolTable": "표",
-  "voiceSettings.loadError":
-    "음성 설정을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.",
   "voiceSettings.error":
     "작업이 실패했습니다. 설정을 다시 불러오고 자격 증명, 잔액, 리전을 확인하세요.",
-  "voiceSettings.title": "음성 인식 설정",
   "voiceSettings.description":
-    "사이트 전체 공유 서비스로, 인스턴스 소유자만 설정할 수 있습니다. 저장된 시크릿은 표시되지 않습니다. 필드를 비워 두면 저장된 자격 증명이 유지됩니다.",
-  "voiceSettings.configured": "자격 증명 설정됨",
-  "voiceSettings.unconfigured": "구성되지 않음",
+    "소유자만 설정하는 사이트 공용 서비스입니다. 저장된 키는 표시되지 않으며 비워 두면 기존 값을 유지합니다.",
   "voiceSettings.envManaged":
-    "현재 자격 증명은 환경 변수(FLAREMO_ASR_*)에서 제공됩니다. 여기에 저장한 설정은 환경 변수를 제거한 후 적용됩니다.",
+    "현재 FLAREMO_ASR_* 환경 변수가 적용 중입니다. 제거해야 이 설정이 반영됩니다.",
   "voiceSettings.plainStore":
-    "암호화 키(FLAREMO_VOICE_CONFIG_KEY)가 설정되지 않아 자격 증명이 데이터베이스에 평문으로 저장됩니다(D1은 저장 시 암호화 지원). 키를 설정하고 다시 저장하면 암호화 저장으로 전환됩니다.",
-  "voiceSettings.unreadable":
-    "저장된 자격 증명을 복호화할 수 없습니다. 암호화 키를 복원하거나, 자격 증명을 삭제한 후 다시 입력하세요.",
+    "FLAREMO_VOICE_CONFIG_KEY가 없어 D1(저장 시 암호화)에 평문 저장됩니다. 키를 설정하고 다시 저장하면 암호화됩니다.",
   "voiceSettings.saved": "설정이 저장되었습니다.",
   "voiceSettings.provider": "공급자",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -99,18 +92,13 @@ const messages = {
   "voiceSettings.volcBoostingTable": "핫워드 테이블 이름(선택)",
   "voiceSettings.volcCorrectTable": "치환 테이블 이름(선택)",
   "voiceSettings.enabled": "음성 메모 활성화",
-  "voiceSettings.save": "설정 저장",
   "voiceSettings.testWarning":
     "연결 테스트는 현재 적용 중인 설정을 사용하며 클라우드 요금이 발생할 수 있습니다. 전사 품질은 검증하지 않습니다.",
   "voiceSettings.testSuccess": "연결 테스트에 성공했습니다.",
   "voiceSettings.test": "저장된 연결 테스트",
-  "voiceSettings.confirmDelete":
-    "자격 증명을 삭제하고 음성 메모를 비활성화할까요? 삭제 후 환경 변수가 자동으로 대체되지 않으므로 다시 설정해야 합니다.",
   "voiceSettings.deleted":
     "자격 증명이 삭제되었습니다. 음성 메모가 비활성화되었습니다.",
   "voiceSettings.delete": "자격 증명 삭제 및 비활성화",
-  "voiceSettings.migration":
-    "사이트 설정으로 처음 전환하거나 공급자를 변경할 때는 모든 자격 증명을 입력하세요. 환경 변수 시크릿은 자동으로 가져오지 않습니다.",
   "common.search": "검색",
   "search.semanticPlaceholder": "찾기: 자연어로 설명…",
   "search.noResultsHint":
@@ -508,7 +496,7 @@ const messages = {
   "push.notConfigured":
     "푸시 키가 설정되지 않았습니다(FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY 필요).",
   "auth.noEmailProviderNote":
-    "이 인스턴스는 메일이 설정되지 않아 비밀번호 재설정과 이메일 인증이 꺼져 있습니다. 비밀번호 복구는 관리자의 도움이 필요합니다.",
+    "메일 미설정으로 비밀번호 재설정과 이메일 인증이 비활성입니다. 복구는 관리자에게 문의하세요.",
   "auth.currentPassword": "현재 비밀번호",
   "auth.newPassword": "새 비밀번호",
   "auth.changePassword": "비밀번호 변경",
@@ -570,7 +558,7 @@ const messages = {
   "usage.cfR2Ops": "이번 달 Class A / B 작업",
   "usage.cfPartial": "일부 데이터를 가져올 수 없습니다",
   "usage.cfDisclaimer":
-    "수치는 Cloudflare Analytics 공식 기준이며, R2 스토리지는 약 24시간 지연됩니다. 최종 과금은 Cloudflare Dashboard 기준입니다.",
+    "Cloudflare Analytics 기준(R2 약 24시간 지연). 최종 과금은 Cloudflare Dashboard 기준입니다.",
   "auth.unnamedToken": "이름 없는 토큰",
   "auth.active": "활성",
   "auth.revoked": "철회됨",
@@ -827,20 +815,6 @@ const messages = {
     "이 인스턴스는 원클릭 업데이트 저장소가 설정되지 않았습니다. 배포 가이드에 따라 수동으로 업그레이드해 주세요.",
   "update.releaseNotes": "릴리스 노트",
   "update.guide": "업데이트 가이드",
-  "pwa.installTitle": "데스크톱 앱 설치",
-  "pwa.installDescription":
-    "FlareMo를 데스크톱이나 홈 화면에 설치하면 네이티브 앱처럼 열리고, 오프라인 기록과 자동 동기화를 지원합니다.",
-  "pwa.installButton": "FlareMo 설치",
-  "pwa.installUnavailable": "이 브라우저는 바로 설치를 지원하지 않습니다.",
-  "pwa.iosHint":
-    "Safari에서 공유를 누르고 “홈 화면에 추가”를 선택하면 설치됩니다.",
-  "pwa.installedTitle": "앱으로 설치됨",
-  "pwa.installedDescription":
-    "현재 독립 창에서 실행 중입니다. 오프라인 노트는 다시 연결되면 자동 동기화됩니다.",
-  "pwa.offlineTitle": "오프라인 지원",
-  "pwa.offlineDescription":
-    "연결 없이도 노트와 임시본을 계속 쓸 수 있습니다. 접속이 돌아오면 순서대로 자동 제출됩니다.",
-  "pwa.dismiss": "다시 보지 않기",
   "pwa.updateAvailable": "새 버전을 사용할 수 있습니다",
   "pwa.updateDescription": "새로 고치면 최신 버전을 사용할 수 있습니다.",
   "auth.tab.plugins": "플러그인",
@@ -849,7 +823,7 @@ const messages = {
   "auth.socialSignInHint": "또는 아래 방법으로 계속",
   "admin.integrations.emailTitle": "메일 서비스",
   "admin.integrations.emailDescription":
-    "가입 인증·비밀번호 재설정 등 트랜잭션 메일 발송 경로를 설정합니다. Resend(HTTP API, SMTP 불필요)를 지원하며 환경 변수(FLAREMO_EMAIL_PROVIDER)가 완전히 설정되면 우선합니다.",
+    "인증·재설정 메일을 Resend HTTP API(SMTP 불필요)로 보냅니다. FLAREMO_EMAIL_PROVIDER 환경 변수가 설정되면 우선합니다.",
   "admin.integrations.emailEnvManaged":
     "환경 변수로 관리 중이므로 여기서는 편집할 수 없습니다.",
   "admin.integrations.emailConfigured":
@@ -871,7 +845,7 @@ const messages = {
   "admin.integrations.emailError": "메일 설정 저장에 실패했습니다.",
   "admin.integrations.oauthTitle": "소셜 로그인",
   "admin.integrations.oauthDescription":
-    "구성하면 로그인 페이지에 해당 버튼이 표시되고, 인증된 Google/GitHub 이메일과 같은 주소의 계정에 자동으로 병합됩니다. 콜백 URL을 각 플랫폼의 OAuth 앱 설정에 등록하세요.",
+    "설정하면 로그인 화면에 버튼이 표시되고, 인증된 Google/GitHub 이메일은 같은 계정으로 병합됩니다. 제공자 설정에 콜백 URL을 등록하세요.",
   "admin.integrations.oauthEnvManaged":
     "환경 변수(FLAREMO_OAUTH_*)로 관리 중이므로 여기서는 편집할 수 없습니다.",
   "admin.integrations.oauthClientId": "클라이언트 ID",
@@ -881,7 +855,7 @@ const messages = {
     "저장된 소셜 로그인 설정을 삭제하고 로그인 페이지에서 버튼을 제거합니다.",
   "admin.integrations.oauthError": "소셜 로그인 설정 저장에 실패했습니다.",
   "admin.plugins.description":
-    "공유 카드 등 플러그인 기능을 관리합니다: 활성화, 순서 변경, 기본값 설정, 옵션 조정. 커뮤니티 플러그인은 여기서 켜기 전까지 꺼져 있습니다.",
+    "공유 카드 등 플러그인을 활성화·정렬·설정합니다. 커뮤니티 플러그인은 기본 비활성입니다.",
   "admin.plugins.plugins": "설치된 플러그인",
   "admin.plugins.cards": "공유 카드",
   "admin.plugins.tierOfficial": "공식",

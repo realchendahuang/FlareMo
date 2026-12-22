@@ -414,10 +414,10 @@ export async function listRelatedMemos(
   return candidateRows
     .map((memo) => ({
       memo,
-      sharedTags: [...(sharedTagsByMemo.get(memo.id) ?? [])].sort(),
+      sharedTags: [...(sharedTagsByMemo.get(memo.id) ?? [])].toSorted(),
       viaRelation: relatedIds.has(memo.id),
     }))
-    .sort(
+    .toSorted(
       (a, b) =>
         relatedScore(b) - relatedScore(a) ||
         b.memo.createdAt.localeCompare(a.memo.createdAt) ||

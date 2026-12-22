@@ -16,15 +16,10 @@ export const ZH = {
   // 面板 / 左栏
   panel: '笔记',
 
-  'visibility.private': '仅自己',
-  'visibility.protected': '团队',
-  'visibility.public': '公开',
-
   // 未连接时的连接引导（不显示任何示例数据）
   guideTitle: '连接 FlareMo 实例',
   guideBody: '连接后这里显示你的笔记、标签和洞察队列。现在还没有连接任何实例。',
   guideRetry: '重新检查连接',
-  guideInlineHint: '配对码在 FlareMo 网页批准一次即可；token 只存在本机 DSH 凭据里。',
 
   // 连接状态
   loadingNotes: '正在读取笔记…',
@@ -35,7 +30,6 @@ export const ZH = {
   // 设置页
   settingsNav: 'FlareMo 连接',
   settingsTitle: 'FlareMo 连接',
-  settingsIntro: '把笔记工作台连到一个 FlareMo 实例。授权用设备配对码，token 只存在 DSH 凭据服务里，不会进模型上下文。',
   instanceLabel: '实例地址',
   instancePlaceholder: 'https://notes.example.com',
   connectStart: '生成配对码',
@@ -59,7 +53,6 @@ export const ZH = {
   disconnect: '断开连接',
   disconnectHint: '断开只会删除本机保存的令牌；服务端的设备授权在 FlareMo「已连接应用」里吊销。',
   notConnectedTitle: '未连接',
-  notConnectedHint: '完成配对后，工作台会显示这个实例的真实笔记。',
   serviceUnavailable: 'FlareMo 服务还没挂载（插件可能刚启动或被禁用）。',
   serviceUnavailableHint: '重启 DSH 或到「设置 → 插件」里看插件是否加载成功。',
 
@@ -74,7 +67,6 @@ export const ZH = {
   removeInstance: '移除',
   removeInstanceConfirm: '确认移除这个实例？本机保存的令牌会被删除。',
   instanceAlias: '实例名',
-  instanceAliasHint: '1–40 个字符，用来区分不同实例；显示名随时可改。',
   cancel: '取消',
   save: '保存',
   aliasInvalid: '实例名需要 1–40 个字符',
@@ -109,7 +101,6 @@ export const ZH = {
 
   // 洞察执行器
   executorTitle: '洞察执行器',
-  executorIntro: 'FlareMo 只存任务、不跑模型：这里拉取 pending 任务，用 DSH 的默认模型生成结果并写回。',
   executorPending: '{count} 个待处理任务',
   executorNone: '没有待处理的洞察任务',
   executorRun: '处理洞察任务',
@@ -125,14 +116,9 @@ export const ZH = {
 export const EN = {
   panel: 'Notes',
 
-  'visibility.private': 'Only me',
-  'visibility.protected': 'Team',
-  'visibility.public': 'Public',
-
   guideTitle: 'Connect a FlareMo instance',
   guideBody: 'Once connected, this panel shows your notes, tags and insight queue. No instance is connected right now.',
   guideRetry: 'Recheck connection',
-  guideInlineHint: 'Approve the code once in the FlareMo web app; the token stays in this machine’s DSH credentials.',
 
   loadingNotes: 'Loading notes…',
   loadFailed: 'Load failed',
@@ -141,7 +127,6 @@ export const EN = {
 
   settingsNav: 'FlareMo connection',
   settingsTitle: 'FlareMo connection',
-  settingsIntro: 'Connect the notes workbench to a FlareMo instance. Authorization uses a device pairing code; tokens stay in the DSH credential store and never reach the model context.',
   instanceLabel: 'Instance URL',
   instancePlaceholder: 'https://notes.example.com',
   connectStart: 'Generate pairing code',
@@ -165,7 +150,6 @@ export const EN = {
   disconnect: 'Disconnect',
   disconnectHint: 'Disconnecting only deletes the local tokens; revoke the device grant in FlareMo’s connected-apps page.',
   notConnectedTitle: 'Not connected',
-  notConnectedHint: 'Once paired, the workbench shows the real notes of this instance.',
   serviceUnavailable: 'The FlareMo service is not mounted yet (the plugin may still be starting).',
   serviceUnavailableHint: 'Restart DSH, or check Settings → Plugins for load errors.',
 
@@ -179,7 +163,6 @@ export const EN = {
   removeInstance: 'Remove',
   removeInstanceConfirm: 'Remove this instance? The token saved on this machine will be deleted.',
   instanceAlias: 'Instance name',
-  instanceAliasHint: '1–40 characters to tell instances apart; the display name can change anytime.',
   cancel: 'Cancel',
   save: 'Save',
   aliasInvalid: 'Instance name must be 1–40 characters',
@@ -211,7 +194,6 @@ export const EN = {
   'err.INSIGHT_TERMINAL': 'The task is already final; skipped',
 
   executorTitle: 'Insight executor',
-  executorIntro: 'FlareMo stores tasks but never runs a model: this pulls pending tasks, generates with the DSH default model, and writes the result back.',
   executorPending: '{count} pending tasks',
   executorNone: 'No pending insight tasks',
   executorRun: 'Run insight tasks',

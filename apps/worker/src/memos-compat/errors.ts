@@ -12,7 +12,7 @@
  * classified error into its own wire envelope; the mapping functions live in
  * the adapters and never re-classify.
  */
-import { DomainError } from "@flaremo/domain";
+import { DomainError } from "@flaremo/domain/errors";
 
 /**
  * Client-facing input validation error raised by the compat handlers before

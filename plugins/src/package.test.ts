@@ -54,7 +54,7 @@ describe("readPluginPackage", () => {
     });
     const pkg = await readPluginPackage(bytes);
     expect(pkg.manifest.id).toBe("demo-pack");
-    expect(Object.keys(pkg.files).sort()).toEqual([
+    expect(Object.keys(pkg.files).toSorted()).toEqual([
       "cards/demo.json",
       "plugin.json",
     ]);

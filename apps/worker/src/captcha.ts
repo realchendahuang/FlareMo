@@ -99,6 +99,12 @@ type TencentVerifyInput = {
   userIp: string;
 };
 
+function hex(buffer: ArrayBuffer): string {
+  return [...new Uint8Array(buffer)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 /** Tencent Cloud TC3-HMAC-SHA256 signature for one request. */
 async function tc3Signature(
   secretId: string,
@@ -107,10 +113,6 @@ async function tc3Signature(
   payload: string,
 ): Promise<{ authorization: string; date: string }> {
   const encoder = new TextEncoder();
-  const hex = (buffer: ArrayBuffer) =>
-    [...new Uint8Array(buffer)]
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("");
 
   const date = new Date(timestamp * 1000).toISOString().slice(0, 10);
   const hashedPayload = hex(
@@ -187,9 +189,9 @@ async function verifyTencentCaptcha(
       body: payload,
     });
     if (!response.ok) return false;
-    const body = (await response.json()) as {
+    const body = await response.json<{
       Response?: { CaptchaCode?: number };
-    };
+    }>();
     // CaptchaCode 1 = verified; anything else (ticket replay, expired,
     // mismatch) is a failure.
     return body.Response?.CaptchaCode === 1;

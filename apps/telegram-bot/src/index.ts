@@ -61,7 +61,7 @@ export async function handleTelegramWebhook(
     return json({ error: "FlareMo URL must be an HTTPS origin" }, 503);
   }
 
-  const update = (await request.json()) as TelegramUpdate;
+  const update = await request.json<TelegramUpdate>();
   const message =
     update.message ??
     update.edited_message ??
@@ -116,7 +116,7 @@ export async function handleTelegramWebhook(
       502,
     );
   }
-  const memo = (await response.json()) as { name?: string };
+  const memo = await response.json<{ name?: string }>();
   return json({ ok: true, memo: memo.name ?? null });
 }
 

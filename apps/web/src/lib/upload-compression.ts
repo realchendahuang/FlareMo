@@ -15,49 +15,27 @@
  * same name, so importers keep seeing one module.
  */
 
-import { compressAudio, shouldCompressAudio } from "./upload/audio-compression";
-import { supportsWebpEncode } from "./upload/capabilities";
-import {
-  compressImage,
-  MAX_COMPRESSION_INPUT_BYTES,
-  shouldCompressImage,
-} from "./upload/image-compression";
+import { compressAudio } from "./upload/audio-compression";
+import { compressImage } from "./upload/image-compression";
 import {
   getAudioCompressionEnabled,
   getImageCompressionEnabled,
 } from "./upload-settings";
 
-export { compressAudio, shouldCompressAudio } from "./upload/audio-compression";
+export { compressAudio } from "./upload/audio-compression";
 export {
-  compressImage,
-  type ImageCompressionOptions,
   MAX_COMPRESSION_INPUT_BYTES,
   MAX_UPLOAD_BYTES,
-  prepareAvatarFile,
+  shouldCompressAudio,
   shouldCompressImage,
+  willCompressOnUpload,
+} from "./upload/eligibility";
+export {
+  compressImage,
+  createThumbnail,
+  type ImageCompressionOptions,
+  prepareAvatarFile,
 } from "./upload/image-compression";
-
-/**
- * Whether an upload would actually be handed to a transcoder, judging by the
- * user's switches and the engine's capabilities. Callers use it to decide if a
- * file above the server's cap still deserves a chance: the pipeline may bring
- * it under.
- *
- * The image branch checks the WebP encoder because that check is synchronous
- * and cheap — claiming compressibility on a browser that cannot encode WebP
- * (Safari, verified against real WebKit) would send the user through a long
- * upload the server then refuses. The audio capability proof is async and
- * costs a wasm instantiation, so it is not repeated here; the server's own cap
- * remains the backstop for the narrow case it cannot cover (a browser too old
- * to play back the Ogg it would produce, holding a >25 MiB lossless file).
- */
-export function willCompressOnUpload(file: File): boolean {
-  if (file.size > MAX_COMPRESSION_INPUT_BYTES) return false;
-  if (getImageCompressionEnabled() && shouldCompressImage(file)) {
-    return supportsWebpEncode();
-  }
-  return getAudioCompressionEnabled() && shouldCompressAudio(file);
-}
 
 /**
  * The single hook-in for uploadAttachment: consults the settings switches

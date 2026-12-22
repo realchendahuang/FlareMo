@@ -20,7 +20,7 @@ public struct FMQuickCaptureView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 Image(systemName: "flame.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(
                         LinearGradient(
                             colors: [FMColor.brand400.color, FMColor.brandCoral.color],
@@ -34,7 +34,7 @@ public struct FMQuickCaptureView: View {
                     .foregroundStyle(FMColor.mutedForeground.color)
                 Spacer(minLength: 0)
                 Text("⌘↩ 记下")
-                    .font(.system(size: 10.5).monospacedDigit())
+                    .font(.system(size: 12).monospacedDigit())
                     .foregroundStyle(FMColor.mutedForeground.color.opacity(0.8))
             }
             .padding(.horizontal, 12)

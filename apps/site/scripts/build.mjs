@@ -64,6 +64,43 @@ function outputPathFor(routePath) {
   return path.join(outDir, clean, "index.html");
 }
 
+async function pathExists(target) {
+  try {
+    await access(target);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function cleanLocalePath(p) {
+  const s = p.startsWith("/") ? p : `/${p}`;
+  for (const prefix of [
+    "/zh-CN",
+    "/en",
+    "/zh",
+    "/ja",
+    "/fr",
+    "/es",
+    "/ko",
+    "/ru",
+    "/ar",
+  ]) {
+    if (s === prefix) return "/";
+    if (s.startsWith(`${prefix}/`)) return s.slice(prefix.length) || "/";
+  }
+  return s;
+}
+
+function localizedSitemapUrl(clean, loc) {
+  if (clean === "/") {
+    return loc.prefix
+      ? `https://flaremo.app${loc.prefix}/`
+      : "https://flaremo.app/";
+  }
+  return `https://flaremo.app${loc.prefix}${clean}`;
+}
+
 async function main() {
   console.log("[site] building client bundle...");
   await build({ root, configFile: path.join(root, "vite.config.ts") });
@@ -139,15 +176,7 @@ async function main() {
       "plugins",
       "registry.json",
     );
-    const exists = async (target) => {
-      try {
-        await access(target);
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    if (await exists(storeDir)) {
+    if (await pathExists(storeDir)) {
       const pluginsOut = path.join(outDir, "plugins");
       await cp(storeDir, pluginsOut, { recursive: true });
       await cp(registrySrc, path.join(pluginsOut, "registry.json"));
@@ -245,44 +274,16 @@ function buildSitemap(paths) {
     { code: "ar", prefix: "/ar" },
   ];
 
-  const cleanPath = (p) => {
-    let s = p.startsWith("/") ? p : `/${p}`;
-    for (const prefix of [
-      "/zh-CN",
-      "/en",
-      "/zh",
-      "/ja",
-      "/fr",
-      "/es",
-      "/ko",
-      "/ru",
-      "/ar",
-    ]) {
-      if (s === prefix) return "/";
-      if (s.startsWith(`${prefix}/`)) return s.slice(prefix.length) || "/";
-    }
-    return s;
-  };
-
-  const getUrl = (clean, loc) => {
-    if (clean === "/") {
-      return loc.prefix
-        ? `https://flaremo.app${loc.prefix}/`
-        : "https://flaremo.app/";
-    }
-    return `https://flaremo.app${loc.prefix}${clean}`;
-  };
-
   const urls = paths
     .map((p) => {
       const loc =
         p === "/" ? "https://flaremo.app/" : `https://flaremo.app${p}`;
-      const base = cleanPath(p);
+      const base = cleanLocalePath(p);
       const alternates = LOCALES.map(
         (l) =>
-          `    <xhtml:link rel="alternate" hreflang="${l.code}" href="${getUrl(base, l)}" />`,
+          `    <xhtml:link rel="alternate" hreflang="${l.code}" href="${localizedSitemapUrl(base, l)}" />`,
       ).join("\n");
-      const xDefault = `    <xhtml:link rel="alternate" hreflang="x-default" href="${getUrl(base, { prefix: "" })}" />`;
+      const xDefault = `    <xhtml:link rel="alternate" hreflang="x-default" href="${localizedSitemapUrl(base, { prefix: "" })}" />`;
 
       return `  <url>
     <loc>${loc}</loc>

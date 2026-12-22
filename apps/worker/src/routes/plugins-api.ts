@@ -63,10 +63,17 @@ pluginsApi.get("/assets/:id/:version/*", async (c) => {
     ) {
       return c.json({ error: { message: "Not found" } }, 404);
     }
-    const prefix = `/api/app/plugins/assets/${id}/${version}/`;
-    const path = c.req.path.startsWith(prefix)
-      ? c.req.path.slice(prefix.length)
-      : "";
+    // `mountLazyRoute` re-bases `c.req.path` to `/assets/...` while forwarding
+    // the pre-rebased path via `originalPath`; accept both so direct sub-app
+    // calls and lazy mounts resolve the asset key identically.
+    const requestPath = c.get("originalPath") ?? c.req.path;
+    const fullPrefix = `/api/app/plugins/assets/${id}/${version}/`;
+    const localPrefix = `/assets/${id}/${version}/`;
+    const path = requestPath.startsWith(fullPrefix)
+      ? requestPath.slice(fullPrefix.length)
+      : requestPath.startsWith(localPrefix)
+        ? requestPath.slice(localPrefix.length)
+        : "";
     if (
       !path ||
       path.includes("..") ||

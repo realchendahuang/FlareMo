@@ -14,10 +14,6 @@ export function notComment(memoId: SQLiteColumn | SQL = memos.id): SQL {
   return sql`NOT EXISTS (SELECT 1 FROM ${memoRelations} WHERE ${memoRelations.memoId} = ${memoId} AND ${memoRelations.type} = 'comment')`;
 }
 
-/** Raw-SQL form for hand-written statements that alias `memos` as `m`. */
-export const NOT_COMMENT_SQL_FOR = (alias: string) =>
-  `NOT EXISTS (SELECT 1 FROM memo_relations mr WHERE mr.memo_id = ${alias}.id AND mr.type = 'comment')`;
-
 /** Whether a memo row is a comment (it has a `comment` relation upward). */
 export async function isCommentMemo(db: FlareMoDb, memoId: string) {
   const row = await db

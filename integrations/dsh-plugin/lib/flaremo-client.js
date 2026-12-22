@@ -10,7 +10,7 @@
  */
 
 import { CODES, FlareMoError } from './errors.js'
-import { asText, errorMessage, isRecord, truncate } from './util.js'
+import { asText, isRecord, truncate } from './util.js'
 
 /**
  * 从错误响应体里尽量取一个机器码。FlareMo 有两种错误体：
@@ -325,9 +325,4 @@ export class FlareMoClient {
     }
     return new FlareMoError(CODES.HTTP_ERROR, message, { status: response.status, detail: truncate(response.text, 400) })
   }
-}
-
-/** 便于测试的错误消息提取（同 util.errorMessage，但保持本模块自足）。 */
-export function describeHttpError(error) {
-  return error instanceof FlareMoError ? error.message : errorMessage(error)
 }

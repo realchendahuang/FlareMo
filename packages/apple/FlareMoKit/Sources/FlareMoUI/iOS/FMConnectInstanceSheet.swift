@@ -41,6 +41,7 @@
         @State private var showAliasField = false
         @State private var patToken = ""
         @State private var copiedCode = false
+        @State private var copyResetTask: _Concurrency.Task<Void, Never>?
         @State private var didStartPairing = false
         @FocusState private var focusedField: Field?
 
@@ -99,6 +100,10 @@
                         dismiss()
                     }
                 }
+                .onDisappear {
+                    copyResetTask?.cancel()
+                    copyResetTask = nil
+                }
             }
         }
 
@@ -116,7 +121,7 @@
                             .font(.system(size: 14, weight: selected ? .semibold : .regular))
                             .foregroundStyle(selected ? FMTone.ink.color : FMTone.inkMuted.color)
                             .frame(maxWidth: .infinity, minHeight: FMTone.Metrics.minTouchTarget)
-                            .modifier(SegmentBackgroundModifier(isSelected: selected))
+                            .fmToneSegmentHighlight(selected)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -337,8 +342,10 @@
                     Button {
                         UIPasteboard.general.string = userCode
                         copiedCode = true
-                        _Concurrency.Task {
+                        copyResetTask?.cancel()
+                        copyResetTask = _Concurrency.Task {
                             try? await _Concurrency.Task.sleep(for: .seconds(1.5))
+                            guard !_Concurrency.Task.isCancelled else { return }
                             copiedCode = false
                         }
                     } label: {
@@ -393,19 +400,6 @@
                     }
             }
             .accessibilityElement(children: .combine)
-        }
-    }
-
-    private struct SegmentBackgroundModifier: ViewModifier {
-        let isSelected: Bool
-
-        @ViewBuilder
-        func body(content: Content) -> some View {
-            if isSelected {
-                content.fmToneSelectedSegment(cornerRadius: FMTone.Radius.md)
-            } else {
-                content
-            }
         }
     }
 #endif

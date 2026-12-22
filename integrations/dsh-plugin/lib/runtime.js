@@ -113,15 +113,25 @@ export class FlareMoRuntime extends TypertRemoteService {
 
   // ── wire 方法 ─────────────────────────────────────────────────────
 
+  /**
+   * 仅同步反代的目标绑定并在失连时停止监听（不主动拉起端口）。
+   * @param {{ connected?: boolean, activeId?: string | null } | null} connection
+   * @returns {Promise<void>}
+   */
+  async syncEmbedBinding(connection) {
+    if (this.embed === null) return
+    this.embed.rebind(activeInstanceIdOf(connection))
+    if (this.embed.url !== null && connection?.connected !== true) {
+      await this.embed.stop()
+    }
+  }
+
   /** 连接状态（不含任何 token）。 */
   async connectionStatus(args) {
     return this.execute(async () => {
       const connection = await this.connection.status()
       // 只对齐绑定，不在这里起服务：面板没显示 iframe 时不该占端口。
-      if (this.embed !== null) {
-        this.embed.rebind(activeInstanceIdOf(connection))
-        if (this.embed.url !== null && connection.connected !== true) await this.embed.stop()
-      }
+      await this.syncEmbedBinding(connection)
       return { connection, embedUrl: this.embed?.url ?? null }
     })
   }
@@ -153,6 +163,7 @@ export class FlareMoRuntime extends TypertRemoteService {
   async switchInstance(args) {
     return this.execute(async () => {
       const connection = await this.connection.switchInstance(args)
+      await this.syncEmbedBinding(connection)
       return { connection, instances: connection.instances, activeId: connection.activeId }
     })
   }
@@ -166,6 +177,7 @@ export class FlareMoRuntime extends TypertRemoteService {
   async removeInstance(args) {
     return this.execute(async () => {
       const connection = await this.connection.removeInstance(args)
+      await this.syncEmbedBinding(connection)
       return { connection, instances: connection.instances, activeId: connection.activeId }
     })
   }
@@ -177,7 +189,13 @@ export class FlareMoRuntime extends TypertRemoteService {
 
   /** 轮询一次配对：pending / connected / expired / denied。 */
   async connectPoll(args) {
-    return this.execute(async () => this.connection.connectPoll(args))
+    return this.execute(async () => {
+      const result = await this.connection.connectPoll(args)
+      if (result?.status === 'connected' && result.connection) {
+        await this.syncEmbedBinding(result.connection)
+      }
+      return result
+    })
   }
 
   /** 取消进行中的配对。 */
@@ -187,7 +205,11 @@ export class FlareMoRuntime extends TypertRemoteService {
 
   /** 断开本地连接。 */
   async disconnect(args) {
-    return this.execute(async () => ({ connection: await this.connection.disconnect() }))
+    return this.execute(async () => {
+      const connection = await this.connection.disconnect()
+      await this.syncEmbedBinding(connection)
+      return { connection }
+    })
   }
 
   /** 列笔记（默认 created_at desc，page_size 30；可过滤 state / visibility）。 */

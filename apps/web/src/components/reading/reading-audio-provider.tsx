@@ -373,7 +373,6 @@ export function ReadingAudioProvider({
     <ReadingAudioContext.Provider value={value}>
       {children}
       {track && (
-        // biome-ignore lint/a11y/useMediaCaption: user-supplied audio has no caption track.
         <audio
           onDurationChange={(event) =>
             setDuration(finiteDuration(event.currentTarget.duration))

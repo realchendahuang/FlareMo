@@ -60,20 +60,14 @@ const messages = {
   "article.toolQuote": "引用",
   "article.toolRule": "分隔线",
   "article.toolTable": "表格",
-  "voiceSettings.loadError": "无法加载语音配置，请刷新重试。",
   "voiceSettings.error":
     "操作失败，请刷新配置后重试；检查凭据、余额和服务区域。",
-  "voiceSettings.title": "语音识别设置",
   "voiceSettings.description":
-    "全站共享服务，仅实例所有者可配置。保存的密钥不会回显，留空保留已存凭据。",
-  "voiceSettings.configured": "凭据已配置",
-  "voiceSettings.unconfigured": "尚未配置",
+    "全站共享，仅所有者可配置。密钥不回显，留空保留原值。",
   "voiceSettings.envManaged":
-    "当前由环境变量（FLAREMO_ASR_*）提供凭据，此处保存的配置将在移除环境变量后生效。",
+    "当前由 FLAREMO_ASR_* 环境变量接管，移除后此处配置才会生效。",
   "voiceSettings.plainStore":
-    "未设置加密密钥（FLAREMO_VOICE_CONFIG_KEY），凭据将以明文存入数据库（D1 自带静态加密）；配置密钥后再次保存即可升级为加密存储。",
-  "voiceSettings.unreadable":
-    "无法解密原凭据。请恢复加密密钥，或删除凭据后重新配置。",
+    "未配置 FLAREMO_VOICE_CONFIG_KEY，凭据以明文存于 D1（静态加密）；配置后重新保存即可升级加密。",
   "voiceSettings.saved": "配置已保存。",
   "voiceSettings.provider": "服务商",
   "voiceSettings.tencent": "腾讯云",
@@ -93,17 +87,12 @@ const messages = {
   "voiceSettings.volcBoostingTable": "热词表名（可选）",
   "voiceSettings.volcCorrectTable": "替换词表名（可选）",
   "voiceSettings.enabled": "启用语音记录",
-  "voiceSettings.save": "保存配置",
   "voiceSettings.testWarning":
     "连接测试使用当前生效的配置，可能产生少量云服务费用，不验证实际转写质量。",
   "voiceSettings.testSuccess": "连接测试成功。",
   "voiceSettings.test": "测试已保存的连接",
-  "voiceSettings.confirmDelete":
-    "删除凭据并停用语音服务？删除后环境变量不会自动接管，需重新配置。",
   "voiceSettings.deleted": "凭据已删除，语音服务已停用。",
   "voiceSettings.delete": "删除凭据并停用",
-  "voiceSettings.migration":
-    "首次改用站点设置或切换服务商时，请填写全部凭据；部署环境的密钥不会自动导入。",
   "common.search": "搜索",
   "search.semanticPlaceholder": "找一找：用自然语言描述…",
   "search.noResultsHint": "关键词没找到？试试语义搜索，按意思来找。",
@@ -475,7 +464,7 @@ const messages = {
   "push.notConfigured":
     "本实例未配置推送密钥（需要 FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY）。",
   "auth.noEmailProviderNote":
-    "本实例未配置邮件服务：忘记密码与邮件验证功能关闭，密码找回需管理员协助。",
+    "未配置邮件服务：找回密码与邮箱验证已关闭，需管理员协助重置。",
   "auth.currentPassword": "当前密码",
   "auth.newPassword": "新密码",
   "auth.changePassword": "修改密码",
@@ -534,7 +523,7 @@ const messages = {
   "usage.cfR2Ops": "本月 Class A / B 操作",
   "usage.cfPartial": "部分数据不可用",
   "usage.cfDisclaimer":
-    "数据来自 Cloudflare Analytics 官方口径；R2 存储约有 24 小时延迟，最终计费以 Cloudflare Dashboard 为准。",
+    "数据源自 Cloudflare Analytics（R2 延迟约 24 小时），计费以 Cloudflare Dashboard 为准。",
   "auth.unnamedToken": "未命名令牌",
   "auth.active": "有效",
   "auth.revoked": "已撤销",
@@ -764,19 +753,6 @@ const messages = {
     "此实例未配置一键升级仓库，按部署指南手动升级即可。",
   "update.releaseNotes": "版本说明",
   "update.guide": "升级指南",
-  "pwa.installTitle": "安装桌面应用",
-  "pwa.installDescription":
-    "把 FlareMo 装到桌面或主屏幕，像原生应用一样打开，并支持离线记录与自动同步。",
-  "pwa.installButton": "安装 FlareMo",
-  "pwa.installUnavailable": "当前浏览器不支持一键安装。",
-  "pwa.iosHint": "在 Safari 中点击「分享」，再选择「添加到主屏幕」，即可安装。",
-  "pwa.installedTitle": "已安装为应用",
-  "pwa.installedDescription":
-    "当前已在独立窗口中运行。离线记录会在恢复联网后自动同步。",
-  "pwa.offlineTitle": "离线可用",
-  "pwa.offlineDescription":
-    "断网时仍可继续写记录与草稿，重新联网后按顺序自动提交。",
-  "pwa.dismiss": "不再提示",
   "pwa.updateAvailable": "有新版本可用",
   "pwa.updateDescription": "刷新后即可使用最新版本。",
   "auth.tab.plugins": "插件",
@@ -785,7 +761,7 @@ const messages = {
   "auth.socialSignInHint": "或通过以下方式继续",
   "admin.integrations.emailTitle": "邮件服务",
   "admin.integrations.emailDescription":
-    "配置注册验证、找回密码等事务邮件的发信渠道。当前支持 Resend（通过其 HTTP API，无需 SMTP）。环境变量（FLAREMO_EMAIL_PROVIDER）配置完整时优先于此处保存的配置。",
+    "用于验证与重置密码的发信渠道（支持 Resend HTTP API，无需 SMTP）。完整的 FLAREMO_EMAIL_PROVIDER 环境变量优先。",
   "admin.integrations.emailEnvManaged":
     "当前由环境变量管理，此处暂不可编辑。如需改用后台配置，请清空相关环境变量。",
   "admin.integrations.emailConfigured":
@@ -807,7 +783,7 @@ const messages = {
   "admin.integrations.emailError": "邮件配置保存失败。",
   "admin.integrations.oauthTitle": "社交登录",
   "admin.integrations.oauthDescription":
-    "配置后登录页会出现对应按钮；用户以已验证的 Google/GitHub 邮箱登录时自动并入同邮箱账号。回调地址需填入对应平台的 OAuth 应用设置。",
+    "启用后登录页显示对应按钮，已验证的 Google/GitHub 邮箱自动并入同邮箱账号；需在平台侧填写回调地址。",
   "admin.integrations.oauthEnvManaged":
     "当前由环境变量（FLAREMO_OAUTH_*）管理，此处暂不可编辑。",
   "admin.integrations.oauthClientId": "Client ID",
@@ -817,7 +793,7 @@ const messages = {
     "将删除已保存的社交登录配置，登录页不再显示对应按钮。",
   "admin.integrations.oauthError": "社交登录配置保存失败。",
   "admin.plugins.description":
-    "管理分享卡片等插件贡献：启用、排序、设默认、调选项。社区插件默认关闭，启用后本实例的用户即可看到。",
+    "启用、排序并配置分享卡片等插件；社区插件默认关闭。",
   "admin.plugins.plugins": "已安装插件",
   "admin.plugins.cards": "分享卡片",
   "admin.plugins.tierOfficial": "官方",

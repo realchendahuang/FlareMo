@@ -1150,3 +1150,68 @@ test('v1 单实例状态：自动迁移成一条具名实例', async () => {
   assert.equal(store.memory.version, 2, 'v1 记录读到时必须写回成 v2')
   assert.equal(activeOf(store.memory).accessToken, 'legacy')
 })
+
+test('runtime 切实例 / 断开连接时立即同步 EmbedProxy 绑定并在失连时关闭监听', async () => {
+  const ctx = new Context()
+  const store = new ConnectionStore(ctx)
+  const secondUrl = 'https://second.example.com'
+  const idA = instanceIdFor(INSTANCE)
+  const idB = instanceIdFor(secondUrl)
+  await store.write({
+    version: 2,
+    activeId: idA,
+    instances: [
+      { id: idA, alias: 'first', instanceUrl: INSTANCE, accessToken: 'tok-a' },
+      { id: idB, alias: 'second', instanceUrl: secondUrl, accessToken: 'tok-b' },
+    ],
+  })
+  const runtime = new FlareMoRuntime(ctx, {
+    fetchImpl: async () => jsonResponse(200, {}),
+    clock,
+    store,
+    embedPort: 19020,
+  })
+  try {
+    const target = await runtime.embedTarget({})
+    assert.equal(target.ok, true)
+    assert.ok(target.url)
+    assert.equal(runtime.embed.instanceId, idA)
+
+    const switched = await runtime.switchInstance({ id: idB })
+    assert.equal(switched.ok, true)
+    assert.equal(runtime.embed.instanceId, idB)
+
+    await runtime.removeInstance({ id: idB })
+    assert.equal(runtime.embed.instanceId, idA)
+
+    await runtime.disconnect({})
+    assert.equal(runtime.embed.instanceId, null)
+    assert.equal(runtime.embed.url, null, '全部断开后应关闭本地反代监听')
+  } finally {
+    await runtime.shutdownEmbed()
+  }
+})
+
+test('host apply 注册 embed-proxy 卸载清理钩子', async () => {
+  const ctx = new Context()
+  const disposers = []
+  const origEffect = ctx.effect.bind(ctx)
+  ctx.effect = (callback, label) => {
+    const result = origEffect(callback, label)
+    if (label === 'dsh-flaremo: embed-proxy') disposers.push(callback)
+    return result
+  }
+  ctx.provide('typert', { register: () => () => {} })
+  ctx.provide('commands', { register: () => () => {} })
+  host.apply(ctx)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.equal(disposers.length, 1, 'apply 必须注册 embed-proxy 卸载清理 effect')
+  const runtime = ctx.get('flaremo')
+  let stopped = false
+  runtime.shutdownEmbed = async () => {
+    stopped = true
+  }
+  const teardown = disposers[0]()
+  teardown()
+  assert.equal(stopped, true, 'scope 卸载时应调用 runtime.shutdownEmbed()')
+})

@@ -17,6 +17,21 @@ export type TeamRole = "owner" | "admin" | "member" | "reader";
 export type TeamViewer = UserRow & {
   teamRole?: TeamRole | null;
   teamOrganizationId?: string | null;
+  /** Live-resolved org display name from auth lookup (avoids duplicate /me join). */
+  teamOrganizationName?: string | null;
+  /** Live-resolved org member count from auth lookup (avoids serial /me count). */
+  teamMemberCount?: number | null;
+  /** Raw membership role prior to expiry check, used by /me for expired-reader UX. */
+  teamMembershipRole?: TeamRole | null;
+  /** Raw membership expiry prior to expiry check, used by /me for expired-reader UX. */
+  teamMembershipExpiresAt?: Date | null;
+  /**
+   * True ONLY when the live auth lookup verified `NOT EXISTS (SELECT 1 FROM users WHERE id != viewer.id)`.
+   * Never cached; defaults to falsy (fail-closed) when unset. Lets `memoReadScope`
+   * emit `user_id = ?` directly so SQLite uses `memos_user_status_pinned_created_id_idx`
+   * without `MULTI-INDEX OR` or `USE TEMP B-TREE FOR ORDER BY`.
+   */
+  singleUserOnly?: boolean;
 };
 
 export function isActiveTeamMember(user: UserRow | null): user is UserRow {
@@ -75,6 +90,14 @@ export function memoReadScope(user: TeamViewer | null): SQL {
       ? sql`0 = 1`
       : (and(eq(memos.visibility, "public"), eq(memos.status, "normal")) ??
           sql`0 = 1`);
+  }
+
+  // Single-user fast path: live-verified at auth resolution that no other user
+  // exists in `users` (FK parent of `memos.user_id`), so every memo in D1
+  // belongs to this viewer. Dropping the unreachable OR branches lets SQLite
+  // walk `memos_user_status_pinned_created_id_idx` in order (zero temp B-tree).
+  if (user.singleUserOnly === true) {
+    return eq(memos.userId, user.id);
   }
 
   const orgId = user.teamOrganizationId ?? null;
@@ -137,9 +160,35 @@ export function scopedReadScope(
   user: TeamViewer | null,
   space: MemoSpace | undefined,
 ): SQL {
-  const scopeFilter = spaceScope(user, space);
-  if (!scopeFilter) return memoReadScope(user);
-  return and(memoReadScope(user), scopeFilter) ?? memoReadScope(user);
+  if (!space || space === "all") return memoReadScope(user);
+  if (user?.status !== "active") return sql`0 = 1`;
+  // Personal memos (`team_id IS NULL`) are strictly author-only without
+  // exception (see `canReadMemo`). Expressing this directly without
+  // `memoReadScope`'s OR clauses lets SQLite satisfy `ORDER BY pinned, created_at`
+  // via `memos_user_status_pinned_created_id_idx` with zero temp B-tree.
+  if (space === "personal") {
+    return and(eq(memos.userId, user.id), isNull(memos.teamId)) ?? sql`0 = 1`;
+  }
+  const orgId = user.teamOrganizationId ?? null;
+  if (!orgId) return sql`0 = 1`;
+  // Team space: every row has `team_id = orgId` and non-private visibility.
+  // Admins see every status; regular members/readers see their own rows in any
+  // status plus other members' normal rows. Avoids the 3-way MULTI-INDEX OR.
+  if (isTeamAdmin(user)) {
+    return (
+      and(
+        eq(memos.teamId, orgId),
+        inArray(memos.visibility, ["protected", "public"]),
+      ) ?? sql`0 = 1`
+    );
+  }
+  return (
+    and(
+      eq(memos.teamId, orgId),
+      inArray(memos.visibility, ["protected", "public"]),
+      or(eq(memos.userId, user.id), eq(memos.status, "normal")),
+    ) ?? sql`0 = 1`
+  );
 }
 
 export function canReadMemo(user: TeamViewer | null, memo: MemoRow): boolean {

@@ -2,6 +2,7 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { pruneToneCssPlugin } from "./vite-prune-tone-css.ts";
 
 // `pnpm dev:hot` runs this dev server next to `wrangler dev`, which keeps the
 // Worker side hot too. The Worker owns the API, the SSR share/article pages, R2
@@ -78,13 +79,31 @@ export default defineConfig({
             {
               name: "vendor-tanstack",
               test: /node_modules[\\/]@tanstack[\\/]/,
+              priority: 6,
+            },
+            // Consolidate initial-entry UI & utility vendors without pulling
+            // lazy-route Base UI widgets or icons into the `/` entry graph.
+            {
+              name: "vendor-ui",
+              test: /node_modules[\\/](@base-ui|lucide-react|sonner|better-auth|tailwind-merge|clsx|class-variance-authority)[\\/]/,
+              tags: ["$initial"],
+              priority: 4,
+            },
+            // Consolidate initial-entry shared app modules so 40+ tiny helpers
+            // (button, dialog, query-keys, i18n...) do not fragment into dozens
+            // of `<link rel="modulepreload">` requests on `/`.
+            {
+              name: "app-shell",
+              test: /apps[\\/]web[\\/]src[\\/]/,
+              tags: ["$initial"],
+              priority: 1,
             },
           ],
         },
       },
     },
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [pruneToneCssPlugin(import.meta.dirname), react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),

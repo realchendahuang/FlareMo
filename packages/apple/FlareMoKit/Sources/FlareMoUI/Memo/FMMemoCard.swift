@@ -8,13 +8,12 @@ import SwiftUI
 /// + `bg-card` + `px-4 py-3.5` + `shadow-xs`，置顶用 3pt 内嵌渐变条而不是粗边框。
 public struct FMMemoCard: View {
     private let memo: MemoPresentation
-    private let index: Int
+    private let attributedContent: AttributedString
     private let onTogglePin: (() -> Void)?
     private let onDelete: (() -> Void)?
     private let onOpen: (() -> Void)?
 
     @State private var isHovering = false
-    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         memo: MemoPresentation,
@@ -23,8 +22,9 @@ public struct FMMemoCard: View {
         onDelete: (() -> Void)? = nil,
         onOpen: (() -> Void)? = nil
     ) {
+        _ = index
         self.memo = memo
-        self.index = index
+        self.attributedContent = Self.parseInlineMarkdown(memo.content)
         self.onTogglePin = onTogglePin
         self.onDelete = onDelete
         self.onOpen = onOpen
@@ -174,14 +174,12 @@ public struct FMMemoCard: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// v1 的行内 Markdown：加粗、斜体、行内代码、删除线、链接。
-    /// 块级渲染（标题、列表、引用、代码块）等接 `FlareMoMarkdown` 的块模型后再做，
-    /// 现在的按键是「先把一屏看对」。
-    private var attributedContent: AttributedString {
+    /// v1 的行内 Markdown：在 init 预解析一次，避免 hover 状态切换时反复重跑 Markdown 解析。
+    private static func parseInlineMarkdown(_ content: String) -> AttributedString {
         var options = AttributedString.MarkdownParsingOptions()
         options.interpretedSyntax = .inlineOnlyPreservingWhitespace
-        return (try? AttributedString(markdown: memo.content, options: options))
-            ?? AttributedString(memo.content)
+        return (try? AttributedString(markdown: content, options: options))
+            ?? AttributedString(content)
     }
 
     // MARK: 附件占位

@@ -7,7 +7,7 @@ describe("Memos link metadata", () => {
     const metadata = await fetchLinkMetadata(
       "https://example.com/article",
       async (input) => {
-        const url = String(input);
+        const url = input;
         requests.push(url);
         if (url.endsWith("/article")) {
           return new Response(null, {
@@ -43,7 +43,7 @@ describe("Memos link metadata", () => {
     const metadata = await fetchLinkMetadata(
       "https://example.com/jump",
       async (input) => {
-        const url = String(input);
+        const url = input;
         if (url === "https://example.com/jump") {
           return new Response(null, {
             status: 301,
@@ -100,7 +100,7 @@ describe("Memos link metadata", () => {
     const metadata = await fetchLinkMetadata(
       "https://mobile.x.com/ada/status/1899999999999999999/photo/1?s=46",
       async (input) => {
-        const url = String(input);
+        const url = input;
         calls.push(url);
         expect(url).toBe(
           "https://publish.twitter.com/oembed?omit_script=true&dnt=true&url=https%3A%2F%2Fx.com%2Fada%2Fstatus%2F1899999999999999999",
@@ -127,7 +127,7 @@ describe("Memos link metadata", () => {
     const webStatus = await fetchLinkMetadata(
       "https://twitter.com/i/web/status/20",
       async (input) => {
-        expect(String(input)).toBe(
+        expect(input).toBe(
           "https://publish.twitter.com/oembed?omit_script=true&dnt=true&url=https%3A%2F%2Ftwitter.com%2Fi%2Fweb%2Fstatus%2F20",
         );
         return new Response(
@@ -172,7 +172,7 @@ describe("Memos link metadata", () => {
     const shellFallback = await fetchLinkMetadata(
       "https://x.com/alice/status/404000",
       async (input) => {
-        const url = String(input);
+        const url = input;
         if (url.startsWith("https://publish.twitter.com/oembed")) {
           return new Response("Not Found", { status: 404 });
         }
@@ -195,7 +195,7 @@ describe("Memos link metadata", () => {
     const doubleFailureFallback = await fetchLinkMetadata(
       "https://x.com/bob/status/503000",
       async (input) => {
-        const url = String(input);
+        const url = input;
         if (url.startsWith("https://publish.twitter.com/oembed")) {
           throw new DOMException("timed out", "AbortError");
         }
@@ -225,7 +225,7 @@ describe("Memos link metadata", () => {
     const requests: string[] = [];
     await expect(
       fetchLinkMetadata("https://example.com/redirect", async (input) => {
-        requests.push(String(input));
+        requests.push(input);
         return new Response(null, {
           status: 302,
           headers: { location: "http://169.254.169.254/latest/meta-data" },

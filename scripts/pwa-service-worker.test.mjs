@@ -3,6 +3,40 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 
+function cacheKeyOf(request) {
+  return typeof request === "string" ? request : request.url;
+}
+
+function okResponse(contentType) {
+  return {
+    ok: true,
+    redirected: false,
+    type: "basic",
+    headers: new Headers({ "content-type": contentType }),
+    clone() {
+      return this;
+    },
+  };
+}
+
+function createFakeRequest(url) {
+  return {
+    url: String(url),
+    method: "GET",
+    headers: new Headers(),
+    mode: "no-cors",
+  };
+}
+
+function assetRequest(name) {
+  return {
+    method: "GET",
+    mode: "cors",
+    url: `https://flaremo.test/assets/${name}-abcdefgh.js`,
+    headers: new Headers(),
+  };
+}
+
 test("the PWA caches the Capture app shell and serves it offline", async () => {
   const handlers = new Map();
   const shell = {
@@ -109,45 +143,26 @@ test("the asset cache drops the oldest entries on activate and skips non-asset t
   // Build a cache that behaves like the real one: `keys()` iterates in
   // insertion order and `delete()` removes by request.
   const entries = new Map();
-  const keyOf = (request) =>
-    typeof request === "string" ? request : request.url;
   const assetCache = {
     async keys() {
       return [...entries.keys()].map((url) => ({ url }));
     },
     async match(request) {
-      return entries.get(keyOf(request));
+      return entries.get(cacheKeyOf(request));
     },
     async put(request, response) {
-      entries.set(keyOf(request), response);
+      entries.set(cacheKeyOf(request), response);
     },
     async delete(request) {
-      return entries.delete(keyOf(request));
+      return entries.delete(cacheKeyOf(request));
     },
   };
 
-  const ok = (contentType) => ({
-    ok: true,
-    redirected: false,
-    type: "basic",
-    headers: new Headers({ "content-type": contentType }),
-    clone() {
-      return this;
-    },
-  });
-
-  let fetched = ok("application/javascript");
+  let fetched = okResponse("application/javascript");
   const fetch = async () => fetched;
 
   runInNewContext(source, {
-    Request: class {
-      constructor(url) {
-        this.url = String(url);
-        this.method = "GET";
-        this.headers = new Headers();
-        this.mode = "no-cors";
-      }
-    },
+    Request: createFakeRequest,
     Response: {
       error: () => ({ error: true }),
     },
@@ -184,16 +199,10 @@ test("the asset cache drops the oldest entries on activate and skips non-asset t
   });
 
   // Fill past the cap without running activate, then trigger it.
-  const request = (name) => ({
-    method: "GET",
-    mode: "cors",
-    url: `https://flaremo.test/assets/${name}-abcdefgh.js`,
-    headers: new Headers(),
-  });
   for (let index = 0; index <= 600; index += 1) {
     entries.set(
       `https://flaremo.test/assets/old${index}-abcdefgh.js`,
-      ok("text/javascript"),
+      okResponse("text/javascript"),
     );
   }
 
@@ -217,11 +226,11 @@ test("the asset cache drops the oldest entries on activate and skips non-asset t
   );
 
   // A 200 HTML body under /assets/ must not be stored.
-  fetched = ok("text/html");
+  fetched = okResponse("text/html");
   const before = entries.size;
   await new Promise((resolve) => {
     handlers.get("fetch")?.({
-      request: request("mislabeled"),
+      request: assetRequest("mislabeled"),
       respondWith(promise) {
         void Promise.resolve(promise).then(resolve);
       },

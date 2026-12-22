@@ -99,10 +99,8 @@ describe("UserService webhooks and the durable outbox", () => {
     );
     expect(pat.token).toEqual(expect.any(String));
     const patExpiresAt = Date.parse(
-      String(
-        (pat.personalAccessToken as { expiresAt?: string } | undefined)
-          ?.expiresAt ?? "invalid",
-      ),
+      (pat.personalAccessToken as { expiresAt?: string } | undefined)
+        ?.expiresAt ?? "invalid",
     );
     expect(patExpiresAt).toBeGreaterThan(
       Date.now() + 364 * 24 * 60 * 60 * 1000,
@@ -287,15 +285,15 @@ describe("UserService webhooks and the durable outbox", () => {
     }
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    const request = requests[1];
-    expect(request).toBeDefined();
-    expect(request.url).toBe("https://example.com/outbox-hook");
-    expect(request.headers.get("webhook-id")).toMatch(/^msg_\d+_\d+$/u);
-    expect(request.headers.get("webhook-timestamp")).toMatch(/^\d+$/u);
-    expect(request.headers.get("webhook-signature")).toMatch(
+    const webhookRequest = requests[1];
+    expect(webhookRequest).toBeDefined();
+    expect(webhookRequest.url).toBe("https://example.com/outbox-hook");
+    expect(webhookRequest.headers.get("webhook-id")).toMatch(/^msg_\d+_\d+$/u);
+    expect(webhookRequest.headers.get("webhook-timestamp")).toMatch(/^\d+$/u);
+    expect(webhookRequest.headers.get("webhook-signature")).toMatch(
       /^v1,[A-Za-z0-9+/]+=*$/u,
     );
-    const body = (await request.json()) as Record<string, unknown>;
+    const body = await webhookRequest.json<Record<string, unknown>>();
     expect(body).toMatchObject({
       url: "https://example.com/outbox-hook",
       activityType: "memos.memo.created",

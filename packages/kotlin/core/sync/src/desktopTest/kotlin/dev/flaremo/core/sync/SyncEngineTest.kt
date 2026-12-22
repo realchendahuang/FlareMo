@@ -2,6 +2,8 @@ package dev.flaremo.core.sync
 
 import dev.flaremo.core.db.FlareMoDatabase
 import dev.flaremo.core.db.SqliteMemoRepository
+import dev.flaremo.core.network.ApiError
+import dev.flaremo.core.network.HttpSyncTransport
 import dev.flaremo.core.network.HydrateRequest
 import dev.flaremo.core.network.HydrateResponse
 import dev.flaremo.core.network.PushRequest
@@ -241,6 +243,133 @@ class SyncEngineTest {
         assertEquals(1, finalComments.size)
         assertEquals("memos/srv-comment-1", finalComments.single().id)
         assertEquals(1, repository.list().size, "评论不应作为独立记录出现在时间线")
+    }
+
+    @Test
+    fun `同页先删后恢复按 seq 归并保留恢复记录而不被墓碑覆写`() = runTest {
+        transport.pages.addLast(
+            SyncChangesPage(
+                changes = listOf(
+                    SyncChange(seq = 10, entity = "memo", entityId = "memos/restored-1", op = "delete"),
+                    SyncChange(seq = 11, entity = "memo", entityId = "memos/restored-1", op = "upsert"),
+                    SyncChange(seq = 12, entity = "memo", entityId = "memos/deleted-2", op = "upsert"),
+                    SyncChange(seq = 13, entity = "memo", entityId = "memos/deleted-2", op = "delete"),
+                ),
+                nextSeq = 13,
+            ),
+        )
+        // 先放一条旧的 deleted-2 在本地验证它被墓碑
+        database.applyRemoteMemos(listOf(remoteMemo("memos/deleted-2", "旧内容").toRow()))
+        transport.hydration = HydrateResponse(
+            memos = listOf(remoteMemo("memos/restored-1", "已恢复的正文", version = 2)),
+        )
+
+        SyncEngine(database, transport).pullOnce()
+
+        assertEquals(listOf("memos/restored-1"), transport.hydrateCalls.single().memoIds)
+        assertEquals("normal", database.memoStatus("memos/restored-1"))
+        assertNull(database.memoDeletedAt("memos/restored-1"))
+        assertEquals("trashed", database.memoStatus("memos/deleted-2"))
+        assertNotNull(database.memoDeletedAt("memos/deleted-2"))
+    }
+
+    @Test
+    fun `远端 relation delete 变更清除本地评论关系且空页 nextSeq 推进游标`() = runTest {
+        val parent = repository.create("父记录")
+        database.applyRemoteMemos(listOf(remoteMemo("memos/c-1", "评论正文").toRow()))
+        database.applyRemoteRelations(
+            listOf(
+                RemoteRelation(
+                    memoId = "memos/c-1",
+                    relatedMemoId = parent.id,
+                    type = "COMMENT",
+                    createdAt = "2026-12-20T01:00:00.000Z",
+                ).toRow(),
+            ),
+        )
+        assertEquals(1, repository.listComments(parent.id).size)
+
+        transport.pages.addLast(
+            SyncChangesPage(
+                changes = listOf(
+                    SyncChange(seq = 30, entity = "relation", entityId = "memos/c-1", op = "delete"),
+                ),
+                nextSeq = 30,
+            ),
+        )
+        val engine = SyncEngine(database, transport)
+        engine.pullOnce()
+        assertTrue(repository.listComments(parent.id).isEmpty())
+        assertEquals(30, database.syncCursor().seq)
+
+        // 空页但 nextSeq 更大时游标仍需前进
+        transport.pages.addLast(SyncChangesPage(changes = emptyList(), nextSeq = 45))
+        val emptySummary = engine.pullOnce()
+        assertEquals(45, emptySummary.nextSince)
+        assertEquals(45, database.syncCursor().seq)
+    }
+
+    @Test
+    fun `410 游标过期触发全量重建并重新拉取`() = runTest {
+        database.applyRemoteMemos(listOf(remoteMemo("memos/stale", "旧库残影").toRow()))
+        database.advanceSeq(99)
+
+        var fetchCount = 0
+        val resyncTransport = object : SyncTransport {
+            override suspend fun fetchChanges(since: Int, limit: Int): SyncChangesPage {
+                fetchCount += 1
+                if (fetchCount == 1) throw ApiError.CursorExpired()
+                assertEquals(0, since, "全量重建后必须从 since=0 重新拉取")
+                return SyncChangesPage(
+                    changes = listOf(SyncChange(seq = 5, entity = "memo", entityId = "memos/fresh", op = "upsert")),
+                    nextSeq = 5,
+                )
+            }
+
+            override suspend fun hydrate(request: HydrateRequest) =
+                HydrateResponse(memos = listOf(remoteMemo("memos/fresh", "重建后的新记录")))
+
+            override suspend fun push(request: PushRequest) = PushResponse(emptyList())
+        }
+
+        val summary = SyncEngine(database, resyncTransport).runOnce()
+        assertNull(summary.pullError)
+        assertEquals(2, fetchCount)
+        assertEquals(5, database.syncCursor().seq)
+        assertEquals(1, database.syncCursor().generation)
+        assertEquals(listOf("memos/fresh"), repository.list().map { it.id })
+    }
+
+    @Test
+    fun `MemoDto 响应兼容解析并在 409 冲突时 LWW 覆写本地`() = runTest {
+        val memo = repository.create("本地草稿")
+        val key = database.outboxAll().single().idempotencyKey
+        val serverDtoJson = """
+            {
+              "name": "${memo.id}",
+              "content": "服务端最新 LWW 正文",
+              "state": "NORMAL",
+              "visibility": "PRIVATE",
+              "pinned": true,
+              "create_time": "2026-12-20T01:00:00.000Z",
+              "update_time": "2026-12-20T03:00:00.000Z",
+              "version": 5
+            }
+        """.trimIndent()
+        val parsed = HttpSyncTransport.parseMemoResponse(serverDtoJson)
+        assertNotNull(parsed)
+        assertEquals("normal", parsed.status)
+        assertEquals("private", parsed.visibility)
+        transport.pushResponder = {
+            PushResponse(listOf(PushResult(key, "conflict", version = parsed.version, serverMemo = parsed)))
+        }
+
+        val pushed = SyncEngine(database, transport).pushOnce()
+        assertEquals(1, pushed.conflicts)
+        val saved = repository.getById(memo.id)
+        assertEquals("服务端最新 LWW 正文", saved?.content)
+        assertTrue(saved?.pinned == true)
+        assertEquals(listOf(memo.id), repository.list().map { it.id }, "大写 state 归一化后记录仍留在 normal 时间线")
     }
 }
 

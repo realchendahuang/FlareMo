@@ -118,7 +118,9 @@ for (const input of seen) {
   byPackage.set(pkg, entryFor);
 }
 
-const rows = [...byPackage.entries()].sort((a, b) => b[1].bytes - a[1].bytes);
+const rows = [...byPackage.entries()].toSorted(
+  (a, b) => b[1].bytes - a[1].bytes,
+);
 const filter = (label, list) => {
   const filtered = only ? list.filter(([k]) => k.includes(only)) : list;
   console.log(`\n== ${label} (${filtered.length} packages) ==`);

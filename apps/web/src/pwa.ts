@@ -29,8 +29,7 @@ function getPwaServiceWorkerRuntime(): PwaServiceWorkerRuntime {
 
   return {
     isProduction: import.meta.env.PROD,
-    isSecureContext:
-      typeof window !== "undefined" && Boolean(window.isSecureContext),
+    isSecureContext: typeof window !== "undefined" && window.isSecureContext,
     serviceWorker,
   };
 }
@@ -112,6 +111,7 @@ export type PwaRegistrationLike = {
 
 export type PwaWorkerLike = {
   state: string;
+  postMessage?: (message: unknown) => void;
   addEventListener(type: "statechange", listener: () => void): void;
   removeEventListener(type: "statechange", listener: () => void): void;
 };
@@ -178,12 +178,11 @@ export function watchServiceWorkerUpdate(options: {
 export function activateWaitingServiceWorker(
   registration: PwaRegistrationLike,
 ): boolean {
-  const waiting = registration.waiting as
-    | (PwaWorkerLike & { postMessage?: (message: unknown) => void })
-    | null;
+  const waiting = registration.waiting;
   if (!waiting?.postMessage) {
     return false;
   }
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- ServiceWorker.postMessage takes no targetOrigin
   waiting.postMessage({ type: "SKIP_WAITING" });
   return true;
 }

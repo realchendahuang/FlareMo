@@ -17,7 +17,7 @@ export async function json<T = Record<string, unknown>>(
   response: Response,
 ): Promise<T> {
   expect(response.ok).toBe(true);
-  return response.json() as Promise<T>;
+  return response.json<T>();
 }
 
 /** Assert the response carries `status` and parse its JSON body. */
@@ -26,7 +26,7 @@ export async function jsonWithStatus<T = Record<string, unknown>>(
   status = 200,
 ): Promise<T> {
   expect(response.status).toBe(status);
-  return response.json() as Promise<T>;
+  return response.json<T>();
 }
 
 export interface AppTestContext {

@@ -181,7 +181,7 @@ export function RandomWalkPage() {
 
   return (
     <WorkspaceLayout
-      header={({
+      renderHeader={({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,

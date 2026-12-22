@@ -1,9 +1,11 @@
 package dev.flaremo.android
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import dev.flaremo.core.network.CredentialsStore
 import dev.flaremo.core.network.FlareMoJson
 import dev.flaremo.core.network.InstanceCredentials
@@ -29,14 +31,24 @@ import kotlinx.serialization.json.put
  * - `AndroidManifest.xml` 已设 `android:allowBackup="false"`，令牌不参与云备份且不写日志
  * - 首次读取自动迁移旧版明文 `flaremo_credentials` 并彻底清除旧明文
  */
-class AndroidCredentialsStore(
-    context: Context,
+class AndroidCredentialsStore internal constructor(
+    private val secureStore: KeyValueStore,
+    private val legacyStore: KeyValueStore,
     private val cipher: CredentialCipher = AndroidKeystoreCipher(),
 ) : CredentialsStore {
-    private val securePrefs =
-        context.getSharedPreferences(SECURE_PREFS_NAME, Context.MODE_PRIVATE)
-    private val legacyPrefs =
-        context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+    constructor(
+        context: Context,
+        cipher: CredentialCipher = AndroidKeystoreCipher(),
+    ) : this(
+        secureStore = SharedPreferencesKeyValueStore(
+            context.getSharedPreferences(SECURE_PREFS_NAME, Context.MODE_PRIVATE),
+        ),
+        legacyStore = SharedPreferencesKeyValueStore(
+            context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE),
+        ),
+        cipher = cipher,
+    )
+
     private val lock = Any()
 
     override fun load(): InstanceCredentials? = synchronized(lock) {
@@ -81,19 +93,19 @@ class AndroidCredentialsStore(
             else -> current.activeBaseUrl
         }
         if (remaining.isEmpty()) {
-            securePrefs.edit().clear().apply()
+            secureStore.clear()
         } else {
             writeVaultLocked(CredentialsVault(activeBaseUrl = nextActive, instances = remaining))
         }
     }
 
     override fun clear() = synchronized(lock) {
-        securePrefs.edit().clear().apply()
-        legacyPrefs.edit().clear().apply()
+        secureStore.clear()
+        legacyStore.clear()
     }
 
     private fun readVaultLocked(): CredentialsVault {
-        val encrypted = securePrefs.getString(KEY_ENCRYPTED_VAULT, null)
+        val encrypted = secureStore.getString(KEY_ENCRYPTED_VAULT)
         if (!encrypted.isNullOrBlank()) {
             val decrypted = runCatching { cipher.decrypt(encrypted) }.getOrNull()
             if (decrypted != null) {
@@ -108,7 +120,7 @@ class AndroidCredentialsStore(
                 instances = listOf(legacy),
             )
             writeVaultLocked(migrated)
-            legacyPrefs.edit().clear().apply()
+            legacyStore.clear()
             return migrated
         }
         return CredentialsVault(activeBaseUrl = null, instances = emptyList())
@@ -117,19 +129,19 @@ class AndroidCredentialsStore(
     private fun writeVaultLocked(vault: CredentialsVault) {
         val encoded = encodeVault(vault)
         val ciphertext = cipher.encrypt(encoded)
-        securePrefs.edit().putString(KEY_ENCRYPTED_VAULT, ciphertext).apply()
+        secureStore.putString(KEY_ENCRYPTED_VAULT, ciphertext)
     }
 
     private fun loadLegacyPlaintextLocked(): InstanceCredentials? {
-        val baseUrl = legacyPrefs.getString("base_url", null) ?: return null
-        val accessToken = legacyPrefs.getString("access_token", null) ?: return null
+        val baseUrl = legacyStore.getString("base_url") ?: return null
+        val accessToken = legacyStore.getString("access_token") ?: return null
         if (baseUrl.isBlank() || accessToken.isBlank()) return null
         return InstanceCredentials(
             baseUrl = baseUrl,
             accessToken = accessToken,
-            refreshToken = legacyPrefs.getString("refresh_token", null),
-            expiresAtEpochMillis = legacyPrefs.getLong("expires_at", 0L).takeIf { it > 0L },
-            clientName = legacyPrefs.getString("client_name", null),
+            refreshToken = legacyStore.getString("refresh_token"),
+            expiresAtEpochMillis = legacyStore.getLong("expires_at", 0L).takeIf { it > 0L },
+            clientName = legacyStore.getString("client_name"),
         )
     }
 
@@ -170,6 +182,29 @@ internal fun decodeVault(raw: ByteArray): CredentialsVault = runCatching {
     CredentialsVault(activeBaseUrl = active, instances = instances)
 }.getOrElse {
     CredentialsVault(null, emptyList())
+}
+
+internal interface KeyValueStore {
+    fun getString(key: String): String?
+    fun getLong(key: String, default: Long): Long
+    fun putString(key: String, value: String)
+    fun clear()
+}
+
+private class SharedPreferencesKeyValueStore(
+    private val prefs: SharedPreferences,
+) : KeyValueStore {
+    override fun getString(key: String): String? = prefs.getString(key, null)
+
+    override fun getLong(key: String, default: Long): Long = prefs.getLong(key, default)
+
+    override fun putString(key: String, value: String) {
+        prefs.edit { putString(key, value) }
+    }
+
+    override fun clear() {
+        prefs.edit { clear() }
+    }
 }
 
 interface CredentialCipher {

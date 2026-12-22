@@ -205,7 +205,7 @@ export function usePluginSettings() {
     const registryIndex = new Map(
       cards.map((card, index) => [card.id, index] as const),
     );
-    return [...cards].sort((a, b) => {
+    return cards.toSorted((a, b) => {
       const aOrder = orderIndex.get(a.id);
       const bOrder = orderIndex.get(b.id);
       if (aOrder !== undefined && bOrder !== undefined) return aOrder - bOrder;
@@ -227,7 +227,7 @@ export function usePluginSettings() {
     if (index === -1 || target < 0 || target >= base.length) return;
     const nextBase = [...base];
     const [moved] = nextBase.splice(index, 1);
-    nextBase.splice(target, 0, moved as string);
+    nextBase.splice(target, 0, moved);
     saveMutation.mutate({
       ...settings,
       cards: { ...settings.cards, order: nextBase },

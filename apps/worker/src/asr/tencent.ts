@@ -79,7 +79,7 @@ export async function signTencentAsrUrl(
   };
   if (session.hotwordId) params.hotword_id = session.hotwordId;
   if (session.hotwordList) params.hotword_list = session.hotwordList;
-  const entries = Object.entries(params).sort(([a], [b]) =>
+  const entries = Object.entries(params).toSorted(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
   const path = `asr.cloud.tencent.com/asr/v2/${credentials.appId}`;

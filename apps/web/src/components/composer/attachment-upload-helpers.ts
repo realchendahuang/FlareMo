@@ -3,7 +3,7 @@ import { MAX_MEMO_IMAGES } from "@/lib/memo-submission";
 import {
   MAX_UPLOAD_BYTES,
   willCompressOnUpload,
-} from "@/lib/upload-compression";
+} from "@/lib/upload/eligibility";
 
 export const MAX_MEMO_ATTACHMENTS = 100;
 

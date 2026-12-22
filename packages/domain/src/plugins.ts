@@ -157,7 +157,7 @@ function readStored(value: unknown): StoredPluginSettings | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
-  return value as StoredPluginSettings;
+  return value;
 }
 
 /**

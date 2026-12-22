@@ -1,11 +1,9 @@
 import {
-  dispatchEmbeddingOutbox,
-  dispatchMemosWebhookOutbox,
   type PlanLimits,
   parseUserPlanLimits,
   SELF_HOST_UNLIMITED,
   type UserPlanLimits,
-} from "@flaremo/domain";
+} from "@flaremo/domain/limits";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
@@ -17,30 +15,15 @@ import {
   getRequestContext,
   type HonoBindings,
 } from "./context";
-import { createEmbeddingProvider, createVectorIndex } from "./embedding";
 import type { FlareMoEnv } from "./env";
 import { jsonError } from "./http";
-import { resolveOauthIntegration } from "./integrations/config";
 import {
   forwardLazyRaw,
   mountLazyRoute,
   mountLazySsrPages,
 } from "./lazy-routes";
+import { isLegacyWireRequest } from "./memos-compat/wire";
 import { betterAuthRateLimitBucket, rateLimitGuard } from "./rate-limit";
-import { accountApi } from "./routes/account-api";
-import { appApi } from "./routes/app-api";
-import { authApi } from "./routes/auth-api";
-import { brandingApi } from "./routes/branding-api";
-import { memosApi } from "./routes/memos-api";
-import { isLegacyWireRequest, memosCurrentApi } from "./routes/memos-current";
-import { memosFileApi } from "./routes/memos-file-api";
-import { memosSocialApi } from "./routes/memos-social-api";
-import { memosSseApi } from "./routes/memos-sse";
-import { pluginsApi } from "./routes/plugins-api";
-import { projectsApi } from "./routes/projects-api";
-import { publicApi } from "./routes/public-api";
-import { tasksApi } from "./routes/tasks-api";
-import { getBrandingCached } from "./settings-cache";
 import { isKnownFrontendPath } from "./spa-routes";
 
 // Cron/queue maintenance surface lives in ./scheduled-tasks; thin async
@@ -130,6 +113,20 @@ function getCurrentOpenApiDocument() {
     ({ createCurrentOpenApiDocument }) => createCurrentOpenApiDocument(),
   );
   return currentOpenApiDocument;
+}
+
+export async function loadV1Api(): Promise<Hono<HonoBindings>> {
+  const [{ memosSocialApi }, { memosCurrentApi }, { memosApi }] =
+    await Promise.all([
+      import("./routes/memos-social-api"),
+      import("./routes/memos-current"),
+      import("./routes/memos-api"),
+    ]);
+  const v1 = new Hono<HonoBindings>();
+  v1.route("/", memosSocialApi);
+  v1.route("/", memosCurrentApi);
+  v1.route("/", memosApi);
+  return v1;
 }
 
 async function loadConnectApi() {
@@ -249,7 +246,10 @@ export function createFlareMoApp(
     }
   });
 
-  app.route("/api/auth/flaremo", authApi);
+  mountLazyRoute(app, "/api/auth/flaremo", async () => {
+    const { authApi } = await import("./routes/auth-api");
+    return authApi;
+  });
   app.all("/api/auth/*", async (c) => {
     // Edge-throttle Better Auth's credential endpoints (sign-in, sign-up,
     // password reset) per client IP. The bucket is null for session reads
@@ -271,6 +271,7 @@ export function createFlareMoApp(
     // Direct resolve (no TTL cache): the login page must reflect an owner's
     // fresh provider config on the next reload.
     const db = getFlareMoDb(c.env);
+    const { resolveOauthIntegration } = await import("./integrations/config");
     const oauth = await resolveOauthIntegration(c.env, db);
     return c.json(
       { google: Boolean(oauth.google), github: Boolean(oauth.github) },
@@ -278,8 +279,14 @@ export function createFlareMoApp(
       { "Cache-Control": "no-store" },
     );
   });
-  app.route("/api/app/branding", brandingApi);
-  app.route("/api/app/plugins", pluginsApi);
+  mountLazyRoute(app, "/api/app/branding", async () => {
+    const { brandingApi } = await import("./routes/branding-api");
+    return brandingApi;
+  });
+  mountLazyRoute(app, "/api/app/plugins", async () => {
+    const { pluginsApi } = await import("./routes/plugins-api");
+    return pluginsApi;
+  });
   // Voice settings + capture (ASR) are the heavy low-traffic tree: lazily
   // imported so the isolate only pays the ASR module graph when voice is used.
   mountLazyRoute(app, "/api/app/capture", async () => {
@@ -290,7 +297,10 @@ export function createFlareMoApp(
     const { voiceSettingsApi } = await import("./routes/voice-settings-api");
     return voiceSettingsApi;
   });
-  app.route("/api/app/account", accountApi);
+  mountLazyRoute(app, "/api/app/account", async () => {
+    const { accountApi } = await import("./routes/account-api");
+    return accountApi;
+  });
   mountLazyRoute(app, "/api/app/connect", async () => {
     const { connectAppsApi } = await import("./routes/connect-apps-api");
     return connectAppsApi;
@@ -318,7 +328,10 @@ export function createFlareMoApp(
     admin.route("/", adminApi);
     return admin;
   });
-  app.route("/api/app/projects", projectsApi);
+  mountLazyRoute(app, "/api/app/projects", async () => {
+    const { projectsApi } = await import("./routes/projects-api");
+    return projectsApi;
+  });
   // The articles API is a low-traffic tree with real sub-paths (`/:id`,
   // `/:id/publish`, …), so the wildcard registration is required. Lazy mounting
   // keeps the route module itself out of the isolate startup graph; the sub-app
@@ -328,36 +341,31 @@ export function createFlareMoApp(
     const { articlesApi } = await import("./routes/articles-api");
     return articlesApi;
   });
-  app.route("/api/app/tasks", tasksApi);
+  mountLazyRoute(app, "/api/app/tasks", async () => {
+    const { tasksApi } = await import("./routes/tasks-api");
+    return tasksApi;
+  });
   // Registered before the catch-all `/api/app` tree: Hono matches in
   // registration order, and the insights contract is its own namespace.
   mountLazyRoute(app, "/api/app/insights", async () => {
     const { insightApi } = await import("./routes/insight-api");
     return insightApi;
   });
-  app.route("/api/app", appApi);
-  app.route("/api/public", publicApi);
-  // SSR public pages (share/article + sitemap/feed): the largest lazy win —
-  // marked/shiki-core/sitemap/feed only parse when one of the five public page
-  // paths is actually requested.
-  //
-  // Route lazy-mounting cannot reach everything, though, and it is worth being
-  // precise about why. The `@flaremo/domain` barrel is statically imported by
-  // this file for half a dozen unrelated symbols, and a value `export *` keeps
-  // its whole subtree alive no matter which routes are lazy. So `cel-js` stays
-  // on the startup graph by way of `memo-filter/environment`. `transliteration`
-  // used to be pinned the same way, through `articles.ts`; that one is gone,
-  // but only because `articles.ts` now defers the `slugify` import to call time
-  // rather than because the route moved. Verified by walking the bundler's
-  // static-import edges, not by reading a sourcemap — a module's code staying
-  // in the uploaded file says nothing about whether it runs at startup.
-  // Issue #138.
+  mountLazyRoute(app, "/api/app", async () => {
+    const { appApi } = await import("./routes/app-api");
+    return appApi;
+  });
+  mountLazyRoute(app, "/api/public", async () => {
+    const { publicApi } = await import("./routes/public-api");
+    return publicApi;
+  });
   mountLazySsrPages(app);
   app.get("/favicon.ico", async (c) => {
     // Only browsers without a <link rel="icon"> hit this; redirect to the
     // custom favicon when one is configured, else to the bundled asset.
     c.header("Cache-Control", "public, max-age=300");
     try {
+      const { getBrandingCached } = await import("./settings-cache");
       const branding = await getBrandingCached(getFlareMoDb(c.env));
       if (branding.favicon) {
         return c.redirect(
@@ -370,7 +378,10 @@ export function createFlareMoApp(
     }
     return c.redirect("/brand/flaremo-mark-light-300.png", 302);
   });
-  app.route("/file", memosFileApi);
+  mountLazyRoute(app, "/file", async () => {
+    const { memosFileApi } = await import("./routes/memos-file-api");
+    return memosFileApi;
+  });
   // MCP surfaces are low-traffic tooling endpoints; the route trees (and their
   // module graphs) load on first MCP request instead of startup.
   mountLazyRoute(app, "/mcp", async () => {
@@ -397,17 +408,20 @@ export function createFlareMoApp(
       c,
     ),
   );
-  app.route("/", memosSseApi);
-  app.route("/api/v1", memosSocialApi);
-  app.route("/api/v1", memosCurrentApi);
-  app.route("/api/v1", memosApi);
-  // The legacy JSON-RPC MCP is mcpApi.post("/mcp") mounted under /api/v1 in
-  // the static layout (public path /api/v1/mcp). Proxying the whole /api/v1
-  // prefix would shadow the later-registered /api/v1/openapi.json (Hono
-  // matches registration order for wildcard mounts), so the proxy targets
-  // exactly the one path the module serves. The path is re-based to /mcp —
-  // the sub-app's own route — and the execution context is passed through
-  // only when present (direct handler calls in tests omit it).
+  app.get("/api/v1/sse", (c) =>
+    forwardLazyRaw(
+      "raw:/api/v1/sse",
+      async () => {
+        const { memosSseApi } = await import("./routes/memos-sse");
+        return memosSseApi;
+      },
+      c,
+    ),
+  );
+  // The legacy JSON-RPC MCP is mcpApi.post("/mcp") mounted under /api/v1.
+  // Registering it and `/api/v1/openapi.json` before the lazy `/api/v1/*`
+  // mount prevents the wildcard proxy from shadowing them and keeps either
+  // endpoint from loading the full Memos REST compatibility tree.
   app.post("/api/v1/mcp", (c) => {
     const url = new URL(c.req.url);
     url.pathname = "/mcp";
@@ -424,14 +438,6 @@ export function createFlareMoApp(
       })
       .catch((error) => jsonError(c, error));
   });
-
-  app.get("/openapi.json", async (c) =>
-    c.json(
-      isLegacyWireRequest(c)
-        ? await getLegacyOpenApiDocument()
-        : await getCurrentOpenApiDocument(),
-    ),
-  );
   app.get("/api/v1/openapi.json", async (c) => {
     try {
       await getRequestContext(c);
@@ -444,6 +450,15 @@ export function createFlareMoApp(
       return jsonError(c, error);
     }
   });
+  mountLazyRoute(app, "/api/v1", loadV1Api);
+
+  app.get("/openapi.json", async (c) =>
+    c.json(
+      isLegacyWireRequest(c)
+        ? await getLegacyOpenApiDocument()
+        : await getCurrentOpenApiDocument(),
+    ),
+  );
 
   app.notFound((c) => {
     if (c.req.path.startsWith("/api/")) {
@@ -559,10 +574,14 @@ async function dispatchRequestEmbeddingOutbox(
   // Short-circuit before touching D1 or resolving plan limits when semantic
   // indexing is disabled on this deployment; the daily cron handles any
   // cleanup for disabled deployments.
+  const { createEmbeddingProvider, createVectorIndex } =
+    await import("./embedding");
   const provider = createEmbeddingProvider(env);
   const memosIndex = createVectorIndex(env);
   if (!provider || !memosIndex) return;
 
+  const { dispatchEmbeddingOutbox } =
+    await import("@flaremo/domain/embedding-outbox");
   await dispatchEmbeddingOutbox(
     getFlareMoDb(env),
     {
@@ -644,9 +663,13 @@ export function createFlareMoWorker(
         // test semantics for direct handler calls without a Worker runtime.
         // 7-day retention pruning stays on the daily cron (`prune: false`).
         ctx?.waitUntil(
-          dispatchMemosWebhookOutbox(db, new Date(), { prune: false }).catch(
-            (error) => logBackgroundTaskFailure("memos_webhook_outbox", error),
-          ),
+          import("@flaremo/domain/memos-webhooks")
+            .then(({ dispatchMemosWebhookOutbox }) =>
+              dispatchMemosWebhookOutbox(db, new Date(), { prune: false }),
+            )
+            .catch((error) =>
+              logBackgroundTaskFailure("memos_webhook_outbox", error),
+            ),
         );
         ctx?.waitUntil(
           dispatchRequestEmbeddingOutbox(

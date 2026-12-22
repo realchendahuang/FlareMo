@@ -119,6 +119,8 @@ export class EmbedProxy {
     /** @type {import('node:http').Server | null} */
     this.server = null
     this.port = null
+    /** @type {Promise<string> | null} */
+    this.startPromise = null
     /** 目标实例（由 rebind 维护；null 表示还没连接）。 */
     this.instanceId = null
     /** `/api/app/me` 的缓存，避免每帧都打一次。 */
@@ -146,39 +148,52 @@ export class EmbedProxy {
 
   /**
    * 启动监听。端口被占用时往后顺延，全部失败则抛出（调用方降级成提示）。
+   * 并发调用共享同一个启动 promise，避免重复绑定多个本地端口。
    * @returns {Promise<string>} the base URL.
    */
   async start() {
     if (this.server !== null) return this.url
-    const server = createServer((req, res) => {
-      void this.#handle(req, res).catch((error) => {
-        this.logger?.warn?.(`[dsh-flaremo] embed proxy error: ${error?.message ?? error}`)
-        if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' })
-        res.end('embed proxy error')
-      })
-    })
+    if (this.startPromise !== null) return this.startPromise
 
-    for (let offset = 0; offset < PORT_ATTEMPTS; offset += 1) {
-      const port = this.preferredPort + offset
-      const bound = await new Promise((resolve) => {
-        const onError = () => resolve(false)
-        server.once('error', onError)
-        server.listen(port, '127.0.0.1', () => {
-          server.off('error', onError)
-          resolve(true)
+    this.startPromise = (async () => {
+      const server = createServer((req, res) => {
+        void this.#handle(req, res).catch((error) => {
+          this.logger?.warn?.(`[dsh-flaremo] embed proxy error: ${error?.message ?? error}`)
+          if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' })
+          if (!res.writableEnded) res.end('embed proxy error')
         })
       })
-      if (bound) {
-        this.server = server
-        this.port = port
-        return this.url
+
+      for (let offset = 0; offset < PORT_ATTEMPTS; offset += 1) {
+        const port = this.preferredPort + offset
+        const bound = await new Promise((resolve) => {
+          const onError = () => resolve(false)
+          server.once('error', onError)
+          server.listen(port, '127.0.0.1', () => {
+            server.off('error', onError)
+            resolve(true)
+          })
+        })
+        if (bound) {
+          this.server = server
+          this.port = port
+          return this.url
+        }
       }
-    }
-    throw new Error(`no free port in ${this.preferredPort}–${this.preferredPort + PORT_ATTEMPTS - 1}`)
+      throw new Error(`no free port in ${this.preferredPort}–${this.preferredPort + PORT_ATTEMPTS - 1}`)
+    })().finally(() => {
+      this.startPromise = null
+    })
+
+    return this.startPromise
   }
 
   /** 停止监听（幂等）。 */
   async stop() {
+    const pending = this.startPromise
+    if (pending !== null) {
+      await pending.catch(() => {})
+    }
     const server = this.server
     this.server = null
     this.port = null
@@ -337,6 +352,14 @@ export class EmbedProxy {
       res.end()
       return
     }
-    Readable.fromWeb(upstream.body).pipe(res)
+    const upstreamStream = Readable.fromWeb(upstream.body)
+    upstreamStream.on('error', (error) => {
+      this.logger?.warn?.(`[dsh-flaremo] embed proxy stream error: ${error?.message ?? error}`)
+      if (!res.destroyed) res.destroy()
+    })
+    res.once('close', () => {
+      if (!upstreamStream.destroyed) upstreamStream.destroy()
+    })
+    upstreamStream.pipe(res)
   }
 }

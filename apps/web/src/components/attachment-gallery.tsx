@@ -1,11 +1,18 @@
 import { CircleAlertIcon, DownloadIcon, FileIcon } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { Attachment } from "@/api";
-import { ImageLightbox, type LightboxImage } from "@/components/image-lightbox";
+import type { LightboxImage } from "@/components/image-lightbox";
+import { LazyErrorBoundary } from "@/components/lazy-error-boundary";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { attachmentImageDimensions } from "@/lib/attachment-refs";
 import { cn, formatBytes } from "@/lib/utils";
+
+const LazyImageLightbox = lazy(() =>
+  import("@/components/image-lightbox").then((module) => ({
+    default: module.ImageLightbox,
+  })),
+);
 
 function toLightboxImage(attachment: Attachment): LightboxImage {
   return {
@@ -32,7 +39,6 @@ function GalleryItem({ attachment }: { attachment: Attachment }) {
             {t("reading.audioUnavailable")}
           </p>
         ) : (
-          // biome-ignore lint/a11y/useMediaCaption: User-uploaded audio does not include a caption track.
           <audio className="w-full px-3 pt-3" controls preload="metadata">
             <source
               src={attachment.preview_url}
@@ -111,6 +117,7 @@ function ImageTile({
             ? "size-full object-cover"
             : "h-auto max-h-[28rem] w-auto max-w-full object-contain",
         )}
+        decoding="async"
         height={dimensions?.height}
         loading="lazy"
         onError={() => setFailed(true)}
@@ -165,16 +172,20 @@ export function AttachmentGallery({
           ))}
         </div>
       )}
-      {images.length > 0 && (
-        <ImageLightbox
-          images={images.map(toLightboxImage)}
-          index={Math.min(openIndex ?? 0, images.length - 1)}
-          open={openIndex !== null}
-          onIndexChange={setOpenIndex}
-          onOpenChange={(open) => {
-            if (!open) setOpenIndex(null);
-          }}
-        />
+      {images.length > 0 && openIndex !== null && (
+        <LazyErrorBoundary key={openIndex}>
+          <Suspense fallback={null}>
+            <LazyImageLightbox
+              images={images.map(toLightboxImage)}
+              index={Math.min(openIndex, images.length - 1)}
+              open={true}
+              onIndexChange={setOpenIndex}
+              onOpenChange={(open) => {
+                if (!open) setOpenIndex(null);
+              }}
+            />
+          </Suspense>
+        </LazyErrorBoundary>
       )}
       {others.map((attachment) => (
         <GalleryItem attachment={attachment} key={attachment.name} />

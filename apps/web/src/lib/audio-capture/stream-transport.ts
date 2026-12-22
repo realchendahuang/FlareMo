@@ -67,6 +67,7 @@ export type StreamTransportHandlers = {
  */
 export class StreamTransport {
   private socket: WebSocket | undefined;
+  private socketListeners: AbortController | undefined;
   private ready = false;
   private retry = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -103,72 +104,86 @@ export class StreamTransport {
       // Streaming confirmed: the unused batch sink is dropped.
       this.handlers.onStreaming();
       const socket = this.deps.socket();
+      const socketListeners = new AbortController();
       this.socket = socket;
+      this.socketListeners = socketListeners;
       this.ready = false;
       this.timer = setTimeout(() => {
         if (this.socket === socket) this.lost(socket);
       }, 30_000);
-      socket.onopen = () => {
-        if (this.socket !== socket || abort.signal.aborted) return;
-        socket.send(
-          JSON.stringify({
-            type: "start",
-            sampleRate: 16000,
-            encoding: "pcm_s16le",
-            language: "auto",
-          }),
-        );
-      };
-      socket.onmessage = (event) => {
-        if (this.socket !== socket || abort.signal.aborted) return;
-        try {
-          if (typeof event.data !== "string" || event.data.length > 128_000)
-            throw new Error("Invalid response");
-          const message = captureServerMessageSchema.parse(
-            JSON.parse(event.data),
+      socket.addEventListener(
+        "open",
+        () => {
+          if (this.socket !== socket || abort.signal.aborted) return;
+          socket.send(
+            JSON.stringify({
+              type: "start",
+              sampleRate: 16000,
+              encoding: "pcm_s16le",
+              language: "auto",
+            }),
           );
-          this.lastMessage = Date.now();
-          if (message.type === "ready") {
-            if (
-              this.handlers.state() !== "connecting" &&
-              this.handlers.state() !== "reconnecting"
-            )
-              return;
-            clearTimeout(this.timer);
-            this.ready = true;
-            this.lastAudio = Date.now();
-            this.flush(socket);
-            this.handlers.onReady();
-            this.heartbeat = setInterval(() => {
-              if (Date.now() - this.lastAudio > 10_000)
-                return this.handlers.onInterrupted();
+        },
+        { signal: socketListeners.signal },
+      );
+      socket.addEventListener(
+        "message",
+        (event) => {
+          if (this.socket !== socket || abort.signal.aborted) return;
+          try {
+            if (typeof event.data !== "string" || event.data.length > 128_000)
+              throw new Error("Invalid response");
+            const message = captureServerMessageSchema.parse(
+              JSON.parse(event.data),
+            );
+            this.lastMessage = Date.now();
+            if (message.type === "ready") {
               if (
-                Date.now() - (this.handlers.startedAt() ?? Date.now()) >=
-                CAPTURE_MAX_DURATION_MS
-              ) {
-                this.handlers.onDurationLimit();
+                this.handlers.state() !== "connecting" &&
+                this.handlers.state() !== "reconnecting"
+              )
                 return;
-              }
-              if (Date.now() - this.lastMessage > 15_000)
-                return this.lost(socket);
-              if (socket.readyState === 1)
-                socket.send(JSON.stringify({ type: "ping" }));
-            }, 5_000);
-          } else if (message.type === "sentence")
-            this.handlers.onSentence(message);
-          else if (message.type === "finished") {
-            if (this.handlers.state() === "stopping")
-              this.handlers.onFinished();
-            else this.lost(socket);
-          } else if (message.type === "error") {
-            if (!this.handlers.onError(message)) this.lost(socket);
+              clearTimeout(this.timer);
+              this.ready = true;
+              this.lastAudio = Date.now();
+              this.flush(socket);
+              this.handlers.onReady();
+              this.heartbeat = setInterval(() => {
+                if (Date.now() - this.lastAudio > 10_000)
+                  return this.handlers.onInterrupted();
+                if (
+                  Date.now() - (this.handlers.startedAt() ?? Date.now()) >=
+                  CAPTURE_MAX_DURATION_MS
+                ) {
+                  this.handlers.onDurationLimit();
+                  return;
+                }
+                if (Date.now() - this.lastMessage > 15_000)
+                  return this.lost(socket);
+                if (socket.readyState === 1)
+                  socket.send(JSON.stringify({ type: "ping" }));
+              }, 5_000);
+            } else if (message.type === "sentence")
+              this.handlers.onSentence(message);
+            else if (message.type === "finished") {
+              if (this.handlers.state() === "stopping")
+                this.handlers.onFinished();
+              else this.lost(socket);
+            } else if (message.type === "error") {
+              if (!this.handlers.onError(message)) this.lost(socket);
+            }
+          } catch {
+            this.handlers.onConnectionFailed();
           }
-        } catch {
-          this.handlers.onConnectionFailed();
-        }
-      };
-      socket.onclose = () => this.lost(socket);
-      socket.onerror = () => this.lost(socket);
+        },
+        { signal: socketListeners.signal },
+      );
+      socket.addEventListener("close", () => this.lost(socket), {
+        signal: socketListeners.signal,
+      });
+      socket.addEventListener("error", () => this.lost(socket), {
+        signal: socketListeners.signal,
+      });
     } catch {
       clearTimeout(statusDeadline);
       if (!abort.signal.aborted) this.handlers.onConnectionFailed();
@@ -260,13 +275,11 @@ export class StreamTransport {
   close() {
     this.cancelTimers();
     this.ready = false;
+    this.socketListeners?.abort();
+    this.socketListeners = undefined;
     const socket = this.socket;
     this.socket = undefined;
     if (socket) {
-      socket.onopen = null;
-      socket.onmessage = null;
-      socket.onclose = null;
-      socket.onerror = null;
       try {
         socket.close();
       } catch {

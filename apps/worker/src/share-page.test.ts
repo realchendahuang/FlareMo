@@ -386,8 +386,8 @@ describe("Attachment-ref helper parity (worker ↔ web)", () => {
     expect(workerInjectShareToken(content, "tok1")).toBe(
       webInjectShareToken(content, "tok1"),
     );
-    expect([...workerExtractRefs(content)].sort()).toEqual(
-      [...webExtractRefs(content)].sort(),
+    expect([...workerExtractRefs(content)].toSorted()).toEqual(
+      [...webExtractRefs(content)].toSorted(),
     );
   });
 });

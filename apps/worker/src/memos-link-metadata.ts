@@ -54,7 +54,7 @@ type ParsedTweetUrl = {
  */
 export async function fetchLinkMetadata(
   inputUrl: string,
-  fetcher: OutboundFetcher = globalThis.fetch as OutboundFetcher,
+  fetcher: OutboundFetcher = globalThis.fetch,
 ): Promise<LinkMetadata> {
   const originalUrl = inputUrl.trim();
   try {

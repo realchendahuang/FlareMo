@@ -49,7 +49,7 @@ export function CaptchaField({
     try {
       const instance =
         instanceRef.current ??
-        new win.TencentCaptcha(String(siteKey), (result) => {
+        new win.TencentCaptcha(siteKey, (result) => {
           setVerifying(false);
           const res = result as {
             ret?: number;

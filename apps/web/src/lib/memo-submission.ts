@@ -9,7 +9,7 @@ import type { MemoCaptureInput } from "@/lib/local-memo-capture";
 import {
   MAX_UPLOAD_BYTES,
   willCompressOnUpload,
-} from "@/lib/upload-compression";
+} from "@/lib/upload/eligibility";
 
 /**
  * A memo is a short note, not a photo album: nine images at most, laid out

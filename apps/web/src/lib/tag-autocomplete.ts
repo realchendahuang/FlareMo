@@ -59,8 +59,9 @@ export function filterTagSuggestions(
       includes.push(tag);
     }
   }
-  return [...exact, ...startsWith.sort(byRank), ...includes.sort(byRank)].slice(
-    0,
-    limit,
-  );
+  return [
+    ...exact,
+    ...startsWith.toSorted(byRank),
+    ...includes.toSorted(byRank),
+  ].slice(0, limit);
 }

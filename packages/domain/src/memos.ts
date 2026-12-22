@@ -21,6 +21,7 @@ export {
   getMemoByIdForViewer,
   getMemoStats,
   getMemosByIdsForViewer,
+  hydrateMemoListMetadata,
   listMemos,
   listMemosForViewer,
   listMemoTotalsByUser,

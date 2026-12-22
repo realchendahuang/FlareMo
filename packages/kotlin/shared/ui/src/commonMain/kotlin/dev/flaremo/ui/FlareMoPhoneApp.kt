@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,9 @@ import dev.flaremo.core.db.localDateToday
 import dev.flaremo.core.db.localTimezoneOffsetMinutes
 import dev.flaremo.core.model.MarkdownParser
 import dev.flaremo.core.model.Memo
+import dev.flaremo.core.model.MemoComment
 import dev.flaremo.core.model.ReviewEntry
+import dev.flaremo.core.model.TagSummary
 import dev.flaremo.core.sync.SyncController
 import dev.flaremo.ui.components.ToneIcon
 import dev.flaremo.ui.components.ToneIconKind
@@ -64,8 +67,10 @@ import dev.flaremo.ui.phone.PhoneTrashScreen
 import dev.flaremo.ui.theme.AppearanceMode
 import dev.flaremo.ui.theme.FlareMoTheme
 import dev.flaremo.ui.theme.ToneTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class PhoneTab(
     val label: String,
@@ -90,6 +95,21 @@ private sealed interface PhoneOverlay {
     data object Trash : PhoneOverlay
 }
 
+private data class TimelineSnapshot(
+    val memos: List<Memo> = emptyList(),
+    val tags: List<TagSummary> = emptyList(),
+    val totalCount: Int = 0,
+    val archivedCount: Int = 0,
+    val trashedCount: Int = 0,
+    val pendingOutboxCount: Int = 0,
+)
+
+private data class DetailSnapshot(
+    val memoId: String,
+    val memo: Memo?,
+    val comments: List<MemoComment>,
+)
+
 /**
  * 移动端根视图（Android）。
  *
@@ -98,6 +118,7 @@ private sealed interface PhoneOverlay {
  * - 单一搜索入口（顶栏搜索按钮 → 独立搜索页）
  * - 详情页（含评论读写）、全屏编辑器、连接实例页、归档页、回收站页通过干净返回栈切换并支持系统返回键
  * - 删除、归档与回顾操作全部通过高对比非阻塞 Snackbar 提供撤销
+ * - 所有本地 SQLite 读写与同步 I/O 均在 [Dispatchers.IO] 执行，吸底速记草稿状态隔离零整树重组
  */
 @Composable
 fun FlareMoPhoneApp(
@@ -111,11 +132,25 @@ fun FlareMoPhoneApp(
     onDarkThemeChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var appearance by remember {
+    var appearanceName by rememberSaveable {
         mutableStateOf(
-            initialAppearance ?: AppearanceMode.fromWire(repository.getSetting(AppearanceMode.SETTING_KEY)),
+            (initialAppearance ?: AppearanceMode.SYSTEM).wireValue,
         )
     }
+    val appearance = AppearanceMode.fromWire(appearanceName)
+
+    // 仅在外部未提供初始外观偏好时异步从本地库补读一次
+    LaunchedEffect(initialAppearance) {
+        if (initialAppearance == null) {
+            val saved = withContext(Dispatchers.IO) {
+                repository.getSetting(AppearanceMode.SETTING_KEY)
+            }
+            if (!saved.isNullOrBlank()) {
+                appearanceName = AppearanceMode.fromWire(saved).wireValue
+            }
+        }
+    }
+
     val darkTheme = ToneTheme.resolveDark(appearance)
     LaunchedEffect(darkTheme) {
         onDarkThemeChanged(darkTheme)
@@ -128,18 +163,30 @@ fun FlareMoPhoneApp(
         val haptic = LocalHapticFeedback.current
         val snackbarHostState = remember { SnackbarHostState() }
 
-        var activeTab by remember { mutableStateOf(PhoneTab.TIMELINE) }
+        var activeTabName by rememberSaveable { mutableStateOf(PhoneTab.TIMELINE.name) }
+        val activeTab = remember(activeTabName) {
+            PhoneTab.entries.firstOrNull { it.name == activeTabName } ?: PhoneTab.TIMELINE
+        }
         var backStack by remember { mutableStateOf<List<PhoneOverlay>>(emptyList()) }
-        var draft by remember { mutableStateOf("") }
-        var selectedTag by remember { mutableStateOf<String?>(null) }
+        // 不在根 composable 读取 draftState.value：仅 QuickComposerDock 订阅，打字零重组时间线
+        val draftState = rememberSaveable { mutableStateOf("") }
+        var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
         var dataRevision by remember { mutableIntStateOf(0) }
         var isRefreshing by remember { mutableStateOf(false) }
         var skippedReviewIds by remember { mutableStateOf<List<String>>(emptyList()) }
         var onlineReviewDeck by remember { mutableStateOf<List<ReviewEntry>?>(null) }
+        var localReviewDeck by remember { mutableStateOf<List<ReviewEntry>>(emptyList()) }
+        var localReviewedTodayCount by remember { mutableIntStateOf(0) }
         var loadingOnlineReview by remember { mutableStateOf(false) }
+
+        var timelineSnapshot by remember { mutableStateOf(TimelineSnapshot()) }
+        var archivedMemos by remember { mutableStateOf<List<Memo>>(emptyList()) }
+        var trashedMemos by remember { mutableStateOf<List<Memo>>(emptyList()) }
+        var detailSnapshot by remember { mutableStateOf<DetailSnapshot?>(null) }
 
         val syncState = sync?.state?.collectAsState()?.value
         val pairingState = sync?.pairing?.collectAsState()?.value
+        val currentOverlay = backStack.lastOrNull()
 
         // 响应从其他应用分享进来的文本（ACTION_SEND）
         LaunchedEffect(initialSharedText) {
@@ -157,12 +204,89 @@ fun FlareMoPhoneApp(
             syncState?.workspaceRevision,
         ) {
             dataRevision += 1
+        }
+
+        // 独立监听 syncing 结束，防止同步报错导致下拉刷新圈卡死
+        LaunchedEffect(syncState?.syncing) {
             if (isRefreshing && syncState?.syncing == false) {
                 isRefreshing = false
             }
         }
 
         val todayDate = localDateToday()
+
+        // 异步加载主视图快照（含轻量计数，不在时间线页预载 300 条归档/回收站）
+        LaunchedEffect(dataRevision, selectedTag) {
+            val tagFilter = selectedTag
+            timelineSnapshot = withContext(Dispatchers.IO) {
+                val list = if (tagFilter != null) {
+                    repository.search(query = "in:timeline", tag = tagFilter, limit = 300)
+                } else {
+                    repository.list(limit = 300)
+                }
+                TimelineSnapshot(
+                    memos = list,
+                    tags = repository.listTags(),
+                    totalCount = repository.count(),
+                    archivedCount = repository.archivedCount(),
+                    trashedCount = repository.trashedCount(),
+                    pendingOutboxCount = repository.pendingSyncCount(),
+                )
+            }
+        }
+
+        // 按需异步加载归档列表
+        LaunchedEffect(currentOverlay, dataRevision) {
+            if (currentOverlay == PhoneOverlay.Archive) {
+                archivedMemos = withContext(Dispatchers.IO) {
+                    repository.listArchived(limit = 300)
+                }
+            }
+        }
+
+        // 按需异步加载回收站列表
+        LaunchedEffect(currentOverlay, dataRevision) {
+            if (currentOverlay == PhoneOverlay.Trash) {
+                trashedMemos = withContext(Dispatchers.IO) {
+                    repository.listTrashed(limit = 300)
+                }
+            }
+        }
+
+        // 按需异步加载详情与评论
+        val detailOverlay = currentOverlay as? PhoneOverlay.Detail
+        LaunchedEffect(detailOverlay?.memoId, dataRevision) {
+            val targetId = detailOverlay?.memoId
+            if (targetId == null) {
+                detailSnapshot = null
+            } else {
+                val loaded = withContext(Dispatchers.IO) {
+                    DetailSnapshot(
+                        memoId = targetId,
+                        memo = repository.getById(targetId),
+                        comments = repository.listComments(targetId),
+                    )
+                }
+                detailSnapshot = loaded
+                if (loaded.memo == null) {
+                    if (backStack.lastOrNull() == detailOverlay) {
+                        backStack = backStack.dropLast(1)
+                    }
+                }
+            }
+        }
+
+        // 按需异步加载本地回顾候选与今日已读计数
+        LaunchedEffect(activeTab, dataRevision, todayDate) {
+            if (activeTab == PhoneTab.REVIEW) {
+                val (deck, count) = withContext(Dispatchers.IO) {
+                    repository.reviewDeck(todayDate = todayDate, limit = 7) to
+                        repository.reviewedCountToday(todayDate)
+                }
+                localReviewDeck = deck
+                localReviewedTodayCount = count
+            }
+        }
 
         // 在线模式进入「回顾」优先请求服务端 `/api/app/review/today`，离线或出错回退本地回顾算法
         LaunchedEffect(
@@ -185,34 +309,27 @@ fun FlareMoPhoneApp(
             }
         }
 
-        val allTimelineMemos = remember(dataRevision, selectedTag) {
-            if (selectedTag != null) {
-                repository.search(query = "in:timeline", tag = selectedTag, limit = 300)
-            } else {
-                repository.list(limit = 300)
-            }
-        }
-        val archivedMemos = remember(dataRevision) { repository.listArchived(limit = 300) }
-        val trashedMemos = remember(dataRevision) { repository.listTrashed(limit = 300) }
-        val tags = remember(dataRevision) { repository.listTags() }
-        val totalMemoCount = remember(dataRevision) { repository.count() }
-        val pendingOutboxCount = remember(dataRevision) { repository.pendingSyncCount() }
-        val reviewedTodayCount = remember(dataRevision, todayDate, onlineReviewDeck) {
+        val reviewedTodayCount = remember(localReviewedTodayCount, onlineReviewDeck) {
             val onlineReviewed = onlineReviewDeck?.count { it.reviewed } ?: 0
-            maxOf(repository.reviewedCountToday(todayDate), onlineReviewed)
+            maxOf(localReviewedTodayCount, onlineReviewed)
         }
-        val reviewEntries = remember(dataRevision, todayDate, skippedReviewIds, onlineReviewDeck) {
-            val base = onlineReviewDeck?.filterNot { it.reviewed }
-                ?: repository.reviewDeck(todayDate = todayDate, limit = 7)
+        val reviewEntries = remember(localReviewDeck, skippedReviewIds, onlineReviewDeck) {
+            val base = onlineReviewDeck?.filterNot { it.reviewed } ?: localReviewDeck
             val skippedSet = skippedReviewIds.toSet()
             val front = base.filterNot { it.memo.id in skippedSet }
             val tail = skippedReviewIds.mapNotNull { id -> base.firstOrNull { it.memo.id == id } }
             front + tail
         }
 
-        fun bumpData() {
-            dataRevision += 1
-            sync?.refreshLocalStats()
+        fun runDbMutation(afterMutation: () -> Unit = {}, mutation: () -> Unit) {
+            scope.launch {
+                withContext(Dispatchers.IO) {
+                    mutation()
+                    sync?.refreshLocalStats()
+                }
+                dataRevision += 1
+                afterMutation()
+            }
         }
 
         fun pushOverlay(overlay: PhoneOverlay) {
@@ -241,35 +358,41 @@ fun FlareMoPhoneApp(
 
         fun deleteWithUndo(memo: Memo, popDetailIfNeeded: Boolean = false) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            repository.delete(memo.id)
-            bumpData()
             if (popDetailIfNeeded) popOverlay()
-            showMessage(
-                message = "已移入回收站",
-                actionLabel = "撤销",
-                onAction = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    repository.restore(memo.id)
-                    bumpData()
+            runDbMutation(
+                afterMutation = {
+                    showMessage(
+                        message = "已移入回收站",
+                        actionLabel = "撤销",
+                        onAction = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            runDbMutation { repository.restore(memo.id) }
+                        },
+                    )
                 },
-            )
+            ) {
+                repository.delete(memo.id)
+            }
         }
 
         fun toggleArchiveWithUndo(memo: Memo, popDetailIfNeeded: Boolean = false) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             val targetArchive = !memo.isArchived
-            repository.setArchived(memo.id, targetArchive)
-            bumpData()
             if (popDetailIfNeeded) popOverlay()
-            showMessage(
-                message = if (targetArchive) "已归档记录" else "已恢复到时间线",
-                actionLabel = "撤销",
-                onAction = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    repository.setArchived(memo.id, !targetArchive)
-                    bumpData()
+            runDbMutation(
+                afterMutation = {
+                    showMessage(
+                        message = if (targetArchive) "已归档记录" else "已恢复到时间线",
+                        actionLabel = "撤销",
+                        onAction = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            runDbMutation { repository.setArchived(memo.id, !targetArchive) }
+                        },
+                    )
                 },
-            )
+            ) {
+                repository.setArchived(memo.id, targetArchive)
+            }
         }
 
         fun copyMemo(memo: Memo) {
@@ -277,12 +400,11 @@ fun FlareMoPhoneApp(
             showMessage("已复制记录内容")
         }
 
-        val currentOverlay = backStack.lastOrNull()
         val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
         // 非首页 Tab 时按系统返回键回到「记录」Tab
         PlatformBackHandler(enabled = currentOverlay == null && activeTab != PhoneTab.TIMELINE) {
-            activeTab = PhoneTab.TIMELINE
+            activeTabName = PhoneTab.TIMELINE.name
         }
 
         Box(
@@ -298,42 +420,44 @@ fun FlareMoPhoneApp(
                         isEditing = currentOverlay.editingMemoId != null,
                         initialContent = currentOverlay.initialContent,
                         initialTags = currentOverlay.initialTags,
-                        existingTags = tags,
+                        existingTags = timelineSnapshot.tags,
                         onSave = { savedContent, savedTags ->
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             val editId = currentOverlay.editingMemoId
-                            if (editId != null) {
-                                repository.update(editId, savedContent, savedTags)
-                                showMessage("已保存修改")
-                            } else {
-                                repository.create(savedContent, savedTags)
-                                draft = ""
-                                showMessage("已保存记录")
+                            if (editId == null) {
+                                draftState.value = ""
                             }
-                            bumpData()
                             popOverlay()
+                            runDbMutation(
+                                afterMutation = {
+                                    showMessage(if (editId != null) "已保存修改" else "已保存记录")
+                                },
+                            ) {
+                                if (editId != null) {
+                                    repository.update(editId, savedContent, savedTags)
+                                } else {
+                                    repository.create(savedContent, savedTags)
+                                }
+                            }
                         },
                         onCancel = { popOverlay() },
                     )
                 }
 
                 is PhoneOverlay.Detail -> {
-                    val memo = remember(currentOverlay.memoId, dataRevision) {
-                        repository.getById(currentOverlay.memoId)
-                    }
-                    val comments = remember(currentOverlay.memoId, dataRevision) {
-                        repository.listComments(currentOverlay.memoId)
-                    }
-                    if (memo == null) {
-                        LaunchedEffect(currentOverlay.memoId) { popOverlay() }
-                    } else {
+                    val loaded = detailSnapshot?.takeIf { it.memoId == currentOverlay.memoId }
+                    val memo = loaded?.memo
+                    if (memo != null) {
                         PhoneDetailScreen(
                             memo = memo,
-                            comments = comments,
+                            comments = loaded.comments,
                             onAddComment = { commentText ->
-                                if (repository.addComment(memo.id, commentText) != null) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    bumpData()
+                                runDbMutation(
+                                    afterMutation = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    },
+                                ) {
+                                    repository.addComment(memo.id, commentText)
                                 }
                             },
                             onBack = { popOverlay() },
@@ -348,8 +472,7 @@ fun FlareMoPhoneApp(
                             },
                             onTogglePin = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                repository.setPinned(memo.id, !memo.pinned)
-                                bumpData()
+                                runDbMutation { repository.setPinned(memo.id, !memo.pinned) }
                             },
                             onToggleArchive = {
                                 toggleArchiveWithUndo(memo, popDetailIfNeeded = true)
@@ -363,8 +486,7 @@ fun FlareMoPhoneApp(
                                 val toggled = MarkdownParser.toggleTaskAtLine(memo.content, lineIndex)
                                 if (toggled != memo.content) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    repository.update(memo.id, toggled, memo.tags)
-                                    bumpData()
+                                    runDbMutation { repository.update(memo.id, toggled, memo.tags) }
                                 }
                             },
                         )
@@ -374,12 +496,15 @@ fun FlareMoPhoneApp(
                 is PhoneOverlay.Search -> {
                     PhoneSearchScreen(
                         initialQuery = currentOverlay.initialQuery,
-                        tags = tags,
-                        onSearch = { q -> repository.search(query = q, limit = 200) },
+                        tags = timelineSnapshot.tags,
+                        onSearch = { q ->
+                            withContext(Dispatchers.IO) {
+                                repository.search(query = q, limit = 200)
+                            }
+                        },
                         onOpenDetail = { memo -> pushOverlay(PhoneOverlay.Detail(memo.id)) },
                         onTogglePin = { memo ->
-                            repository.setPinned(memo.id, !memo.pinned)
-                            bumpData()
+                            runDbMutation { repository.setPinned(memo.id, !memo.pinned) }
                         },
                         onToggleArchive = { memo -> toggleArchiveWithUndo(memo) },
                         onCopy = { memo -> copyMemo(memo) },
@@ -443,19 +568,19 @@ fun FlareMoPhoneApp(
                         memos = trashedMemos,
                         onBack = { popOverlay() },
                         onRestore = { memo ->
-                            repository.restore(memo.id)
-                            bumpData()
-                            showMessage("已恢复到时间线")
+                            runDbMutation(afterMutation = { showMessage("已恢复到时间线") }) {
+                                repository.restore(memo.id)
+                            }
                         },
                         onHardDelete = { memo ->
-                            repository.hardDelete(memo.id)
-                            bumpData()
-                            showMessage("已彻底删除")
+                            runDbMutation(afterMutation = { showMessage("已彻底删除") }) {
+                                repository.hardDelete(memo.id)
+                            }
                         },
                         onEmptyTrash = {
-                            repository.emptyTrash()
-                            bumpData()
-                            showMessage("已清空回收站")
+                            runDbMutation(afterMutation = { showMessage("已清空回收站") }) {
+                                repository.emptyTrash()
+                            }
                         },
                     )
                 }
@@ -470,47 +595,43 @@ fun FlareMoPhoneApp(
                             when (activeTab) {
                                 PhoneTab.TIMELINE -> {
                                     PhoneTimelineScreen(
-                                        memos = allTimelineMemos,
-                                        tags = tags,
+                                        memos = timelineSnapshot.memos,
+                                        tags = timelineSnapshot.tags,
                                         selectedTag = selectedTag,
-                                        draft = draft,
+                                        draftState = draftState,
+                                        todayDate = todayDate,
                                         syncState = syncState,
                                         isRefreshing = isRefreshing,
                                         onSelectTag = { selectedTag = it },
                                         onRefresh = {
                                             isRefreshing = true
-                                            if (sync != null && syncState?.connected == true) {
+                                            val connectedNow = sync != null && sync.state.value.connected
+                                            if (connectedNow) {
                                                 sync.syncNow(scope)
                                             }
                                             scope.launch {
                                                 delay(350)
-                                                bumpData()
-                                                if (syncState?.syncing != true) {
+                                                withContext(Dispatchers.IO) { sync?.refreshLocalStats() }
+                                                dataRevision += 1
+                                                if (sync?.state?.value?.syncing != true) {
                                                     isRefreshing = false
                                                 }
                                             }
                                         },
                                         onOpenSearch = { pushOverlay(PhoneOverlay.Search()) },
                                         onOpenDetail = { memo -> pushOverlay(PhoneOverlay.Detail(memo.id)) },
-                                        onOpenComposer = {
-                                            pushOverlay(PhoneOverlay.Composer(initialContent = draft))
+                                        onOpenComposer = { initialDraft ->
+                                            pushOverlay(PhoneOverlay.Composer(initialContent = initialDraft))
                                         },
                                         onOpenConnect = { pushOverlay(PhoneOverlay.Connect) },
-                                        onDraftChange = { draft = it },
-                                        onQuickSend = {
-                                            val trimmed = draft.trim()
-                                            if (trimmed.isNotEmpty()) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                val tagArg = selectedTag?.let { listOf(it) }.orEmpty()
-                                                repository.create(trimmed, tagArg)
-                                                draft = ""
-                                                bumpData()
-                                            }
+                                        onQuickSend = { trimmed ->
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            val tagArg = selectedTag?.let { listOf(it) }.orEmpty()
+                                            runDbMutation { repository.create(trimmed, tagArg) }
                                         },
                                         onTogglePin = { memo ->
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            repository.setPinned(memo.id, !memo.pinned)
-                                            bumpData()
+                                            runDbMutation { repository.setPinned(memo.id, !memo.pinned) }
                                         },
                                         onToggleArchive = { memo -> toggleArchiveWithUndo(memo) },
                                         onCopy = { memo -> copyMemo(memo) },
@@ -523,7 +644,7 @@ fun FlareMoPhoneApp(
                                     PhoneReviewScreen(
                                         entries = reviewEntries,
                                         reviewedTodayCount = reviewedTodayCount,
-                                        totalMemoCount = totalMemoCount,
+                                        totalMemoCount = timelineSnapshot.totalCount,
                                         isLoading = loadingOnlineReview,
                                         onMarkReviewed = { memo ->
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -531,21 +652,24 @@ fun FlareMoPhoneApp(
                                             if (removedEntry != null) {
                                                 onlineReviewDeck = onlineReviewDeck?.filterNot { it.memo.id == memo.id }
                                             }
-                                            repository.markReviewed(memo.id, todayDate)
                                             sync?.syncReviewMark(scope, memo.id, todayDate, "reviewed")
-                                            bumpData()
-                                            showMessage(
-                                                message = "已标记今日回顾",
-                                                actionLabel = "撤销",
-                                                onAction = {
-                                                    repository.unmarkReviewed(memo.id, todayDate)
-                                                    if (removedEntry != null) {
-                                                        onlineReviewDeck = listOf(removedEntry) +
-                                                            onlineReviewDeck.orEmpty().filterNot { it.memo.id == memo.id }
-                                                    }
-                                                    bumpData()
+                                            runDbMutation(
+                                                afterMutation = {
+                                                    showMessage(
+                                                        message = "已标记今日回顾",
+                                                        actionLabel = "撤销",
+                                                        onAction = {
+                                                            if (removedEntry != null) {
+                                                                onlineReviewDeck = listOf(removedEntry) +
+                                                                    onlineReviewDeck.orEmpty().filterNot { it.memo.id == memo.id }
+                                                            }
+                                                            runDbMutation { repository.unmarkReviewed(memo.id, todayDate) }
+                                                        },
+                                                    )
                                                 },
-                                            )
+                                            ) {
+                                                repository.markReviewed(memo.id, todayDate)
+                                            }
                                         },
                                         onSkip = { memo ->
                                             skippedReviewIds = skippedReviewIds.filterNot { it == memo.id } + memo.id
@@ -555,26 +679,29 @@ fun FlareMoPhoneApp(
                                             if (removedEntry != null) {
                                                 onlineReviewDeck = onlineReviewDeck?.filterNot { it.memo.id == memo.id }
                                             }
-                                            repository.muteFromReview(memo.id, todayDate)
                                             sync?.syncReviewMark(scope, memo.id, todayDate, "mute")
-                                            bumpData()
-                                            showMessage(
-                                                message = "后续回顾将跳过这条记录",
-                                                actionLabel = "撤销",
-                                                onAction = {
-                                                    repository.unmuteFromReview(memo.id)
-                                                    if (removedEntry != null) {
-                                                        onlineReviewDeck = listOf(removedEntry) +
-                                                            onlineReviewDeck.orEmpty().filterNot { it.memo.id == memo.id }
-                                                    }
-                                                    sync?.syncReviewMark(scope, memo.id, todayDate, "unmute")
-                                                    bumpData()
+                                            runDbMutation(
+                                                afterMutation = {
+                                                    showMessage(
+                                                        message = "后续回顾将跳过这条记录",
+                                                        actionLabel = "撤销",
+                                                        onAction = {
+                                                            if (removedEntry != null) {
+                                                                onlineReviewDeck = listOf(removedEntry) +
+                                                                    onlineReviewDeck.orEmpty().filterNot { it.memo.id == memo.id }
+                                                            }
+                                                            sync?.syncReviewMark(scope, memo.id, todayDate, "unmute")
+                                                            runDbMutation { repository.unmuteFromReview(memo.id) }
+                                                        },
+                                                    )
                                                 },
-                                            )
+                                            ) {
+                                                repository.muteFromReview(memo.id, todayDate)
+                                            }
                                         },
                                         onOpenDetail = { memo -> pushOverlay(PhoneOverlay.Detail(memo.id)) },
                                         onOpenComposer = { pushOverlay(PhoneOverlay.Composer()) },
-                                        onGoTimeline = { activeTab = PhoneTab.TIMELINE },
+                                        onGoTimeline = { activeTabName = PhoneTab.TIMELINE.name },
                                     )
                                 }
 
@@ -582,15 +709,17 @@ fun FlareMoPhoneApp(
                                     PhoneSettingsScreen(
                                         syncState = syncState,
                                         appearance = appearance,
-                                        localMemoCount = totalMemoCount,
-                                        archivedCount = archivedMemos.size,
-                                        trashedCount = trashedMemos.size,
-                                        pendingOutboxCount = pendingOutboxCount,
+                                        localMemoCount = timelineSnapshot.totalCount,
+                                        archivedCount = timelineSnapshot.archivedCount,
+                                        trashedCount = timelineSnapshot.trashedCount,
+                                        pendingOutboxCount = timelineSnapshot.pendingOutboxCount,
                                         appVersionName = appVersionName,
                                         onSelectAppearance = { mode ->
-                                            appearance = mode
+                                            appearanceName = mode.wireValue
                                             onAppearanceChanged(mode)
-                                            repository.setSetting(AppearanceMode.SETTING_KEY, mode.wireValue)
+                                            runDbMutation {
+                                                repository.setSetting(AppearanceMode.SETTING_KEY, mode.wireValue)
+                                            }
                                         },
                                         onOpenConnect = { pushOverlay(PhoneOverlay.Connect) },
                                         onSyncNow = { sync?.syncNow(scope) },
@@ -598,15 +727,15 @@ fun FlareMoPhoneApp(
                                             sync?.switchInstance(scope, url)
                                             selectedTag = null
                                             onlineReviewDeck = null
-                                            bumpData()
+                                            dataRevision += 1
                                             showMessage("已切换实例")
                                         },
                                         onRemoveInstance = { url ->
-                                            sync?.removeInstance(url)
                                             selectedTag = null
                                             onlineReviewDeck = null
-                                            bumpData()
-                                            showMessage("已移除实例")
+                                            runDbMutation(afterMutation = { showMessage("已移除实例") }) {
+                                                sync?.removeInstance(url)
+                                            }
                                         },
                                         onOpenArchive = { pushOverlay(PhoneOverlay.Archive) },
                                         onOpenTrash = { pushOverlay(PhoneOverlay.Trash) },
@@ -619,7 +748,7 @@ fun FlareMoPhoneApp(
                         if (!imeVisible) {
                             PhoneBottomBar(
                                 activeTab = activeTab,
-                                onSelectTab = { activeTab = it },
+                                onSelectTab = { activeTabName = it.name },
                             )
                         }
                     }

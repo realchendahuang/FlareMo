@@ -173,15 +173,13 @@ async function pastePng(
     ([sel, base64, name]) => {
       const element = document.querySelector(sel);
       if (!element) return false;
-      const binary = atob(base64 as string);
+      const binary = atob(base64);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i += 1) {
         bytes[i] = binary.charCodeAt(i);
       }
       const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(
-        new File([bytes], name as string, { type: "image/png" }),
-      );
+      dataTransfer.items.add(new File([bytes], name, { type: "image/png" }));
       element.dispatchEvent(
         new ClipboardEvent("paste", {
           bubbles: true,

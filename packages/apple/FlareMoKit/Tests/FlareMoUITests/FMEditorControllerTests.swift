@@ -75,4 +75,20 @@ struct FMEditorControllerTests {
         controller.insert("#")
         #expect(controller.textView == nil)
     }
+
+    @Test("emoji 代理对选区按 UTF-16 长度设置光标与选区，不错位")
+    func wrapAndInsertWithEmojiUsesUTF16Offsets() {
+        let (controller, textView) = makeController("火箭🚀发射")
+        // "火箭" = 2 UTF-16, "🚀" = 2 UTF-16
+        textView.setSelectedRange(NSRange(location: 2, length: 2))
+        controller.wrap("**")
+        #expect(textView.string == "火箭**🚀**发射")
+        #expect(textView.selectedRange() == NSRange(location: 4, length: 2))
+
+        // 插入 emoji 时光标前进 UTF-16 长度（2），不是 Character.count（1）
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        controller.insert("🎯")
+        #expect(textView.string == "🎯火箭**🚀**发射")
+        #expect(textView.selectedRange() == NSRange(location: 2, length: 0))
+    }
 }

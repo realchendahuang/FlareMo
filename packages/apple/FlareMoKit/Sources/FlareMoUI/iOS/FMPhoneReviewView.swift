@@ -87,10 +87,11 @@
         }
 
         private var todayHeaderLabel: String {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "zh_Hans_CN")
-            formatter.dateFormat = "M月d日 EEEE"
-            return formatter.string(from: .now)
+            FMDateFormatterCache.string(
+                from: .now,
+                zhFormat: "M月d日 EEEE",
+                enFormat: "EEE, MMM d"
+            )
         }
 
         // MARK: 分段进度条
@@ -159,7 +160,7 @@
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .frame(height: 28)
+                    .padding(.trailing, -10)
                     .accessibilityLabel("查看记录详情")
                 }
 

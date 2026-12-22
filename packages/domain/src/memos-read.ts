@@ -5,9 +5,30 @@ import {
   type MemoStatsResponse,
   parseMemoSearchQuery,
 } from "@flaremo/contracts";
-import type { FlareMoDb, MemoRow } from "@flaremo/db";
-import { attachments, memos, memoTags } from "@flaremo/db";
-import { and, asc, desc, eq, gt, gte, inArray, lt, or, sql } from "drizzle-orm";
+import type { AttachmentRow, FlareMoDb, MemoRow } from "@flaremo/db";
+import {
+  attachments,
+  memoHourlyCounts,
+  memoRelations,
+  memos,
+  memoTags,
+  users,
+} from "@flaremo/db";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { chunkForD1, d1IdsPerStatement } from "./d1-limits";
 import { NotFoundError, ValidationError } from "./errors";
 import { notComment } from "./memo-comment-filter";
@@ -15,8 +36,6 @@ import { compileMemoFilter } from "./memo-filter";
 import {
   hourRangeForLocalWindow,
   localDateOfUtcHour,
-  readHourlyCountsInRange,
-  readHourlyCountTotals,
 } from "./memo-hourly-counts";
 import { DEFAULT_MEMO_FILTER_SCAN_LIMIT } from "./memos-helpers";
 import {
@@ -33,7 +52,6 @@ import { normalizeMemoTags } from "./tags";
 import {
   memoReadScope,
   scopedReadScope,
-  spaceScope,
   type TeamViewer,
 } from "./team-permissions";
 
@@ -80,9 +98,7 @@ export async function listMemosForViewer(
   const orderColumn = query.order_by.startsWith("updated_at")
     ? memos.updatedAt
     : memos.createdAt;
-  const filters = [memoReadScope(user)];
-  const spaceFilter = spaceScope(user, query.space);
-  if (spaceFilter) filters.push(spaceFilter);
+  const filters = [scopedReadScope(user, query.space)];
   if (celFilter?.sqlPredicate) filters.push(celFilter.sqlPredicate);
   // Comments live under their parent memo, never as timeline entries, the
   // same as upstream Memos (ListMemos skips rows with a COMMENT parent).
@@ -272,7 +288,7 @@ export async function listMemosForViewer(
  * trashed).
  */
 export async function listMemoTotalsByUser(db: FlareMoDb) {
-  const [countRows, tagRows] = await Promise.all([
+  const [countRows, tagRows] = await db.batch([
     db
       .select({
         userId: memos.userId,
@@ -332,45 +348,6 @@ export type MemoStatsOptions = {
   space?: MemoSpace;
 };
 
-/** Tag counts for one author's normal + archived memos, name-ascending. */
-async function readOwnCorpusTagCounts(db: FlareMoDb, userId: string) {
-  return db
-    .select({
-      name: memoTags.tag,
-      count: sql<number>`COUNT(*)`.mapWith(Number),
-    })
-    .from(memoTags)
-    .innerJoin(memos, eq(memoTags.memoId, memos.id))
-    .where(
-      and(
-        eq(memoTags.userId, userId),
-        inArray(memos.status, ["normal", "archived"]),
-        notComment(),
-      ),
-    )
-    .groupBy(memoTags.tag)
-    .orderBy(asc(memoTags.tag));
-}
-
-/**
- * Stats for the viewer's own corpus, answered from `memo_hourly_counts`.
- *
- * This is the path the web workspace and the Memos-compatible clients take, and
- * the one that used to cost ~20k rows_read per request: three full scans of
- * `memos` plus a fourth for `active_days`, on a 4.7k-memo instance. Every number
- * here is now derived from counter rows, so the cost tracks the hours the user
- * actually wrote at rather than their total memo count.
- *
- * `counts` and `active_days` are exact: the counters are per status and per UTC
- * hour, and summing them yields the same totals the live `SUM(CASE WHEN …)`
- * produced. `activity` re-buckets UTC hours into the caller's time zone — see
- * {@link localDateOfUtcHour} for the one boundary case that is approximate.
- *
- * `tags` still reads `memo_tags` live. That is the one number here without a
- * counter: per-tag all-time counts are a different shape from a date-bucketed
- * one, and a second maintenance path (create, edit, rename, delete, import) is
- * not worth the drift surface for the smaller share of the cost.
- */
 async function getOwnCorpusMemoStats(
   db: FlareMoDb,
   user: TeamViewer,
@@ -385,11 +362,66 @@ async function getOwnCorpusMemoStats(
     buildActivity(anchorKey, new Map(), days).map((day) => day.date),
   );
   const { fromHour, toHour } = hourRangeForLocalWindow(anchorKey, days);
-  const [totals, hourRows, tagRows] = await Promise.all([
-    readHourlyCountTotals(db, user.id),
-    readHourlyCountsInRange(db, user.id, fromHour, toHour),
-    readOwnCorpusTagCounts(db, user.id),
+  const [totalsRows, hourRows, tagRows] = await db.batch([
+    db
+      .select({
+        normal:
+          sql<number>`coalesce(sum(${memoHourlyCounts.normalCount}), 0)`.mapWith(
+            Number,
+          ),
+        archived:
+          sql<number>`coalesce(sum(${memoHourlyCounts.archivedCount}), 0)`.mapWith(
+            Number,
+          ),
+        trashed:
+          sql<number>`coalesce(sum(${memoHourlyCounts.trashedCount}), 0)`.mapWith(
+            Number,
+          ),
+        activeDays:
+          sql<number>`count(distinct case when ${memoHourlyCounts.normalCount} + ${memoHourlyCounts.archivedCount} > 0 then substr(${memoHourlyCounts.utcHour}, 1, 10) end)`.mapWith(
+            Number,
+          ),
+      })
+      .from(memoHourlyCounts)
+      .where(eq(memoHourlyCounts.userId, user.id)),
+    db
+      .select({
+        utcHour: memoHourlyCounts.utcHour,
+        normal: memoHourlyCounts.normalCount,
+        archived: memoHourlyCounts.archivedCount,
+        trashed: memoHourlyCounts.trashedCount,
+      })
+      .from(memoHourlyCounts)
+      .where(
+        and(
+          eq(memoHourlyCounts.userId, user.id),
+          gte(memoHourlyCounts.utcHour, fromHour),
+          lte(memoHourlyCounts.utcHour, toHour),
+        ),
+      ),
+    db
+      .select({
+        name: memoTags.tag,
+        count: sql<number>`COUNT(*)`.mapWith(Number),
+      })
+      .from(memoTags)
+      .innerJoin(memos, eq(memoTags.memoId, memos.id))
+      .where(
+        and(
+          eq(memoTags.userId, user.id),
+          inArray(memos.status, ["normal", "archived"]),
+          notComment(),
+        ),
+      )
+      .groupBy(memoTags.tag)
+      .orderBy(asc(memoTags.tag)),
   ]);
+  const totals = totalsRows[0] ?? {
+    normal: 0,
+    archived: 0,
+    trashed: 0,
+    activeDays: 0,
+  };
   const localCounts = new Map<string, number>();
   for (const row of hourRows) {
     const key = localDateOfUtcHour(row.utcHour, formatLocalDate);
@@ -461,14 +493,10 @@ export async function getMemoStats(
   );
   const recentUpperBound = new Date(anchorBaseMs + 2 * 24 * 60 * 60 * 1000);
 
-  const [
-    countRows,
-    tagRows,
-    activeDayRows,
-    recentRows,
-    personalCountRows,
-    teamCountRows,
-  ] = await db.batch([
+  const personalPred = scopedReadScope(user, "personal");
+  const teamPred = scopedReadScope(user, "team");
+
+  const [countRows, tagRows, recentRows, spaceCountRows] = await db.batch([
     db
       .select({
         normal:
@@ -487,6 +515,10 @@ export async function getMemoStats(
           sql<number>`SUM(CASE WHEN ${memos.status} IN ('normal', 'archived') THEN 1 ELSE 0 END)`.mapWith(
             Number,
           ),
+        activeDays:
+          sql<number>`COUNT(DISTINCT CASE WHEN ${memos.status} IN ('normal', 'archived') THEN substr(${memos.createdAt}, 1, 10) END)`.mapWith(
+            Number,
+          ),
       })
       .from(memos)
       .where(corpus),
@@ -501,15 +533,6 @@ export async function getMemoStats(
       .groupBy(memoTags.tag)
       .orderBy(asc(memoTags.tag)),
     db
-      .select({
-        count:
-          sql<number>`COUNT(DISTINCT substr(${memos.createdAt}, 1, 10))`.mapWith(
-            Number,
-          ),
-      })
-      .from(memos)
-      .where(and(corpus, normalOrArchived)),
-    db
       .select({ createdAt: memos.createdAt })
       .from(memos)
       .where(
@@ -520,31 +543,26 @@ export async function getMemoStats(
           lt(memos.createdAt, recentUpperBound.toISOString()),
         ),
       ),
-    // Sidebar badges for the two spaces, computed under the same read
-    // boundary as the mixed timeline.
+    // Sidebar badges for the two spaces in one scan instead of two separate
+    // scans over `memos`.
     db
-      .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
+      .select({
+        personal:
+          sql<number>`COALESCE(SUM(CASE WHEN ${personalPred} THEN 1 ELSE 0 END), 0)`.mapWith(
+            Number,
+          ),
+        team: sql<number>`COALESCE(SUM(CASE WHEN ${teamPred} THEN 1 ELSE 0 END), 0)`.mapWith(
+          Number,
+        ),
+      })
       .from(memos)
       .where(
-        and(
-          scopedReadScope(user, "personal"),
-          eq(memos.status, "normal"),
-          notComment(),
-        ),
-      ),
-    db
-      .select({ count: sql<number>`COUNT(*)`.mapWith(Number) })
-      .from(memos)
-      .where(
-        and(
-          scopedReadScope(user, "team"),
-          eq(memos.status, "normal"),
-          notComment(),
-        ),
+        and(memoReadScope(user), eq(memos.status, "normal"), notComment()),
       ),
   ]);
 
   const countRow = countRows[0];
+  const spaceCountRow = spaceCountRows[0];
   const activityCounts = new Map<string, number>();
   for (const row of recentRows) {
     const date = new Date(row.createdAt);
@@ -560,11 +578,11 @@ export async function getMemoStats(
       trashed: countRow?.trashed ?? 0,
       total: countRow?.total ?? 0,
       spaces: {
-        personal: personalCountRows[0]?.count ?? 0,
-        team: teamCountRows[0]?.count ?? 0,
+        personal: spaceCountRow?.personal ?? 0,
+        team: spaceCountRow?.team ?? 0,
       },
     },
-    active_days: activeDayRows[0]?.count ?? 0,
+    active_days: countRow?.activeDays ?? 0,
     tags: tagRows,
     activity: buildActivity(anchorKey, activityCounts, days),
   };
@@ -649,4 +667,123 @@ export async function getMemoByClientId(
     .from(memos)
     .where(and(eq(memos.userId, userId), eq(memos.clientId, clientId)))
     .get();
+}
+
+/**
+ * Hydrate creator names, ready attachments, and comment counts for a page of
+ * memos already authorized by `listMemos` in a single D1 `db.batch` round trip.
+ *
+ * - Skips the `users` lookup completely when every memo belongs to `user.id`
+ *   (the viewer's own name is already on `user`).
+ * - Queries `attachments` directly by verified memo IDs without the redundant
+ *   `SELECT id FROM memos WHERE memoReadScope` subquery.
+ * - Chunks automatically to stay below D1's 100-bound-parameter cap.
+ */
+export async function hydrateMemoListMetadata(
+  db: FlareMoDb,
+  user: TeamViewer,
+  pageMemos: readonly MemoRow[],
+): Promise<{
+  creatorNames: Map<string, string>;
+  attachmentsByMemo: Map<string, AttachmentRow[]>;
+  commentCounts: Map<string, number>;
+}> {
+  const creatorNames = new Map<string, string>([[user.id, user.name]]);
+  const attachmentsByMemo = new Map<string, AttachmentRow[]>();
+  const commentCounts = new Map<string, number>();
+  if (pageMemos.length === 0) {
+    return { creatorNames, attachmentsByMemo, commentCounts };
+  }
+
+  const memoIds = [...new Set(pageMemos.map((memo) => memo.id))];
+  const otherUserIds = [
+    ...new Set(
+      pageMemos
+        .map((memo) => memo.userId)
+        .filter((id) => Boolean(id) && id !== user.id),
+    ),
+  ];
+
+  const userChunks = chunkForD1(otherUserIds, d1IdsPerStatement(2));
+  const memoChunks = chunkForD1(memoIds, d1IdsPerStatement(12));
+
+  const statements = [
+    ...userChunks.map((chunk) =>
+      db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(inArray(users.id, chunk)),
+    ),
+    ...memoChunks.map((chunk) =>
+      db
+        .select()
+        .from(attachments)
+        .where(
+          and(
+            inArray(attachments.memoId, chunk),
+            isNull(attachments.deletedAt),
+            eq(attachments.state, "ready"),
+          ),
+        )
+        .orderBy(desc(attachments.createdAt)),
+    ),
+    ...memoChunks.map((chunk) =>
+      db
+        .select({
+          parentId: memoRelations.relatedMemoId,
+          total: count(memos.id),
+        })
+        .from(memoRelations)
+        .innerJoin(memos, eq(memos.id, memoRelations.memoId))
+        .where(
+          and(
+            inArray(memoRelations.relatedMemoId, chunk),
+            eq(memoRelations.type, "comment"),
+            inArray(memos.status, ["normal", "archived"]),
+            memoReadScope(user),
+          ),
+        )
+        .groupBy(memoRelations.relatedMemoId),
+    ),
+  ];
+
+  const results: readonly unknown[] =
+    statements.length > 0
+      ? await db.batch(
+          statements as unknown as Parameters<FlareMoDb["batch"]>[0],
+        )
+      : [];
+
+  let cursor = 0;
+  for (let i = 0; i < userChunks.length; i += 1) {
+    const rows = (results[cursor + i] as { id: string; name: string }[]) ?? [];
+    for (const row of rows) creatorNames.set(row.id, row.name);
+  }
+  cursor += userChunks.length;
+
+  const allAttachments: AttachmentRow[] = [];
+  for (let i = 0; i < memoChunks.length; i += 1) {
+    allAttachments.push(...((results[cursor + i] as AttachmentRow[]) ?? []));
+  }
+  cursor += memoChunks.length;
+  const sortedAttachments =
+    memoChunks.length > 1
+      ? allAttachments.toSorted((a, b) =>
+          b.createdAt.localeCompare(a.createdAt),
+        )
+      : allAttachments;
+  for (const attachment of sortedAttachments) {
+    if (!attachment.memoId) continue;
+    const current = attachmentsByMemo.get(attachment.memoId) ?? [];
+    current.push(attachment);
+    attachmentsByMemo.set(attachment.memoId, current);
+  }
+
+  for (let i = 0; i < memoChunks.length; i += 1) {
+    const rows =
+      (results[cursor + i] as { parentId: string; total: number }[]) ?? [];
+    for (const row of rows) commentCounts.set(row.parentId, row.total);
+  }
+
+  return { creatorNames, attachmentsByMemo, commentCounts };
 }

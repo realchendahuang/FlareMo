@@ -21,7 +21,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parse as parseDotenv } from "dotenv";
-import { waitForHttpReady } from "./lib/dev-server.mjs";
+import { stopDevServer, waitForHttpReady } from "./lib/dev-server.mjs";
 
 const repoRoot = resolve(import.meta.dirname, "..");
 process.chdir(repoRoot);
@@ -34,7 +34,6 @@ const WORKER_PORT = Number(process.env.FLAREMO_DEV_WORKER_PORT ?? 8787);
 const WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
 
 const READY_TIMEOUT_MS = 180_000;
-const FORCE_KILL_DELAY_MS = 5_000;
 
 /** Both spellings of every dev origin: `localhost` and `127.0.0.1` reach the
  * same servers but are distinct origins to the Worker's checks. */
@@ -194,29 +193,10 @@ function createShutdown(children) {
     if (shuttingDown) return;
     shuttingDown = true;
     for (const child of children) {
-      if (child.exitCode !== null || child.signalCode !== null) continue;
-      signalProcessGroup(child, "SIGTERM");
-      const timer = setTimeout(() => {
-        if (child.exitCode === null && child.signalCode === null) {
-          signalProcessGroup(child, "SIGKILL");
-        }
-      }, FORCE_KILL_DELAY_MS);
-      timer.unref();
+      stopDevServer(child);
     }
     process.exit(code);
   };
-}
-
-function signalProcessGroup(child, signal) {
-  if (process.platform === "win32") {
-    child.kill(signal);
-    return;
-  }
-  try {
-    process.kill(-child.pid, signal);
-  } catch {
-    child.kill(signal);
-  }
 }
 
 await main().catch((error) => {

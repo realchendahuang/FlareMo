@@ -403,11 +403,12 @@ extension FMInlineScanner {
         }
 
         /// 反斜杠转义：`\*` 不当作标记。只对 ASCII 标点生效（CommonMark 口径）。
+        /// 返回要跳过的 scalar 长度（1 或 2）。
         private func escapeLength(at position: Int, limit: Int) -> Int {
-            guard position + 1 < limit else { return position + 1 }
+            guard position + 1 < limit else { return 1 }
             let value = scalars[position + 1].value
-            guard value < 128, Self.escapableASCII.contains(value) else { return position + 1 }
-            return position + 2
+            guard value < 128, Self.escapableASCII.contains(value) else { return 1 }
+            return 2
         }
 
         // MARK: 强调

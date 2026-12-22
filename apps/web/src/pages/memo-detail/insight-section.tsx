@@ -74,7 +74,6 @@ export function InsightSection({ memoId }: { memoId: string }) {
     },
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pollRound is the deliberate re-arm trigger for a new 60s window, not a value the timer reads.
   useEffect(() => {
     if (insightId === null) return undefined;
     setTimedOut(false);

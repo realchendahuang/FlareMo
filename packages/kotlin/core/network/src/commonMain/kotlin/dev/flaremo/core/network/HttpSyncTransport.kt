@@ -16,6 +16,7 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -23,14 +24,23 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 @Serializable
-private data class CommentCreatedDto(
+private data class MemoPushResponseDto(
     val name: String? = null,
     val id: String? = null,
     val content: String = "",
+    val visibility: String = "private",
+    val state: String? = null,
+    val status: String? = null,
+    val pinned: Boolean = false,
+    val source: String = "device",
+    @SerialName("client_id") val clientId: String? = null,
+    val payload: JsonElement? = null,
     @SerialName("create_time") val createTime: String? = null,
     @SerialName("update_time") val updateTime: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("deleted_at") val deletedAt: String? = null,
+    val version: Int = 1,
 )
 
 /**
@@ -140,11 +150,9 @@ class HttpSyncTransport(
             when (response.status.value) {
                 in 200..299 -> {
                     val memo = if (operation.op == "create_comment") {
-                        parseCreatedComment(text, operation)
+                        parseMemoResponse(text, fallbackContent = (operation.payload["content"] as? JsonPrimitive)?.contentOrNull.orEmpty())
                     } else {
-                        runCatching {
-                            FlareMoJson.decodeFromString(RemoteMemo.serializer(), text)
-                        }.getOrNull()
+                        parseMemoResponse(text)
                     }
                     PushResult(
                         idempotencyKey = operation.idempotencyKey,
@@ -165,9 +173,7 @@ class HttpSyncTransport(
                 }
                 401, 403 -> throw ApiError.Unauthorized()
                 409 -> {
-                    val memo = runCatching {
-                        FlareMoJson.decodeFromString(RemoteMemo.serializer(), text)
-                    }.getOrNull()
+                    val memo = parseMemoResponse(text)
                     PushResult(
                         idempotencyKey = operation.idempotencyKey,
                         status = "conflict",
@@ -193,25 +199,6 @@ class HttpSyncTransport(
             )
         }
     }
-
-    private fun parseCreatedComment(text: String, operation: PushOperation): RemoteMemo? =
-        runCatching {
-            val dto = FlareMoJson.decodeFromString(CommentCreatedDto.serializer(), text)
-            val rawId = dto.name?.takeIf { it.isNotBlank() } ?: dto.id?.takeIf { it.isNotBlank() }
-                ?: return@runCatching null
-            val canonicalId = if (rawId.startsWith("memos/")) rawId else "memos/$rawId"
-            val fallbackContent = (operation.payload["content"] as? JsonPrimitive)?.contentOrNull.orEmpty()
-            val created = dto.createTime ?: dto.createdAt ?: ""
-            val updated = dto.updateTime ?: dto.updatedAt ?: created
-            RemoteMemo(
-                id = canonicalId,
-                content = dto.content.ifBlank { fallbackContent },
-                status = "normal",
-                createdAt = created,
-                updatedAt = updated,
-                version = 1,
-            )
-        }.getOrNull()
 
     private fun buildPatchBody(operation: PushOperation): JsonObject = buildJsonObject {
         operation.payload.forEach { (key, value) -> put(key, value) }
@@ -243,6 +230,35 @@ class HttpSyncTransport(
     }
 
     companion object {
+        /**
+         * 统一解析服务端 `POST/PATCH /api/app/memos`、`POST .../comments` 与 `409 Conflict` 返回体：
+         * 兼容 Memos DTO（`name` / `state` / `create_time` / `update_time`）与同步行格式（`id` / `status` / `created_at` / `updated_at`）。
+         */
+        fun parseMemoResponse(text: String, fallbackContent: String = ""): RemoteMemo? = runCatching {
+            val dto = FlareMoJson.decodeFromString(MemoPushResponseDto.serializer(), text)
+            val rawId = dto.name?.takeIf { it.isNotBlank() } ?: dto.id?.takeIf { it.isNotBlank() }
+                ?: return@runCatching null
+            val canonicalId = if (rawId.startsWith("memos/")) rawId else "memos/$rawId"
+            val created = dto.createdAt ?: dto.createTime ?: ""
+            val updated = dto.updatedAt ?: dto.updateTime ?: created
+            val status = (dto.status ?: dto.state ?: "normal").lowercase()
+            val visibility = dto.visibility.lowercase()
+            RemoteMemo(
+                id = canonicalId,
+                content = dto.content.ifBlank { fallbackContent },
+                visibility = visibility,
+                status = status,
+                pinned = dto.pinned,
+                source = dto.source,
+                clientId = dto.clientId,
+                payload = dto.payload,
+                createdAt = created,
+                updatedAt = updated,
+                deletedAt = dto.deletedAt,
+                version = dto.version,
+            )
+        }.getOrNull()
+
         fun memoPatchPath(entityId: String): String =
             "/api/app/memos/${entityId.removePrefix("memos/")}"
 

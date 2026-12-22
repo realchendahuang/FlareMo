@@ -17,6 +17,7 @@ import { chunkForD1, d1IdsPerStatement } from "./d1-limits";
 import { ValidationError } from "./errors";
 import { parseResourceName } from "./ids";
 import { getMemoById, getMemoByIdForViewer } from "./memos";
+import { escapeLike } from "./memos-query";
 import { assertCanEditMemo, memoReadScope } from "./team-permissions";
 
 export type ListAttachmentsInput = {
@@ -134,7 +135,7 @@ export async function listAttachmentsPage(
   }
   if (!input.filterPredicate && input.filter?.filenameContains !== undefined) {
     filters.push(
-      sql`${attachments.filename} LIKE ${`%${escapeAttachmentLike(input.filter.filenameContains)}%`} ESCAPE '\\'`,
+      sql`${attachments.filename} LIKE ${`%${escapeLike(input.filter.filenameContains)}%`} ESCAPE '\\'`,
     );
   }
   if (!input.filterPredicate && input.filter?.contentType !== undefined) {
@@ -213,7 +214,7 @@ export async function listAttachmentsPage(
     if (cursorFilter) filters.push(cursorFilter);
   }
 
-  const [rows, total] = await Promise.all([
+  const [rows, totalRows] = await db.batch([
     db
       .select()
       .from(attachments)
@@ -226,14 +227,14 @@ export async function listAttachmentsPage(
     db
       .select({ count: count(attachments.id) })
       .from(attachments)
-      .where(baseWhere)
-      .get(),
+      .where(baseWhere),
   ]);
+  const total = totalRows[0];
   const page = rows.slice(0, pageSize);
   const next = rows.length > pageSize ? page.at(-1) : undefined;
   return {
     attachments: page,
-    totalSize: Number(total?.count ?? 0),
+    totalSize: total?.count ?? 0,
     nextPageToken: next
       ? encodeAttachmentPageToken({
           id: next.id,
@@ -355,34 +356,42 @@ export async function listAttachmentsForMemos(
   db: FlareMoDb,
   user: UserRow,
   memoIds: string[],
+  options: { verifiedReadable?: boolean } = {},
 ) {
-  return listAttachmentsForMemosForViewer(db, user, memoIds);
+  return listAttachmentsForMemosForViewer(db, user, memoIds, options);
 }
 
 export async function listAttachmentsForMemosForViewer(
   db: FlareMoDb,
   user: UserRow | null,
   memoIds: string[],
+  options: { verifiedReadable?: boolean } = {},
 ) {
   if (memoIds.length === 0) return [];
 
   // Connect/Social lists hydrate attachments for a whole page at once. The
   // scalar subquery binds one parameter per memo id, so an unbounded page blew
   // the 100-parameter cap; chunking keeps every statement legal and the merge
-  // preserves the single-query ordering.
+  // preserves the single-query ordering. When callers pass ids already
+  // authorized by `listMemos`, skip the redundant `memos` read-scope subquery.
   const rows: Array<typeof attachments.$inferSelect> = [];
   for (const idChunk of chunkForD1(memoIds, d1IdsPerStatement(12))) {
-    const allowedMemoIds = db
-      .select({ id: memos.id })
-      .from(memos)
-      .where(and(memoReadScope(user), inArray(memos.id, idChunk)));
+    const memoPredicate = options.verifiedReadable
+      ? inArray(attachments.memoId, idChunk)
+      : inArray(
+          attachments.memoId,
+          db
+            .select({ id: memos.id })
+            .from(memos)
+            .where(and(memoReadScope(user), inArray(memos.id, idChunk))),
+        );
     rows.push(
       ...(await db
         .select()
         .from(attachments)
         .where(
           and(
-            inArray(attachments.memoId, allowedMemoIds),
+            memoPredicate,
             isNull(attachments.deletedAt),
             eq(attachments.state, "ready"),
           ),
@@ -443,11 +452,4 @@ function decodeAttachmentPageToken(
     // Fall through to one stable validation error.
   }
   throw new ValidationError("Invalid attachment page token");
-}
-
-function escapeAttachmentLike(value: string) {
-  return value
-    .replaceAll("\\", "\\\\")
-    .replaceAll("%", "\\%")
-    .replaceAll("_", "\\_");
 }

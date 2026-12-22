@@ -58,20 +58,21 @@ function memosAt(
   queryClient: QueryClient,
   queryKey: readonly unknown[],
 ): Memo[] {
-  const data = queryClient.getQueryData<InfiniteData<ListMemosResponse>>(
-    queryKey as never,
-  );
+  const data =
+    queryClient.getQueryData<InfiniteData<ListMemosResponse>>(queryKey);
   return data?.pages.flatMap((page) => page.memos) ?? [];
 }
 
-function captureInput(overrides: Partial<MemoCaptureInput> = {}) {
+function captureInput(
+  overrides: Partial<MemoCaptureInput> = {},
+): MemoCaptureInput {
   return {
     content: "fresh note",
     visibility: "private",
     tags: [],
     files: [],
     ...overrides,
-  } as MemoCaptureInput;
+  };
 }
 
 /** The exact key shape useWorkspaceQueries registers, with defaults filled. */

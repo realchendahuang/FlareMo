@@ -129,3 +129,45 @@ test('EmbedProxy returns HTTP 504 when upstream request times out', async () => 
     await proxy.stop()
   }
 })
+
+test('EmbedProxy coalesces concurrent start() calls onto a single listener', async () => {
+  const proxy = new EmbedProxy({
+    connection: createConnection(),
+    port: 18965,
+    fetchImpl: async () => new Response('ok', { status: 200 }),
+  })
+  proxy.rebind('inst-1')
+  const [urlA, urlB] = await Promise.all([proxy.start(), proxy.start()])
+  try {
+    assert.equal(urlA, urlB)
+    assert.equal(proxy.url, urlA)
+  } finally {
+    await proxy.stop()
+  }
+})
+
+test('EmbedProxy destroys response cleanly when upstream body stream errors mid-flight', async () => {
+  const warnings = []
+  const proxy = new EmbedProxy({
+    connection: createConnection(),
+    port: 18990,
+    logger: { warn: (msg) => warnings.push(msg) },
+    fetchImpl: async () => {
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('partial'))
+          controller.error(new Error('upstream reset'))
+        },
+      })
+      return new Response(stream, { status: 200 })
+    },
+  })
+  proxy.rebind('inst-1')
+  const baseUrl = await proxy.start()
+  try {
+    await assert.rejects(() => fetch(`${baseUrl}api/app/memos`).then((r) => r.text()))
+    assert.ok(warnings.some((msg) => msg.includes('stream error')))
+  } finally {
+    await proxy.stop()
+  }
+})

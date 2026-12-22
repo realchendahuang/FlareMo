@@ -29,55 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import dev.flaremo.core.sync.SyncController
-import dev.flaremo.core.sync.SyncUiState
 import dev.flaremo.ui.theme.FlareMoTheme
-
-/**
- * 两端共用的同步界面件。
- *
- * 状态来自 [SyncController] 的 StateFlow，交互只有三个：立即同步、配对新实例、断开。
- * 不做轮询、不发请求——真正的调度在 :core-sync 的后台循环里。
- */
-
-/** 手机端一行状态条：状态点 + 文案 + 立即同步。 */
-@Composable
-fun PhoneSyncStrip(sync: SyncController?, modifier: Modifier = Modifier) {
-    if (sync == null) return
-    val state by sync.state.collectAsState()
-    val scope = rememberCoroutineScope()
-    val colors = FlareMoTheme.colors
-    val typography = FlareMoTheme.typography
-
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SyncDot(connected = state.connected, syncing = state.syncing)
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = phoneStatusText(state),
-            style = typography.caption,
-            color = if (state.lastError != null) colors.destructive else colors.mutedForeground,
-        )
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = if (state.syncing) "同步中…" else "立即同步",
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .clickable(enabled = !state.syncing) { sync.syncNow(scope) }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            style = typography.caption,
-            color = if (state.syncing) colors.mutedForeground else colors.primary,
-        )
-    }
-}
-
-private fun phoneStatusText(state: SyncUiState): String = when {
-    state.lastError != null -> "同步出错：${state.lastError}"
-    !state.connected -> "未连接实例"
-    state.syncing -> "正在同步…"
-    else -> "已连接 · 待发送 ${state.pendingCount} 条"
-}
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * 桌面侧栏底部的同步面板：断开时是「实例地址 + 配对」入口，
@@ -206,7 +160,7 @@ fun SyncSidebarPanel(sync: SyncController?, modifier: Modifier = Modifier) {
                         "断开",
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable { sync.disconnect() }
+                            .clickable { scope.launch(Dispatchers.IO) { sync.disconnect() } }
                             .padding(horizontal = 6.dp, vertical = 3.dp),
                         style = typography.label,
                         color = colors.mutedForeground,

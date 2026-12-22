@@ -59,7 +59,7 @@ export function LocaleSwitcher({
     if (next === current) return;
     const nextHref = getLocalizedPath(path, next);
     try {
-      void router.navigate({ to: nextHref as string });
+      void router.navigate({ to: nextHref });
     } catch {
       window.location.href = nextHref;
     }

@@ -40,7 +40,7 @@ export function useWorkspaceShortcuts() {
         element?.closest(
           'button, a, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], [role="combobox"], [role="slider"], [role="radio"]',
         ) !== null;
-      const typing = editable || Boolean(interactive);
+      const typing = editable || interactive;
       // Chorded shortcuts (⌘C copy, ⌘V paste) and shortcuts while an overlay
       // owns the focus must not steal focus back to the composer.
       // Base UI renders `data-open`, not Radix's `data-state`; menus and

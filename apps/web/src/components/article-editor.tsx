@@ -1,11 +1,11 @@
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
-import Image from "@tiptap/extension-image";
+import { Image } from "@tiptap/extension-image";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-import Placeholder from "@tiptap/extension-placeholder";
+import { Placeholder } from "@tiptap/extension-placeholder";
 import { TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import type { Editor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { StarterKit } from "@tiptap/starter-kit";
 import { common, createLowlight } from "lowlight";
 import { useMemo } from "react";
 import { RichComposerEditor } from "@/components/rich-composer-editor";

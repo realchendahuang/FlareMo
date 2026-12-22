@@ -49,8 +49,8 @@ export function roleLabel(
 
 type SettingsSectionContentProps = {
   accountPanel: AccountPanelProps;
-  cfUsageQuery: UseQueryResult<CloudflareUsageReport, Error>;
-  dataTasksQuery: UseQueryResult<{ tasks: DataTaskDto[] }, Error>;
+  cfUsageQuery: UseQueryResult<CloudflareUsageReport>;
+  dataTasksQuery: UseQueryResult<{ tasks: DataTaskDto[] }>;
   isInstanceOwner: boolean;
   isTeamAdmin: boolean;
   onCreateExport: () => void;
@@ -59,7 +59,7 @@ type SettingsSectionContentProps = {
   section: SettingsSection;
   showVoiceSettings: boolean;
   t: (key: TranslationKey, params?: TranslationParams) => string;
-  vectorUsageQuery: UseQueryResult<VectorUsageReport, Error>;
+  vectorUsageQuery: UseQueryResult<VectorUsageReport>;
   voiceUserId: string | undefined;
 };
 

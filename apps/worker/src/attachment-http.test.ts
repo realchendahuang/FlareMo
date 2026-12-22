@@ -209,7 +209,7 @@ describe("attachmentObjectResponse thumbnail variant", () => {
       ...image,
       thumbnailSize: 0,
       payload: {},
-    } as ObjectResponseInput["attachment"];
+    };
 
     const response = await attachmentObjectResponse({
       attachment: legacyImage,
@@ -250,5 +250,28 @@ describe("attachmentObjectResponse thumbnail variant", () => {
     expect(response?.status).toBe(304);
     expect(response?.headers.get("etag")).toBe('"etag-304"');
     expect(cancelled).toBe(true);
+  });
+
+  it("answers 304 before touching R2 when D1 attachment.etag matches If-None-Match", async () => {
+    let r2Reads = 0;
+    const bucket = {
+      get: async () => {
+        r2Reads += 1;
+        return null;
+      },
+    } as unknown as ObjectResponseInput["bucket"];
+
+    const response = await attachmentObjectResponse({
+      attachment: { ...image, etag: '"d1-etag-99"' },
+      bucket,
+      cacheControl: "public, max-age=3600",
+      inlineRequested: true,
+      request: new Request("https://flaremo.test/blob", {
+        headers: { "if-none-match": '"d1-etag-99"' },
+      }),
+    });
+    expect(response?.status).toBe(304);
+    expect(response?.headers.get("etag")).toBe('"d1-etag-99"');
+    expect(r2Reads).toBe(0);
   });
 });

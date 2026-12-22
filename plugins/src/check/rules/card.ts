@@ -59,7 +59,7 @@ export function checkCard(
         `${where}: references a missing file (preview): ${card.preview}`,
       );
     } else {
-      checkPreview(checker, previewBytes, `${card.preview}`);
+      checkPreview(checker, previewBytes, card.preview);
     }
   }
 

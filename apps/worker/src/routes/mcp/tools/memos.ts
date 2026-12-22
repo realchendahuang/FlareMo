@@ -1,9 +1,4 @@
-import {
-  type CreateMemoInput,
-  createMemoSchema,
-  type ListMemosQuery,
-  listMemosQuerySchema,
-} from "@flaremo/contracts";
+import { createMemoSchema, listMemosQuerySchema } from "@flaremo/contracts";
 import {
   createMemo,
   getMemoById,
@@ -53,7 +48,7 @@ export async function streamableListMemos(
       optionalBoolean(args, "showDeleted") ??
       optionalBoolean(args, "include_deleted") ??
       false,
-  }) as ListMemosQuery;
+  });
   const result = await listMemos(context.db, context.user, query, {
     celScanLimit: context.memoFilterScanLimit,
   });
@@ -83,7 +78,7 @@ export async function streamableCreateMemo(
     visibility: normalizeVisibility(input.visibility),
     payload: memoPayloadFromInput(input),
     source: optionalString(input, "source") ?? "mcp",
-  }) as CreateMemoInput;
+  });
   let memo = await createMemo(context.db, context.user, createInput, {
     userLimits: context.userLimits,
     userId: context.user.id,

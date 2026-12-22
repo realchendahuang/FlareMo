@@ -201,7 +201,7 @@ export async function listMemoReactions(
   const next = rows.length > pageSize ? page.at(-1) : undefined;
   return {
     reactions: page.map(namedReaction),
-    totalSize: Number(total?.count ?? 0),
+    totalSize: total?.count ?? 0,
     nextPageToken: next
       ? encodeSocialPageToken({
           kind: "memo-reactions",

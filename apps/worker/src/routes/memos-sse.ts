@@ -46,20 +46,21 @@ memosSseApi.get("/api/v1/sse", async (c) => {
   }
 
   const encoder = new TextEncoder();
-  let closeStream: () => void = () => {};
+  let closeStream: (() => void) | undefined;
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       let closed = false;
       let polling = false;
       let heartbeat: ReturnType<typeof setInterval> | undefined;
       let pollTimer: ReturnType<typeof setInterval> | undefined;
+      const isClosed = () => closed;
 
       const enqueue = (frame: string) => {
         if (closed) return;
         try {
           controller.enqueue(encoder.encode(frame));
         } catch {
-          closeStream();
+          closeStream?.();
         }
       };
 
@@ -69,7 +70,7 @@ memosSseApi.get("/api/v1/sse", async (c) => {
         try {
           // Drain a full page in one turn so a reconnect does not get stuck
           // replaying the same first 64 rows forever.
-          while (!closed) {
+          while (!isClosed()) {
             const events = await listMemosSseEvents(
               context.db,
               cursor,
@@ -100,7 +101,7 @@ memosSseApi.get("/api/v1/sse", async (c) => {
               error: error instanceof Error ? error.message : String(error),
             }),
           );
-          closeStream();
+          closeStream?.();
         } finally {
           polling = false;
         }
@@ -129,7 +130,7 @@ memosSseApi.get("/api/v1/sse", async (c) => {
       pollTimer = setInterval(() => void poll(), eventPollIntervalMs);
     },
     cancel() {
-      closeStream();
+      closeStream?.();
     },
   });
 

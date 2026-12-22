@@ -7,6 +7,7 @@ import {
   memo,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   useEffect,
   useMemo,
   useRef,
@@ -469,6 +470,328 @@ function isCheckbox(
   );
 }
 
+function MarkdownParagraph({
+  node: _node,
+  children,
+  ...props
+}: {
+  children?: ReactNode;
+  node?: unknown;
+}) {
+  return (
+    <p {...props} dir="auto">
+      {children}
+    </p>
+  );
+}
+
+function MarkdownBlockquote({
+  node: _node,
+  children,
+  ...props
+}: {
+  children?: ReactNode;
+  node?: unknown;
+}) {
+  return (
+    <blockquote {...props} dir="auto">
+      {children}
+    </blockquote>
+  );
+}
+
+function MarkdownUl({
+  node: _node,
+  children,
+  ...props
+}: {
+  children?: ReactNode;
+  node?: unknown;
+}) {
+  return (
+    <ul {...props} dir="auto">
+      {children}
+    </ul>
+  );
+}
+
+function MarkdownOl({
+  node: _node,
+  children,
+  ...props
+}: {
+  children?: ReactNode;
+  node?: unknown;
+}) {
+  return (
+    <ol {...props} dir="auto">
+      {children}
+    </ol>
+  );
+}
+
+function makeHeadingComponent(
+  Tag: HeadingTag,
+  slugRef: RefObject<((text: string) => string) | undefined>,
+) {
+  return function MarkdownHeading({
+    children,
+    node: _node,
+    ...props
+  }: {
+    children?: ReactNode;
+    node?: unknown;
+  }) {
+    return (
+      <Tag
+        {...props}
+        className="scroll-mt-24"
+        dir="auto"
+        id={slugRef.current ? slugRef.current(nodeText(children)) : undefined}
+      >
+        {children}
+      </Tag>
+    );
+  };
+}
+
+type MarkdownComponentsConfig = {
+  slugRef: RefObject<((text: string) => string) | undefined>;
+  contentRef: RefObject<string>;
+  interactiveTaskLists: boolean;
+  interactiveTasks: boolean;
+  onTagClick?: (tag: string) => void;
+  onTimestampClick?: (seconds: number) => void;
+  resolveImageDimensions?: (
+    src: string,
+  ) => { width: number; height: number } | undefined;
+  onToggleTask?: (lineIndex: number, checked: boolean) => void;
+  onConvertTask?: (lineIndex: number, text: string) => void;
+  t: ReturnType<typeof useI18n>["t"];
+};
+
+function buildMarkdownComponents({
+  slugRef,
+  contentRef,
+  interactiveTaskLists,
+  interactiveTasks,
+  onTagClick,
+  onTimestampClick,
+  resolveImageDimensions,
+  onToggleTask,
+  onConvertTask,
+  t,
+}: MarkdownComponentsConfig) {
+  return {
+    p: MarkdownParagraph,
+    blockquote: MarkdownBlockquote,
+    ul: MarkdownUl,
+    ol: MarkdownOl,
+    a({
+      href,
+      children,
+      node: _node,
+      ...props
+    }: {
+      href?: string;
+      children?: ReactNode;
+      node?: unknown;
+    }) {
+      const mention = mentionFromHref(href);
+      if (mention !== null) {
+        return (
+          <bdi className="memo-mention" dir="auto">
+            {children}
+          </bdi>
+        );
+      }
+      const tag = tagFromHref(href);
+      if (tag !== null) {
+        return onTagClick ? (
+          <button
+            className="memo-tag"
+            dir="auto"
+            type="button"
+            onClick={(event) => {
+              // The card body is not a link; keep the click local.
+              event.stopPropagation();
+              onTagClick(tag);
+            }}
+          >
+            <bdi dir="auto">{children}</bdi>
+          </button>
+        ) : (
+          <bdi className="memo-tag" dir="auto">
+            {children}
+          </bdi>
+        );
+      }
+      const seconds = isTimestampHref(href)
+        ? parseTimestampHref(href ?? "")
+        : null;
+      if (seconds !== null && !onTimestampClick) {
+        return <span className="memo-timestamp-static">{children}</span>;
+      }
+      if (seconds !== null && onTimestampClick) {
+        return (
+          <button
+            className="memo-timestamp"
+            data-flaremo-t={seconds}
+            onClick={() => onTimestampClick(seconds)}
+            type="button"
+          >
+            {children}
+          </button>
+        );
+      }
+
+      if (href?.startsWith("/memo/")) {
+        return (
+          <Link
+            className="tone-focus rounded-[var(--tone-radius-sm)] font-medium text-tone-ink underline decoration-tone-accent-border underline-offset-2 transition-colors hover:text-tone-accent-ink hover:decoration-tone-accent"
+            to={href}
+          >
+            {children}
+          </Link>
+        );
+      }
+
+      const external =
+        href?.startsWith("http://") || href?.startsWith("https://");
+      return (
+        <a
+          {...props}
+          href={href}
+          rel={external ? "noreferrer noopener" : undefined}
+          target={external ? "_blank" : undefined}
+        >
+          {children}
+        </a>
+      );
+    },
+    h1: makeHeadingComponent("h1", slugRef),
+    h2: makeHeadingComponent("h2", slugRef),
+    h3: makeHeadingComponent("h3", slugRef),
+    h4: makeHeadingComponent("h4", slugRef),
+    h5: makeHeadingComponent("h5", slugRef),
+    h6: makeHeadingComponent("h6", slugRef),
+    input({
+      node: _node,
+      disabled: _disabled,
+      ...props
+    }: {
+      node?: unknown;
+      disabled?: boolean;
+    }) {
+      if (!interactiveTaskLists) {
+        return <input {...props} disabled type="checkbox" />;
+      }
+      // The card layer owns toggling (event delegation on the
+      // container); readOnly keeps React's controlled-input contract
+      // while the click handler prevents the default flip.
+      return <input {...props} readOnly type="checkbox" />;
+    },
+    img({
+      node: _node,
+      ...props
+    }: {
+      node?: unknown;
+      src?: string;
+      alt?: string;
+    }) {
+      const dimensions = resolveImageDimensions?.(
+        typeof props.src === "string" ? props.src : "",
+      );
+      return (
+        <MarkdownImage
+          {...props}
+          {...(dimensions
+            ? {
+                width: dimensions.width,
+                height: dimensions.height,
+                style: {
+                  aspectRatio: `${dimensions.width} / ${dimensions.height}`,
+                },
+              }
+            : {})}
+        />
+      );
+    },
+    li({
+      className: itemClassName,
+      node,
+      children,
+      ...props
+    }: {
+      className?: string;
+      node?: { position?: { start: { line: number } } };
+      children?: ReactNode;
+    }) {
+      if (!interactiveTasks) {
+        return (
+          <li {...props} className={itemClassName} dir="auto">
+            {children}
+          </li>
+        );
+      }
+      const items = Children.toArray(children);
+      const checkboxIndex = items.findIndex(isCheckbox);
+      if (checkboxIndex < 0) {
+        return (
+          <li {...props} className={itemClassName} dir="auto">
+            {children}
+          </li>
+        );
+      }
+      const checkbox = items[checkboxIndex] as ReactElement<{
+        checked?: boolean;
+      }>;
+      const itemBody = items.filter((_, index) => index !== checkboxIndex);
+      const checked = Boolean(checkbox.props.checked);
+      // The hast node carries its source position; the 1-based line is
+      // exactly the `- [ ]` line for a GFM task item.
+      const lineIndex = (node?.position?.start.line ?? 1) - 1;
+      return (
+        <li {...props} className={cn("group/task", itemClassName)} dir="auto">
+          {onToggleTask ? (
+            <input
+              aria-label={
+                checked ? t("memo.taskMarkTodo") : t("memo.taskMarkDone")
+              }
+              checked={checked}
+              type="checkbox"
+              onChange={(event) =>
+                onToggleTask(lineIndex, event.target.checked)
+              }
+            />
+          ) : (
+            checkbox
+          )}
+          {itemBody}
+          {onConvertTask && (
+            <Button
+              aria-label={t("memo.convertToTask")}
+              className="relative mx-1 size-5 rounded-[var(--tone-radius-sm)] align-middle text-tone-ink-muted opacity-0 hover:bg-tone-hover hover:text-tone-ink focus-visible:opacity-100 motion-safe:transition-opacity group-hover/task:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
+              size="icon-xs"
+              title={t("memo.convertToTask")}
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                const text = memoTaskLines(contentRef.current).find(
+                  (line) => line.lineIndex === lineIndex,
+                )?.text;
+                if (text) onConvertTask(lineIndex, text);
+              }}
+            >
+              <ListPlusIcon className="size-3.5" />
+            </Button>
+          )}
+        </li>
+      );
+    },
+  };
+}
+
 export const MemoContent = memo(function MemoContent({
   className,
   content,
@@ -522,246 +845,46 @@ export const MemoContent = memo(function MemoContent({
   // Articles pass rehype plugins and are typeset as documents. A note is a
   // record, so its blank lines, indentation and lone `#` survive Markdown.
   const source = rehypePlugins ? body : protectLiteralLayout(body);
-  const slug = withHeadingIds ? createSlugger() : undefined;
+  const slugRef = useRef<((text: string) => string) | undefined>(undefined);
+  slugRef.current = withHeadingIds ? createSlugger() : undefined;
+  const contentRef = useRef(content);
+  contentRef.current = content;
   const interactiveTasks = Boolean(onToggleTask || onConvertTask);
   const previewUrls = useMemo(
     () => (rehypePlugins ? [] : extractPreviewableUrls(content)),
     [content, rehypePlugins],
   );
-
-  const heading = (Tag: HeadingTag) =>
-    function Heading({
-      children,
-      node: _node,
-      ...props
-    }: {
-      children?: ReactNode;
-      node?: unknown;
-    }) {
-      return (
-        <Tag
-          {...props}
-          className="scroll-mt-24"
-          dir="auto"
-          id={slug ? slug(nodeText(children)) : undefined}
-        >
-          {children}
-        </Tag>
-      );
-    };
+  const components = useMemo(
+    () =>
+      buildMarkdownComponents({
+        slugRef,
+        contentRef,
+        interactiveTaskLists,
+        interactiveTasks,
+        onTagClick,
+        onTimestampClick,
+        resolveImageDimensions,
+        onToggleTask,
+        onConvertTask,
+        t,
+      }),
+    [
+      interactiveTaskLists,
+      interactiveTasks,
+      onTagClick,
+      onTimestampClick,
+      resolveImageDimensions,
+      onToggleTask,
+      onConvertTask,
+      t,
+    ],
+  );
 
   return (
     <>
       <div className={cn("memo-markdown text-[15px] leading-7", className)}>
         <Markdown
-          components={{
-            p({ node: _node, children, ...props }) {
-              return (
-                <p {...props} dir="auto">
-                  {children}
-                </p>
-              );
-            },
-            blockquote({ node: _node, children, ...props }) {
-              return (
-                <blockquote {...props} dir="auto">
-                  {children}
-                </blockquote>
-              );
-            },
-            ul({ node: _node, children, ...props }) {
-              return (
-                <ul {...props} dir="auto">
-                  {children}
-                </ul>
-              );
-            },
-            ol({ node: _node, children, ...props }) {
-              return (
-                <ol {...props} dir="auto">
-                  {children}
-                </ol>
-              );
-            },
-            a({ href, children, node: _node, ...props }) {
-              const mention = mentionFromHref(href);
-              if (mention !== null) {
-                return (
-                  <bdi className="memo-mention" dir="auto">
-                    {children}
-                  </bdi>
-                );
-              }
-              const tag = tagFromHref(href);
-              if (tag !== null) {
-                return onTagClick ? (
-                  <button
-                    className="memo-tag"
-                    dir="auto"
-                    type="button"
-                    onClick={(event) => {
-                      // The card body is not a link; keep the click local.
-                      event.stopPropagation();
-                      onTagClick(tag);
-                    }}
-                  >
-                    <bdi dir="auto">{children}</bdi>
-                  </button>
-                ) : (
-                  <bdi className="memo-tag" dir="auto">
-                    {children}
-                  </bdi>
-                );
-              }
-              const seconds = isTimestampHref(href)
-                ? parseTimestampHref(href ?? "")
-                : null;
-              if (seconds !== null && !onTimestampClick) {
-                return (
-                  <span className="memo-timestamp-static">{children}</span>
-                );
-              }
-              if (seconds !== null && onTimestampClick) {
-                return (
-                  <button
-                    className="memo-timestamp"
-                    data-flaremo-t={seconds}
-                    onClick={() => onTimestampClick(seconds)}
-                    type="button"
-                  >
-                    {children}
-                  </button>
-                );
-              }
-
-              if (href?.startsWith("/memo/")) {
-                return (
-                  <Link
-                    className="tone-focus rounded-[var(--tone-radius-sm)] font-medium text-tone-ink underline decoration-tone-accent-border underline-offset-2 transition-colors hover:text-tone-accent-ink hover:decoration-tone-accent"
-                    to={href}
-                  >
-                    {children}
-                  </Link>
-                );
-              }
-
-              const external =
-                href?.startsWith("http://") || href?.startsWith("https://");
-              return (
-                <a
-                  {...props}
-                  href={href}
-                  rel={external ? "noreferrer noopener" : undefined}
-                  target={external ? "_blank" : undefined}
-                >
-                  {children}
-                </a>
-              );
-            },
-            h1: heading("h1"),
-            h2: heading("h2"),
-            h3: heading("h3"),
-            h4: heading("h4"),
-            h5: heading("h5"),
-            h6: heading("h6"),
-            input({ node: _node, disabled: _disabled, ...props }) {
-              if (!interactiveTaskLists) {
-                return <input {...props} disabled type="checkbox" />;
-              }
-              // The card layer owns toggling (event delegation on the
-              // container); readOnly keeps React's controlled-input contract
-              // while the click handler prevents the default flip.
-              return <input {...props} readOnly type="checkbox" />;
-            },
-            img({ node: _node, ...props }) {
-              const dimensions = resolveImageDimensions?.(
-                typeof props.src === "string" ? props.src : "",
-              );
-              return (
-                <MarkdownImage
-                  {...props}
-                  {...(dimensions
-                    ? {
-                        width: dimensions.width,
-                        height: dimensions.height,
-                        style: {
-                          aspectRatio: `${dimensions.width} / ${dimensions.height}`,
-                        },
-                      }
-                    : {})}
-                />
-              );
-            },
-            li({ className, node, children, ...props }) {
-              if (!interactiveTasks) {
-                return (
-                  <li {...props} className={className} dir="auto">
-                    {children}
-                  </li>
-                );
-              }
-              const items = Children.toArray(children);
-              const checkboxIndex = items.findIndex(isCheckbox);
-              if (checkboxIndex < 0) {
-                return (
-                  <li {...props} className={className} dir="auto">
-                    {children}
-                  </li>
-                );
-              }
-              const checkbox = items[checkboxIndex] as ReactElement<{
-                checked?: boolean;
-              }>;
-              const body = items.filter((_, index) => index !== checkboxIndex);
-              const checked = Boolean(checkbox.props.checked);
-              // The hast node carries its source position; the 1-based line is
-              // exactly the `- [ ]` line for a GFM task item.
-              const lineIndex = (node?.position?.start.line ?? 1) - 1;
-              return (
-                <li
-                  {...props}
-                  className={cn("group/task", className)}
-                  dir="auto"
-                >
-                  {onToggleTask ? (
-                    <input
-                      aria-label={
-                        checked
-                          ? t("memo.taskMarkTodo")
-                          : t("memo.taskMarkDone")
-                      }
-                      checked={checked}
-                      type="checkbox"
-                      onChange={(event) =>
-                        onToggleTask(lineIndex, event.target.checked)
-                      }
-                    />
-                  ) : (
-                    checkbox
-                  )}
-                  {body}
-                  {onConvertTask && (
-                    <Button
-                      aria-label={t("memo.convertToTask")}
-                      className="relative mx-1 size-5 rounded-[var(--tone-radius-sm)] align-middle text-tone-ink-muted opacity-0 hover:bg-tone-hover hover:text-tone-ink focus-visible:opacity-100 motion-safe:transition-opacity group-hover/task:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
-                      size="icon-xs"
-                      title={t("memo.convertToTask")}
-                      type="button"
-                      variant="ghost"
-                      onClick={() => {
-                        const text = memoTaskLines(content).find(
-                          (line) => line.lineIndex === lineIndex,
-                        )?.text;
-                        if (text) onConvertTask(lineIndex, text);
-                      }}
-                    >
-                      <ListPlusIcon className="size-3.5" />
-                    </Button>
-                  )}
-                </li>
-              );
-            },
-          }}
+          components={components}
           rehypePlugins={rehypePlugins}
           remarkPlugins={
             rehypePlugins ? ARTICLE_REMARK_PLUGINS : NOTE_REMARK_PLUGINS

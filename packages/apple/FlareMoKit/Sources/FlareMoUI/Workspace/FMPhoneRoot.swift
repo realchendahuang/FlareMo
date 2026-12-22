@@ -27,7 +27,6 @@ public struct FMPhoneRoot: View {
     @State private var editingMemoID: String?
     @State private var editingOriginal = ""
     @State private var editingDraft = ""
-    @FocusState private var quickComposerFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
 
@@ -193,7 +192,19 @@ public struct FMPhoneRoot: View {
                     }
                     timelineScroll
                         .clipped()
-                    quickComposerBar
+                    FMQuickComposerBar(
+                        onExpand: { currentDraft in
+                            if !currentDraft.isEmpty {
+                                composerText = currentDraft
+                            }
+                            composePresented = true
+                        },
+                        onSubmit: { content in
+                            guard model.createMemo(content: content) else { return false }
+                            FMHaptics.success()
+                            return true
+                        }
+                    )
                 }
                 .background(FMTone.canvas.color.ignoresSafeArea())
                 .navigationDestination(for: String.self) { memoID in
@@ -432,68 +443,6 @@ public struct FMPhoneRoot: View {
             }
         }
 
-        // MARK: 吸底速记输入条
-
-        private var quickComposerBar: some View {
-            VStack(spacing: 0) {
-                Rectangle()
-                    .fill(FMTone.border.color)
-                    .frame(height: 1)
-
-                HStack(alignment: .bottom, spacing: 6) {
-                    Button {
-                        composePresented = true
-                    } label: {
-                        Image(systemName: "square.and.pencil")
-                            .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(FMTone.inkMuted.color)
-                            .frame(
-                                width: FMTone.Metrics.minTouchTarget,
-                                height: FMTone.Metrics.minTouchTarget
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("展开全屏编辑")
-
-                    TextField(
-                        "",
-                        text: $composerText,
-                        prompt: Text("记点什么…").foregroundStyle(FMTone.inkFaint.color),
-                        axis: .vertical
-                    )
-                        .font(.system(size: FMTone.Metrics.mobileInputFontSize))
-                        .foregroundStyle(FMTone.ink.color)
-                        .lineLimit(1...4)
-                        .textFieldStyle(.plain)
-                        .focused($quickComposerFocused)
-                        .padding(.vertical, 10)
-                        .accessibilityLabel("快速记录输入框")
-
-                    Button(action: sendQuickComposer) {
-                        Image(systemName: "arrow.up")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(hasQuickContent ? FMTone.inkOnPrimary.color : FMTone.inkFaint.color)
-                            .frame(width: 34, height: 34)
-                            .background {
-                                Circle().fill(hasQuickContent ? FMTone.primary.color : FMTone.subtle.color)
-                            }
-                            .frame(
-                                width: FMTone.Metrics.minTouchTarget,
-                                height: FMTone.Metrics.minTouchTarget
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!hasQuickContent)
-                    .accessibilityLabel("保存记录")
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-            }
-            .fmToneOverlaySurface()
-        }
-
         // MARK: Tab 2 · 今日回顾
 
         private var reviewTab: some View {
@@ -629,9 +578,18 @@ public struct FMPhoneRoot: View {
                     }
                 }
             } else {
-                Color.clear
-                    .background(FMTone.canvas.color)
-                    .task { model.openDetail(memoID: memoID) }
+                VStack(spacing: 12) {
+                    Text("记录不存在或已被删除")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(FMTone.inkMuted.color)
+                    Button("返回") {
+                        if !path.wrappedValue.isEmpty { path.wrappedValue.removeLast() }
+                    }
+                    .buttonStyle(FMToneSecondaryButtonStyle(compact: true))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(FMTone.canvas.color.ignoresSafeArea())
+                .task(id: memoID) { model.openDetail(memoID: memoID) }
             }
         }
 
@@ -737,16 +695,86 @@ public struct FMPhoneRoot: View {
         .fmShadow(FMShadow.md)
         .accessibilityElement(children: .contain)
     }
-
-    private var hasQuickContent: Bool {
-        !composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private func sendQuickComposer() {
-        guard model.createMemo(content: composerText) else { return }
-        #if os(iOS)
-            FMHaptics.success()
-        #endif
-        composerText = ""
-    }
 }
+
+#if os(iOS)
+    /// 隔离吸底速记输入条的状态：打字只重绘输入条本身，不再触发整个时间线 `FMPhoneRoot` / `dayGroupedMemos` / Markdown 重排。
+    private struct FMQuickComposerBar: View {
+        @State private var draft = ""
+        @FocusState private var isFocused: Bool
+
+        let onExpand: (String) -> Void
+        let onSubmit: (String) -> Bool
+
+        private var hasContent: Bool {
+            !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+
+        var body: some View {
+            VStack(spacing: 0) {
+                Rectangle()
+                    .fill(FMTone.border.color)
+                    .frame(height: 1)
+
+                HStack(alignment: .bottom, spacing: 6) {
+                    Button {
+                        let handedOff = draft
+                        draft = ""
+                        isFocused = false
+                        onExpand(handedOff)
+                    } label: {
+                        Image(systemName: "square.and.pencil")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(FMTone.inkMuted.color)
+                            .frame(
+                                width: FMTone.Metrics.minTouchTarget,
+                                height: FMTone.Metrics.minTouchTarget
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("展开全屏编辑")
+
+                    TextField(
+                        "",
+                        text: $draft,
+                        prompt: Text("记点什么…").foregroundStyle(FMTone.inkFaint.color),
+                        axis: .vertical
+                    )
+                    .font(.system(size: FMTone.Metrics.mobileInputFontSize))
+                    .foregroundStyle(FMTone.ink.color)
+                    .lineLimit(1...4)
+                    .textFieldStyle(.plain)
+                    .focused($isFocused)
+                    .padding(.vertical, 10)
+                    .accessibilityLabel("快速记录输入框")
+
+                    Button {
+                        if onSubmit(draft) {
+                            draft = ""
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(hasContent ? FMTone.inkOnPrimary.color : FMTone.inkFaint.color)
+                            .frame(width: 34, height: 34)
+                            .background {
+                                Circle().fill(hasContent ? FMTone.primary.color : FMTone.subtle.color)
+                            }
+                            .frame(
+                                width: FMTone.Metrics.minTouchTarget,
+                                height: FMTone.Metrics.minTouchTarget
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!hasContent)
+                    .accessibilityLabel("保存记录")
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+            }
+            .fmToneOverlaySurface()
+        }
+    }
+#endif

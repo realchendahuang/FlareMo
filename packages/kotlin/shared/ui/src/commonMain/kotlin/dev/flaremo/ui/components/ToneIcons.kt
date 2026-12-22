@@ -100,14 +100,9 @@ enum class ToneIconKind {
     PIN,
     ARCHIVE,
     TRASH,
-    EDIT,
     COPY,
     COMMENT,
-    SYNC,
     CHECK,
-    PLUS,
-    TAG,
-    EXTERNAL,
 }
 
 @Composable
@@ -245,17 +240,6 @@ fun ToneIcon(
                 }
                 drawPath(p, color = tint, style = stroke)
             }
-            ToneIconKind.EDIT -> {
-                val p = Path().apply {
-                    moveTo(w * 0.22f, h * 0.78f)
-                    lineTo(w * 0.28f, h * 0.56f)
-                    lineTo(w * 0.66f, h * 0.18f)
-                    lineTo(w * 0.82f, h * 0.34f)
-                    lineTo(w * 0.44f, h * 0.72f)
-                    close()
-                }
-                drawPath(p, color = tint, style = stroke)
-            }
             ToneIconKind.COPY -> {
                 drawRoundRect(
                     color = tint,
@@ -286,53 +270,11 @@ fun ToneIcon(
                 }
                 drawPath(p, color = tint, style = stroke)
             }
-            ToneIconKind.SYNC -> {
-                drawArc(
-                    color = tint,
-                    startAngle = -55f,
-                    sweepAngle = 210f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.20f, h * 0.20f),
-                    size = Size(w * 0.60f, h * 0.60f),
-                    style = stroke,
-                )
-                val arrow = Path().apply {
-                    moveTo(w * 0.62f, h * 0.18f)
-                    lineTo(w * 0.74f, h * 0.28f)
-                    lineTo(w * 0.58f, h * 0.34f)
-                }
-                drawPath(arrow, color = tint, style = stroke)
-            }
             ToneIconKind.CHECK -> {
                 val p = Path().apply {
                     moveTo(w * 0.22f, h * 0.52f)
                     lineTo(w * 0.42f, h * 0.72f)
                     lineTo(w * 0.78f, h * 0.30f)
-                }
-                drawPath(p, color = tint, style = stroke)
-            }
-            ToneIconKind.PLUS -> {
-                drawLine(tint, Offset(w * 0.50f, h * 0.22f), Offset(w * 0.50f, h * 0.78f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), stroke.width, StrokeCap.Round)
-            }
-            ToneIconKind.TAG -> {
-                drawLine(tint, Offset(w * 0.36f, h * 0.20f), Offset(w * 0.30f, h * 0.80f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.68f, h * 0.20f), Offset(w * 0.62f, h * 0.80f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.20f, h * 0.38f), Offset(w * 0.80f, h * 0.38f), stroke.width, StrokeCap.Round)
-                drawLine(tint, Offset(w * 0.18f, h * 0.62f), Offset(w * 0.78f, h * 0.62f), stroke.width, StrokeCap.Round)
-            }
-            ToneIconKind.EXTERNAL -> {
-                val p = Path().apply {
-                    moveTo(w * 0.54f, h * 0.20f)
-                    lineTo(w * 0.80f, h * 0.20f)
-                    lineTo(w * 0.80f, h * 0.46f)
-                    moveTo(w * 0.80f, h * 0.20f)
-                    lineTo(w * 0.44f, h * 0.56f)
-                    moveTo(w * 0.72f, h * 0.60f)
-                    lineTo(w * 0.72f, h * 0.80f)
-                    lineTo(w * 0.20f, h * 0.80f)
-                    lineTo(w * 0.20f, h * 0.28f)
-                    lineTo(w * 0.40f, h * 0.28f)
                 }
                 drawPath(p, color = tint, style = stroke)
             }

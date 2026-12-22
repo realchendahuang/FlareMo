@@ -162,6 +162,7 @@ export function useWorkspaceQueries({
       ACTIVITY_WINDOW_DAYS,
     ),
     queryFn: () => getMemoStats(timeZone, space, ACTIVITY_WINDOW_DAYS),
+    staleTime: 60_000,
     retry: false,
   });
   const currentUserQuery = useQuery({

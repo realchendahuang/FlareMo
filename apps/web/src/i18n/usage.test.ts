@@ -4,24 +4,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { enUS } from "./messages/en-US";
 
-/**
- * Keys that are intentionally kept before the UI that will use them. The list
- * is exact: wiring a key removes it from the orphan set (and this test fails
- * until the entry is dropped), and adding copy without a consumer fails here.
- */
-const PENDING_KEYS = [
-  "pwa.installTitle",
-  "pwa.installDescription",
-  "pwa.installButton",
-  "pwa.installUnavailable",
-  "pwa.iosHint",
-  "pwa.installedTitle",
-  "pwa.installedDescription",
-  "pwa.offlineTitle",
-  "pwa.offlineDescription",
-  "pwa.dismiss",
-] as const;
-
 const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function sourceFiles(dir: string): string[] {
@@ -47,7 +29,7 @@ const LITERAL = /["'`]([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)["'`]/g;
 const DYNAMIC_PREFIX = /\bt\(\s*`([^`$]*)\$\{/g;
 
 describe("translation key usage", () => {
-  it("has no unreferenced keys besides the documented pending list", () => {
+  it("has no unreferenced keys", () => {
     const literals = new Set<string>();
     const prefixes: string[] = [];
     for (const file of sourceFiles(sourceRoot)) {
@@ -64,6 +46,6 @@ describe("translation key usage", () => {
         !literals.has(key) &&
         !prefixes.some((prefix) => key.startsWith(prefix)),
     );
-    expect(orphanKeys.sort()).toEqual([...PENDING_KEYS].sort());
+    expect(orphanKeys.toSorted()).toEqual([]);
   });
 });

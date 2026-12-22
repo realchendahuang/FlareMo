@@ -118,7 +118,7 @@ export async function listTasksForSourceMemos(memoIds: string[]) {
  */
 export async function listAllTasks(
   params: Omit<
-    Parameters<typeof listTasks>[0],
+    NonNullable<Parameters<typeof listTasks>[0]>,
     "page_token" | "page_size"
   > = {},
 ) {

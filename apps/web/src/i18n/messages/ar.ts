@@ -62,21 +62,14 @@ const messages = {
   "article.toolQuote": "اقتباس",
   "article.toolRule": "خط أفقي",
   "article.toolTable": "جدول",
-  "voiceSettings.loadError":
-    "تعذّر تحميل إعدادات الصوت. حدّث الصفحة وأعد المحاولة.",
   "voiceSettings.error":
     "فشلت العملية. أعد تحميل الإعدادات وتحقق من بيانات الاعتماد والرصيد والمنطقة.",
-  "voiceSettings.title": "إعدادات التعرف على الصوت",
   "voiceSettings.description":
-    "خدمة مشتركة على مستوى الموقع، لا يمكن ضبطها إلا من قِبل مالك النسخة. الأسرار المحفوظة لا تُعرض أبدًا. اترك الحقول فارغة للاحتفاظ ببيانات الاعتماد المحفوظة.",
-  "voiceSettings.configured": "بيانات الاعتماد مُعدّة",
-  "voiceSettings.unconfigured": "غير مُعدّة",
+    "خدمة مشتركة يديرها المالك فقط. لا تُعرض الأسرار المحفوظة؛ اترك الحقول فارغة للإبقاء عليها.",
   "voiceSettings.envManaged":
-    "تأتي بيانات الاعتماد حاليًا من متغيرات البيئة (FLAREMO_ASR_*). ما تحفظه هنا سيسري بعد إزالة تلك المتغيرات.",
+    "تُدار حالياً عبر متغيرات FLAREMO_ASR_*. أزلها لتفعيل الإعدادات المحفوظة هنا.",
   "voiceSettings.plainStore":
-    "لا يوجد مفتاح تشفير (FLAREMO_VOICE_CONFIG_KEY)، لذا تُخزَّن بيانات الاعتماد نصًا صريحًا في قاعدة البيانات (D1 مشفّرة على القرص). اضبط المفتاح ثم احفظ مرة أخرى للترقية إلى التخزين المشفّر.",
-  "voiceSettings.unreadable":
-    "تعذّر فك تشفير بيانات الاعتماد المحفوظة. استعد مفتاح التشفير، أو احذف بيانات الاعتماد وأعد إدخالها.",
+    "المفتاح FLAREMO_VOICE_CONFIG_KEY غير مضبوط؛ تُخزَّن البيانات كنص صريح في D1 (مشفّر سكونياً). اضبطه وأعد الحفظ للتشفير.",
   "voiceSettings.saved": "تم حفظ الإعدادات.",
   "voiceSettings.provider": "المزوّد",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -97,17 +90,12 @@ const messages = {
   "voiceSettings.volcBoostingTable": "اسم جدول الكلمات الساخنة (اختياري)",
   "voiceSettings.volcCorrectTable": "اسم جدول الكلمات البديلة (اختياري)",
   "voiceSettings.enabled": "تفعيل الملاحظات الصوتية",
-  "voiceSettings.save": "حفظ الإعدادات",
   "voiceSettings.testWarning":
     "تستخدم اختبارات الاتصال الإعدادات السارية وقد تتسبب برسوم سحابية، وهي لا تتحقق من جودة التفريغ النصي.",
   "voiceSettings.testSuccess": "نجح اختبار الاتصال.",
   "voiceSettings.test": "اختبار الاتصال المحفوظ",
-  "voiceSettings.confirmDelete":
-    "حذف بيانات الاعتماد وتعطيل الملاحظات الصوتية؟ لن تتولى متغيرات البيئة الإعداد تلقائيًا بعد الحذف؛ ستحتاج إلى إعادة الضبط.",
   "voiceSettings.deleted": "تم حذف بيانات الاعتماد. الملاحظات الصوتية معطّلة.",
   "voiceSettings.delete": "حذف بيانات الاعتماد وتعطيل",
-  "voiceSettings.migration":
-    "أدخل كل بيانات الاعتماد عند أول انتقال إلى إعدادات الموقع أو تغيير المزوّد. أسرار البيئة لا تُستورد تلقائيًا.",
   "common.search": "بحث",
   "search.semanticPlaceholder": "ابحث: صِف ما تريد باللغة الطبيعية…",
   "search.noResultsHint":
@@ -500,7 +488,7 @@ const messages = {
   "push.notConfigured":
     "مفاتيح الإشعارات غير مُهيأة (يلزم FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY).",
   "auth.noEmailProviderNote":
-    "هذا النشر بلا مزود بريد: إعادة تعيين كلمة المرور والتأكيد بالبريد معطّلان، وتتطلب الاستعادة مساعدة المسؤول.",
+    "لا يوجد مزود بريد: استعادة كلمة المرور والتحقق معطّلان. تواصل مع المسؤول.",
   "auth.currentPassword": "كلمة المرور الحالية",
   "auth.newPassword": "كلمة مرور جديدة",
   "auth.changePassword": "تغيير كلمة المرور",
@@ -562,7 +550,7 @@ const messages = {
   "usage.cfR2Ops": "عمليات Class A / B هذا الشهر",
   "usage.cfPartial": "بعض البيانات غير متوفرة",
   "usage.cfDisclaimer":
-    "الأرقام مأخوذة مباشرة من Cloudflare Analytics؛ تخزين R2 يتأخر نحو 24 ساعة، والفوترة النهائية وفق لوحة تحكم Cloudflare.",
+    "بيانات Cloudflare Analytics (تأخر R2 نحو 24 ساعة). الفوترة النهائية وفق Cloudflare Dashboard.",
   "auth.unnamedToken": "رمز بلا اسم",
   "auth.active": "فعّال",
   "auth.revoked": "ملغى",
@@ -804,20 +792,6 @@ const messages = {
     "لم تُهيأ مستودعات التحديث بنقرة واحدة لهذه النسخة؛ اتبع دليل النشر للترقية يدويًا.",
   "update.releaseNotes": "ملاحظات الإصدار",
   "update.guide": "دليل الترقية",
-  "pwa.installTitle": "تثبيت تطبيق سطح المكتب",
-  "pwa.installDescription":
-    "ثبّت FlareMo على سطح المكتب أو الشاشة الرئيسية ليفتح كتطبيق أصلي، مع التسجيل دون اتصال والمزامنة التلقائية.",
-  "pwa.installButton": "ثبّت FlareMo",
-  "pwa.installUnavailable": "هذا المتصفح لا يدعم التثبيت المباشر.",
-  "pwa.iosHint":
-    "في Safari انقر «مشاركة» ثم اختر «إضافة إلى الشاشة الرئيسية» للتثبيت.",
-  "pwa.installedTitle": "مثبَّت كتطبيق",
-  "pwa.installedDescription":
-    "يعمل الآن في نافذة مستقلة. تُزامَن الملاحظات دون اتصال تلقائيًا بعد العودة للشبكة.",
-  "pwa.offlineTitle": "يعمل دون اتصال",
-  "pwa.offlineDescription":
-    "تابع كتابة الملاحظات والمسودات دون شبكة؛ وتُرسل بالترتيب تلقائيًا عند عودة الوصول.",
-  "pwa.dismiss": "لا تُظهِر مجددًا",
   "pwa.updateAvailable": "يتوفر إصدار جديد",
   "pwa.updateDescription": "أعد تحميل الصفحة لاستخدام أحدث إصدار.",
   "auth.tab.plugins": "الإضافات",
@@ -826,7 +800,7 @@ const messages = {
   "auth.socialSignInHint": "أو تابع باستخدام",
   "admin.integrations.emailTitle": "خدمة البريد الإلكتروني",
   "admin.integrations.emailDescription":
-    "تكوين قناة إرسال رسائل التحقق واستعادة كلمة المرور. يدعم Resend عبر HTTP API (بدون SMTP). تكوين متغيرات البيئة (FLAREMO_EMAIL_PROVIDER) مكتمل له الأولوية.",
+    "رسائل التحقق والاستعادة عبر Resend HTTP API (بدون SMTP). متغيرات FLAREMO_EMAIL_PROVIDER المكتملة لها الأولوية.",
   "admin.integrations.emailEnvManaged":
     "تُدار عبر متغيرات البيئة، لذا لا يمكن التعديل هنا.",
   "admin.integrations.emailConfigured":
@@ -849,7 +823,7 @@ const messages = {
   "admin.integrations.emailError": "فشل حفظ إعدادات البريد.",
   "admin.integrations.oauthTitle": "تسجيل الدخول الاجتماعي",
   "admin.integrations.oauthDescription":
-    "بعد التهيئة تظهر الأزرار في صفحة تسجيل الدخول، ويدمج المستخدم ذو البريد الإلكتروني الموثق تلقائياً مع الحساب بنفس العنوان. سجّل رابط رد الاتصال في إعدادات تطبيق OAuth لدى المزود.",
+    "يعرض الأزرار عند تسجيل الدخول ويدمج بريد Google/GitHub الموثّق مع الحساب المطابق. سجّل رابط رد الاتصال لدى المزود.",
   "admin.integrations.oauthEnvManaged":
     "تُدار عبر متغيرات البيئة (FLAREMO_OAUTH_*)، لذا لا يمكن التعديل هنا.",
   "admin.integrations.oauthClientId": "معرّف العميل",
@@ -859,7 +833,7 @@ const messages = {
     "سيتم حذف إعدادات تسجيل الدخول الاجتماعي المحفوظة وتختفي الأزرار من صفحة الدخول.",
   "admin.integrations.oauthError": "فشل حفظ إعدادات تسجيل الدخول الاجتماعي.",
   "admin.plugins.description":
-    "أدر مساهمات الإضافات مثل بطاقات المشاركة: التفعيل، الترتيب، البطاقة الافتراضية، الخيارات. تبقى إضافات المجتمع معطّلة حتى تفعّلها من هنا.",
+    "فعّل الإضافات مثل بطاقات المشاركة ورتّبها واضبطها. إضافات المجتمع معطّلة افتراضياً.",
   "admin.plugins.plugins": "الإضافات المثبّتة",
   "admin.plugins.cards": "بطاقات المشاركة",
   "admin.plugins.tierOfficial": "رسمي",

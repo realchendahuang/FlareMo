@@ -43,7 +43,7 @@ export type WorkspaceHeaderRenderProps = {
  * and its content column in the area beside the sidebar at one width.
  */
 export type WorkspaceLayoutProps = {
-  header: (props: WorkspaceHeaderRenderProps) => ReactNode;
+  renderHeader: (props: WorkspaceHeaderRenderProps) => ReactNode;
   children: ReactNode;
   mainRef?: RefObject<HTMLElement | null>;
   onScroll?: (event: UIEvent<HTMLElement>) => void;
@@ -53,7 +53,7 @@ export type WorkspaceLayoutProps = {
 };
 
 export function WorkspaceLayout({
-  header,
+  renderHeader,
   children,
   mainRef,
   onScroll,
@@ -80,7 +80,7 @@ export function WorkspaceLayout({
 
   return (
     <PageWidthContext.Provider value={contentMaxWidth}>
-      {header({
+      {renderHeader({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,

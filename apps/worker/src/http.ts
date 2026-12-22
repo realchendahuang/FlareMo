@@ -1,4 +1,4 @@
-import { DomainError } from "@flaremo/domain";
+import { DomainError } from "@flaremo/domain/errors";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { HonoBindings } from "./context";

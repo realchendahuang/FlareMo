@@ -241,8 +241,13 @@ internal fun PhoneSettingsScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                val instanceSubtitle = if (instance.active) {
+                                    "当前使用"
+                                } else {
+                                    if (instance.authMode == "pat") "访问令牌" else "设备配对"
+                                }
                                 Text(
-                                    text = if (instance.active) "当前使用" else "点击切换",
+                                    text = instanceSubtitle,
                                     style = typography.caption,
                                     color = if (instance.active) colors.accent else colors.inkMuted,
                                 )

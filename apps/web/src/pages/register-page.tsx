@@ -69,7 +69,7 @@ export function RegisterPage() {
   const registrationClosed =
     !registrationQuery.isPending &&
     registrationQuery.isSuccess &&
-    registrationQuery.data.registration_open === false;
+    !registrationQuery.data.registration_open;
 
   const handleSubmit = async () => {
     if (!name.trim() || !email.trim()) {

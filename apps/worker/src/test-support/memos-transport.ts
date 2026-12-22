@@ -67,7 +67,7 @@ export async function signInMemosNative(env: Env): Promise<MemosNativeSession> {
     }),
   });
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { accessToken: string };
+  const body = await response.json<{ accessToken: string }>();
   const rawSetCookies = setCookieValues(response);
   const cookies = rawSetCookies.map((value) => value.split(";", 1)[0] ?? "");
   const nativeRefreshCookie = findCookie(cookies, "memos_refresh");
@@ -86,7 +86,7 @@ export async function signInMemosNative(env: Env): Promise<MemosNativeSession> {
     body: JSON.stringify({ username: "owner", password: TEST_PASSWORD }),
   });
   expect(opaqueResponse.status).toBe(200);
-  const opaqueBody = (await opaqueResponse.json()) as { token: string };
+  const opaqueBody = await opaqueResponse.json<{ token: string }>();
   return {
     accessToken: body.accessToken,
     opaqueSessionToken: opaqueBody.token,
@@ -125,7 +125,7 @@ export function createMemosTransportHarness(read: () => MemosTransportContext) {
       body: JSON.stringify(body),
     });
     expect(response.status).toBe(200);
-    return response.json() as Promise<Record<string, unknown>>;
+    return response.json<Record<string, unknown>>();
   }
 
   async function connect(method: string, body: Record<string, unknown>) {

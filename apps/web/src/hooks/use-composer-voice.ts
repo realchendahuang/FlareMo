@@ -5,17 +5,141 @@ import {
   useSyncExternalStore,
 } from "react";
 import { toast } from "sonner";
-import { getCaptureStatus } from "@/api";
 import { useI18n } from "@/i18n";
-import { transcribeCapturedAudio } from "@/lib/audio-capture/batch";
-import {
+import type {
   CaptureController,
-  type CaptureSnapshot,
+  CaptureSnapshot,
 } from "@/lib/audio-capture/controller";
-import { createCaptureAudioSink } from "@/lib/audio-capture/encoder";
-import { openMicrophone } from "@/lib/audio-capture/microphone";
 import { joinFinalSentences } from "@/lib/audio-capture/plain-text";
 import type { MemoCaptureInput } from "@/lib/local-memo-capture";
+
+const IDLE_SNAPSHOT: CaptureSnapshot = {
+  state: "idle",
+  sentences: [],
+  sentenceVersion: 0,
+  partial: "",
+  startedAt: null,
+  stoppedAt: null,
+  microphoneActive: false,
+  error: null,
+  gap: false,
+  transcribing: null,
+};
+
+export type ComposerCaptureControllerHandle = Pick<
+  CaptureController,
+  "start" | "stop" | "reset" | "dispose" | "subscribe" | "getSnapshot"
+>;
+
+class LazyCaptureController implements ComposerCaptureControllerHandle {
+  private inner: CaptureController | null = null;
+  private loading: Promise<CaptureController> | null = null;
+  private innerUnsub: (() => void) | null = null;
+  private snapshot: CaptureSnapshot = IDLE_SNAPSHOT;
+  private disposed = false;
+  private startNonce = 0;
+  private readonly listeners = new Set<() => void>();
+
+  private emit() {
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+
+  private setSnapshot(next: CaptureSnapshot) {
+    this.snapshot = next;
+    this.emit();
+  }
+
+  private async ensureController(): Promise<CaptureController | null> {
+    if (this.disposed) return null;
+    if (this.inner) return this.inner;
+    if (!this.loading) {
+      this.loading = import("@/lib/audio-capture/composer-controller")
+        .then(({ createComposerCaptureController }) => {
+          const controller = createComposerCaptureController();
+          if (this.disposed) {
+            controller.dispose();
+            return controller;
+          }
+          this.inner = controller;
+          this.innerUnsub = controller.subscribe(() => {
+            this.setSnapshot(controller.getSnapshot());
+          });
+          return controller;
+        })
+        .catch((error) => {
+          this.loading = null;
+          throw error;
+        });
+    }
+    const controller = await this.loading;
+    return this.disposed ? null : controller;
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getSnapshot = () => this.snapshot;
+
+  start = async () => {
+    if (this.disposed) return;
+    const nonce = ++this.startNonce;
+    if (this.inner) {
+      await this.inner.start();
+      return;
+    }
+    this.setSnapshot({
+      ...IDLE_SNAPSHOT,
+      state: "requesting_permission",
+    });
+    try {
+      const controller = await this.ensureController();
+      if (!controller || this.disposed || this.startNonce !== nonce) return;
+      await controller.start();
+    } catch {
+      if (!this.disposed && this.startNonce === nonce) {
+        this.setSnapshot({
+          ...IDLE_SNAPSHOT,
+          state: "error",
+          error: "unavailable",
+        });
+      }
+    }
+  };
+
+  stop = async (error?: CaptureSnapshot["error"]) => {
+    this.startNonce += 1;
+    if (this.inner) {
+      await this.inner.stop(error ?? undefined);
+      return;
+    }
+    this.setSnapshot(IDLE_SNAPSHOT);
+  };
+
+  reset = () => {
+    this.startNonce += 1;
+    if (this.inner) {
+      this.inner.reset();
+      return;
+    }
+    this.setSnapshot(IDLE_SNAPSHOT);
+  };
+
+  dispose = () => {
+    this.disposed = true;
+    this.startNonce += 1;
+    this.innerUnsub?.();
+    this.innerUnsub = null;
+    this.inner?.dispose();
+    this.inner = null;
+    this.listeners.clear();
+  };
+}
 
 type UseComposerVoiceOptions = {
   /** Live draft; the finished session appends to its content. */
@@ -26,7 +150,7 @@ type UseComposerVoiceOptions = {
 
 export type UseComposerVoiceResult = {
   capture: CaptureSnapshot;
-  captureController: CaptureController;
+  captureController: ComposerCaptureControllerHandle;
   /** A session owns the composer: recording, transcribing, or lingering review. */
   voiceActive: boolean;
   /** Wall clock for the recording length, refreshed only while recording. */
@@ -44,29 +168,7 @@ export function useComposerVoice({
   updateContentRef,
 }: UseComposerVoiceOptions): UseComposerVoiceResult {
   const { t } = useI18n();
-  const [captureController] = useState(
-    () =>
-      new CaptureController({
-        microphone: openMicrophone,
-        status: getCaptureStatus,
-        socket: () =>
-          new WebSocket(
-            `${location.origin.replace(/^http/, "ws")}/api/app/capture/ws`,
-          ),
-        // Batch ASR (rollout §3.3): used only when /status reports a batch
-        // provider; the controller decides the mode per session.
-        batch: {
-          createSink: () => createCaptureAudioSink(),
-          transcribe: (audio, input) =>
-            transcribeCapturedAudio(audio, {
-              language: input.language,
-              startedAtMs: input.startedAtMs,
-              onProgress: input.onProgress,
-              signal: input.signal,
-            }),
-        },
-      }),
-  );
+  const [captureController] = useState(() => new LazyCaptureController());
   const capture = useSyncExternalStore(
     captureController.subscribe,
     captureController.getSnapshot,

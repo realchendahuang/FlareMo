@@ -23,13 +23,11 @@ export function registerPushRoutes(app: Hono<HonoBindings>) {
   // Web Push: expose the VAPID public key and manage the caller's subscriptions.
   app.get("/push/config", async (c) => {
     try {
-      const { user } = await getRequestContext(c);
+      const { db, user } = await getRequestContext(c);
       const keys = resolvePushKeys(c.env);
       return c.json({
         public_key: keys ? keys.publicKey : null,
-        subscriptions: (
-          await listPushSubscriptions((await getRequestContext(c)).db, user.id)
-        ).length,
+        subscriptions: (await listPushSubscriptions(db, user.id)).length,
       });
     } catch (error) {
       return jsonError(c, error);

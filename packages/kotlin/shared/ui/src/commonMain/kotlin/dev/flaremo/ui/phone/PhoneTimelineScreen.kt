@@ -26,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,17 +61,17 @@ internal fun PhoneTimelineScreen(
     memos: List<Memo>,
     tags: List<TagSummary>,
     selectedTag: String?,
-    draft: String,
+    draftState: MutableState<String>,
+    todayDate: String,
     syncState: SyncUiState?,
     isRefreshing: Boolean,
     onSelectTag: (String?) -> Unit,
     onRefresh: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenDetail: (Memo) -> Unit,
-    onOpenComposer: () -> Unit,
+    onOpenComposer: (String) -> Unit,
     onOpenConnect: () -> Unit,
-    onDraftChange: (String) -> Unit,
-    onQuickSend: () -> Unit,
+    onQuickSend: (String) -> Unit,
     onTogglePin: (Memo) -> Unit,
     onToggleArchive: (Memo) -> Unit,
     onCopy: (Memo) -> Unit,
@@ -80,7 +81,7 @@ internal fun PhoneTimelineScreen(
 ) {
     val colors = ToneTheme.colors
     val typography = ToneTheme.typography
-    val sections = remember(memos) { groupMemosByDay(memos) }
+    val sections = remember(memos, todayDate) { groupMemosByDay(memos, todayDate) }
 
     Column(modifier = modifier.fillMaxSize().background(colors.canvas)) {
         TimelineHeader(
@@ -153,7 +154,7 @@ internal fun PhoneTimelineScreen(
                             ToneEmptyState(
                                 message = "还没有记录",
                                 primaryLabel = "写下第一条记录",
-                                onPrimary = onOpenComposer,
+                                onPrimary = { onOpenComposer(draftState.value) },
                                 secondaryLabel = if (syncState?.connected == true) null else "连接实例",
                                 onSecondary = if (syncState?.connected == true) null else onOpenConnect,
                             )
@@ -203,6 +204,7 @@ internal fun PhoneTimelineScreen(
                             MemoCard(
                                 memo = memo,
                                 showPinnedBadge = section.key != "pinned",
+                                todayDate = todayDate,
                                 onClick = { onOpenDetail(memo) },
                                 onTagClick = { clickedTag ->
                                     onSelectTag(if (selectedTag == clickedTag) null else clickedTag)
@@ -219,10 +221,15 @@ internal fun PhoneTimelineScreen(
         }
 
         QuickComposerDock(
-            draft = draft,
-            onDraftChange = onDraftChange,
-            onExpand = onOpenComposer,
-            onSend = onQuickSend,
+            draftState = draftState,
+            onExpand = { onOpenComposer(draftState.value) },
+            onSend = {
+                val trimmed = draftState.value.trim()
+                if (trimmed.isNotEmpty()) {
+                    draftState.value = ""
+                    onQuickSend(trimmed)
+                }
+            },
         )
     }
 }
@@ -367,13 +374,13 @@ private fun TagFilterStrip(
 
 @Composable
 private fun QuickComposerDock(
-    draft: String,
-    onDraftChange: (String) -> Unit,
+    draftState: MutableState<String>,
     onExpand: () -> Unit,
     onSend: () -> Unit,
 ) {
     val colors = ToneTheme.colors
     val typography = ToneTheme.typography
+    val draft = draftState.value
     val hasContent = draft.isNotBlank()
 
     Column(
@@ -423,7 +430,7 @@ private fun QuickComposerDock(
                 }
                 BasicTextField(
                     value = draft,
-                    onValueChange = onDraftChange,
+                    onValueChange = { draftState.value = it },
                     textStyle = typography.input.copy(color = colors.ink),
                     cursorBrush = SolidColor(colors.ink),
                     maxLines = 4,

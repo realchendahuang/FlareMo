@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,21 +59,21 @@ fun MemoCard(
     onCopy: (() -> Unit)? = null,
     showFullDate: Boolean = false,
     showPinnedBadge: Boolean = true,
+    todayDate: String = localDateToday(),
     deleteLabel: String = "删除记录",
     onRestore: (() -> Unit)? = null,
 ) {
     val colors = ToneTheme.colors
     val radii = ToneTheme.radii
     val typography = ToneTheme.typography
-    val shape = RoundedCornerShape(radii.lg)
+    val shape = remember(radii.lg) { RoundedCornerShape(radii.lg) }
 
-    val timeLabel = remember(memo.createdAt, showFullDate) {
+    val timeLabel = remember(memo.createdAt, showFullDate, todayDate) {
         val localDate = isoToLocalDate(memo.createdAt)
         val localTime = isoToLocalTime(memo.createdAt)
-        val today = localDateToday()
         when {
             showFullDate -> "$localDate $localTime"
-            localDate == today -> localTime
+            localDate == todayDate -> localTime
             else -> "${localDate.drop(5)} $localTime"
         }
     }
@@ -171,37 +172,49 @@ fun MemoCard(
         }
 
         if (memo.tags.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(4.dp))
             FlowRow(
                 modifier = Modifier.padding(end = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                val tagShape = remember(radii.sm) { RoundedCornerShape(radii.sm) }
                 for (tag in memo.tags) {
-                    val tagModifier = Modifier
-                        .clip(RoundedCornerShape(radii.sm))
-                        .background(colors.subtle)
-                        .then(
-                            if (onTagClick != null) {
-                                Modifier
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = "筛选标签 $tag",
-                                    ) { onTagClick(tag) }
-                                    .semantics(mergeDescendants = true) {
-                                        contentDescription = "筛选标签 $tag"
-                                    }
-                            } else {
-                                Modifier
-                            },
+                    if (onTagClick != null) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 44.dp)
+                                .clip(tagShape)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "筛选标签 $tag",
+                                ) { onTagClick(tag) }
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = "筛选标签 $tag"
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "#$tag",
+                                style = typography.caption,
+                                color = colors.inkSecondary,
+                                modifier = Modifier
+                                    .clip(tagShape)
+                                    .background(colors.subtle)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "#$tag",
+                            style = typography.caption,
+                            color = colors.inkSecondary,
+                            modifier = Modifier
+                                .clip(tagShape)
+                                .background(colors.subtle)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                    Text(
-                        text = "#$tag",
-                        style = typography.caption,
-                        color = colors.inkSecondary,
-                        modifier = tagModifier,
-                    )
+                    }
                 }
             }
         }

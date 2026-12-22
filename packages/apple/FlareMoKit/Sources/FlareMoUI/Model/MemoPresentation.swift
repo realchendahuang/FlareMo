@@ -71,20 +71,71 @@ public struct MemoPresentation: Identifiable, Hashable, Sendable {
     }
 }
 
+/// 复用的 `DateFormatter` 缓存（避免列表滚动与 SwiftUI `body` 每次求值都分配新 `DateFormatter`）。
+@MainActor
+enum FMDateFormatterCache {
+    private static var cache: [String: DateFormatter] = [:]
+
+    static func string(
+        from date: Date,
+        zhFormat: String,
+        enFormat: String,
+        language: L10n.SupportedLanguage = L10n.language,
+        calendar: Calendar = .current
+    ) -> String {
+        let format = language == .zhHans ? zhFormat : enFormat
+        let localeID = language == .zhHans ? "zh_Hans_CN" : "en_US"
+        let tzID = calendar.timeZone.identifier
+        let key = "\(localeID)|\(tzID)|\(format)"
+        let formatter: DateFormatter
+        if let existing = cache[key] {
+            formatter = existing
+        } else {
+            let created = DateFormatter()
+            created.locale = Locale(identifier: localeID)
+            created.calendar = calendar
+            created.timeZone = calendar.timeZone
+            created.dateFormat = format
+            cache[key] = created
+            formatter = created
+        }
+        return formatter.string(from: date)
+    }
+}
+
 /// 时间显示。flomo 的规则：今天显示时分，今年显示月日，跨年补年份。
+@MainActor
 public enum MemoTimeLabel {
-    public static func string(for date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_CN")
+    public static func string(
+        for date: Date,
+        now: Date = .now,
+        calendar: Calendar = .current,
+        language: L10n.SupportedLanguage = L10n.language
+    ) -> String {
         if calendar.isDateInToday(date) {
-            formatter.dateFormat = "HH:mm"
-            return formatter.string(from: date)
+            return FMDateFormatterCache.string(
+                from: date,
+                zhFormat: "HH:mm",
+                enFormat: "HH:mm",
+                language: language,
+                calendar: calendar
+            )
         }
         if calendar.isDate(date, equalTo: now, toGranularity: .year) {
-            formatter.dateFormat = "M月d日"
-            return formatter.string(from: date)
+            return FMDateFormatterCache.string(
+                from: date,
+                zhFormat: "M月d日",
+                enFormat: "MMM d",
+                language: language,
+                calendar: calendar
+            )
         }
-        formatter.dateFormat = "yyyy年M月d日"
-        return formatter.string(from: date)
+        return FMDateFormatterCache.string(
+            from: date,
+            zhFormat: "yyyy年M月d日",
+            enFormat: "MMM d, yyyy",
+            language: language,
+            calendar: calendar
+        )
     }
 }

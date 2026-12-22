@@ -71,7 +71,6 @@ export function ImageLightbox({
   const count = images.length;
 
   // A new image (or a closed viewer) starts back at the fit view.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset keyed on the shown image
   useEffect(() => {
     setScale(MIN_SCALE);
     setIntrinsic(null);
@@ -250,8 +249,6 @@ export function ImageLightbox({
           </div>
 
           <div className="relative mt-2 min-h-0 flex-1">
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes from the keyboard */}
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-close & zoomed drag-to-pan */}
             <div
               className={cn(
                 "tone-input-focus tone-scrollbar flex size-full overflow-auto",

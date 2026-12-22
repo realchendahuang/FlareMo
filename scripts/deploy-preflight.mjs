@@ -9,6 +9,7 @@
 // keep the gate.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { inspectWorkerSecret } from "./sync-worker-secrets.mjs";
 
 const isCi = process.env.CI === "true" || process.env.CI === "1";
 
@@ -44,19 +45,16 @@ if (!existsSync("wrangler.jsonc")) {
     stdio: "inherit",
   });
 }
-const secret = process.env.BETTER_AUTH_SECRET?.trim();
-
-let problem;
-if (!secret || secret.length < 32) {
-  problem =
-    "BETTER_AUTH_SECRET must be set to a generated value of at least 32 characters before deployment.";
-} else if (/^(change[-_ ]?me|secret|password|test|dev)$/i.test(secret)) {
-  problem =
-    "BETTER_AUTH_SECRET still uses a known placeholder. Generate a unique production secret before deployment.";
-} else if (new Set(secret).size < 12) {
-  problem =
-    "BETTER_AUTH_SECRET has too little character diversity; generate a random secret.";
-}
+const inspection = inspectWorkerSecret(
+  "BETTER_AUTH_SECRET",
+  process.env.BETTER_AUTH_SECRET,
+);
+const problem =
+  inspection.status === "missing"
+    ? "BETTER_AUTH_SECRET must be set to a generated value of at least 32 characters before deployment."
+    : inspection.status === "invalid"
+      ? inspection.problem
+      : undefined;
 
 if (problem) {
   if (isCi) {

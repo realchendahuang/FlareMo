@@ -129,8 +129,8 @@ describe("FlareMo registration visibility and search scope", () => {
         env,
       ),
     );
-    expect(authorSearch.memos.map((memo) => memo.id).sort()).toEqual(
-      [authorPrivateId, authorTeamId].sort(),
+    expect(authorSearch.memos.map((memo) => memo.id).toSorted()).toEqual(
+      [authorPrivateId, authorTeamId].toSorted(),
     );
   });
 });

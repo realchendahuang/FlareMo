@@ -599,7 +599,7 @@ describe("FlareMo tasks API", () => {
         `http://flaremo.test/api/app/tasks/badges?memo_ids=${encodeURIComponent(memoName)}`,
       ),
     );
-    expect(badges.tasks.map((task) => task.title).sort()).toEqual([
+    expect(badges.tasks.map((task) => task.title).toSorted()).toEqual([
       "done",
       "overdue",
       "today",
@@ -649,7 +649,7 @@ describe("FlareMo tasks API", () => {
       await db.batch(inserts.slice(offset, offset + 50));
     }
 
-    const reversed = [...taskIds].reverse();
+    const reversed = [...taskIds].toReversed();
     const response = await fetchApp(
       "http://flaremo.test/api/app/tasks/reorder",
       {

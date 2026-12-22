@@ -148,18 +148,16 @@ object MarkdownParser {
         return blocks
     }
 
+    private val taskToggleRegex = Regex("""^(\s*[-*+]\s+\[)([ xX])(]\s+.*)$""")
+
     /** 切换指定行号的待办复选框状态（`- [ ]` <-> `- [x]`）。 */
     fun toggleTaskAtLine(markdown: String, lineIndex: Int): String {
         val lines = markdown.lines().toMutableList()
         if (lineIndex !in lines.indices) return markdown
         val line = lines[lineIndex]
-        val updated = when {
-            line.contains("[ ]") -> line.replaceFirst("[ ]", "[x]")
-            line.contains("[x]") -> line.replaceFirst("[x]", "[ ]")
-            line.contains("[X]") -> line.replaceFirst("[X]", "[ ]")
-            else -> line
-        }
-        lines[lineIndex] = updated
+        val match = taskToggleRegex.matchEntire(line) ?: return markdown
+        val nextMark = if (match.groupValues[2] == " ") "x" else " "
+        lines[lineIndex] = "${match.groupValues[1]}$nextMark${match.groupValues[3]}"
         return lines.joinToString("\n")
     }
 

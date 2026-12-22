@@ -61,7 +61,7 @@ const SITE_NAME = "FlareMo";
 const SITE_URL = "https://flaremo.app";
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
-export const LOCALE_PREFIX: Record<SupportedLocale, string> = {
+const LOCALE_PREFIX: Record<SupportedLocale, string> = {
   en: "",
   zh: "/zh",
   ja: "/ja",

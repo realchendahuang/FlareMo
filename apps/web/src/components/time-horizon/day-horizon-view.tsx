@@ -307,7 +307,6 @@ export function DayHorizonPureView({
                 )}
 
                 {/* Expanded Invisible Click/Hover Target */}
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: Hour tick hover interaction */}
                 <line
                   x1={cx + (rIn - 6) * cos}
                   y1={cy + (rIn - 6) * sin}

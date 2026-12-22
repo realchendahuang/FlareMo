@@ -161,7 +161,7 @@ export function FormatBubbleMenu({
 
   const formats = state?.formats ?? NO_ACTIVE_FORMATS;
   const currentHref = state?.href ?? "";
-  const collapsedInLink = Boolean(state?.empty && formats.link);
+  const collapsedInLink = (state?.empty ?? false) && formats.link;
 
   const openLinkEditor = () => {
     setHref(currentHref);

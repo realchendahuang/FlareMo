@@ -183,6 +183,27 @@ struct APITokenStoreTests {
         #expect(values.0 == "memos_pat_rotated")
         #expect(values.1 == "memos_pat_rotated")
         #expect(server.requestCount == 1, "并发刷新必须单飞，否则 refresh token 会互相作废")
+        // 并发等待方返回时，轮换后的 refresh token 必须已经落盘
+        let persisted = try #require(await store.snapshot())
+        #expect(persisted.refreshToken == "refresh-2")
+        #expect(await store.counters().save == 1)
+    }
+
+    @Test("TokenManager.clear：取消在途刷新，登出后不会把旧刷新结果写回存储")
+    func clearCancelsInFlightRefresh() async throws {
+        let server = APIStubServer()
+        server.enqueue(json: APIFixtures.rotatedTokens)
+        let clock = FakeClock(epoch)
+        let credentials = makeCredentials(
+            baseURL: server.baseURL, expiresAt: clock.now.addingTimeInterval(-1))
+        let store = InMemoryTokenStore(credentials)
+        let manager = makeManager(store: store, server: server, clock: clock)
+
+        try await manager.clear()
+        #expect(await store.snapshot() == nil)
+        await expectAPIError(.notAuthenticated) {
+            _ = try await manager.currentAccessToken()
+        }
     }
 
     @Test("TokenManager.forceRefresh：即使 token 还新鲜也强制轮换（401 后使用）")

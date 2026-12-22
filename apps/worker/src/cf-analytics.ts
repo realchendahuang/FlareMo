@@ -176,7 +176,7 @@ async function graphqlQuery(
   if (!response.ok) {
     throw new Error(`Cloudflare GraphQL API returned HTTP ${response.status}`);
   }
-  const payload = (await response.json()) as GraphQLResponse;
+  const payload = await response.json<GraphQLResponse>();
   if (payload.errors?.length) {
     throw new Error(payload.errors.map((error) => error.message).join("; "));
   }

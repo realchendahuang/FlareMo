@@ -80,6 +80,10 @@ function activeProviders(value: OauthCredentials) {
   return active;
 }
 
+function envHasOauthPair(id?: string, secret?: string) {
+  return Boolean(id?.trim() && secret?.trim());
+}
+
 oauthSettingsApi.get("/", async (c) => {
   try {
     const { db } = await getBrowserRequestContext(c);
@@ -99,14 +103,12 @@ oauthSettingsApi.get("/", async (c) => {
         unreadable = true;
       }
     }
-    const envHas = (id?: string, secret?: string) =>
-      Boolean(id?.trim() && secret?.trim());
     const source =
-      envHas(
+      envHasOauthPair(
         env.FLAREMO_OAUTH_GOOGLE_CLIENT_ID,
         env.FLAREMO_OAUTH_GOOGLE_CLIENT_SECRET,
       ) ||
-      envHas(
+      envHasOauthPair(
         env.FLAREMO_OAUTH_GITHUB_CLIENT_ID,
         env.FLAREMO_OAUTH_GITHUB_CLIENT_SECRET,
       )

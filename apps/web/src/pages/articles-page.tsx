@@ -158,7 +158,7 @@ export function ArticlesPage() {
 
   return (
     <WorkspaceLayout
-      header={({
+      renderHeader={({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,

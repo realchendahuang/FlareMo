@@ -116,4 +116,39 @@ class NetworkContractTest {
         assertEquals(listOf("工程"), entries[1].memo.tags)
         assertEquals(true, entries[1].reviewed)
     }
+
+    @Test
+    fun parseMemoResponseNormalizesUppercaseMemosStateAndVisibility() {
+        val normalJson = """
+            {
+              "name": "memos/0199aa00-0000-7000-8000-000000000301",
+              "content": "大写状态兼容",
+              "state": "NORMAL",
+              "visibility": "PRIVATE",
+              "create_time": "2026-12-20T01:00:00.000Z",
+              "update_time": "2026-12-20T01:00:00.000Z",
+              "version": 2
+            }
+        """.trimIndent()
+        val archivedJson = """
+            {
+              "name": "memos/0199aa00-0000-7000-8000-000000000302",
+              "content": "大写归档兼容",
+              "state": "ARCHIVED",
+              "visibility": "PUBLIC",
+              "create_time": "2026-12-20T01:00:00.000Z",
+              "update_time": "2026-12-20T01:00:00.000Z",
+              "version": 3
+            }
+        """.trimIndent()
+
+        val normal = HttpSyncTransport.parseMemoResponse(normalJson)
+        val archived = HttpSyncTransport.parseMemoResponse(archivedJson)
+        kotlin.test.assertNotNull(normal)
+        kotlin.test.assertNotNull(archived)
+        assertEquals("normal", normal.status)
+        assertEquals("private", normal.visibility)
+        assertEquals("archived", archived.status)
+        assertEquals("public", archived.visibility)
+    }
 }

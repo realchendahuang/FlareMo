@@ -6,11 +6,7 @@ import {
   connectPublicMemoRead,
   isPublicMemoReadMethod,
 } from "../memo-methods";
-import {
-  type ConnectContext,
-  type ConnectRequestContext,
-  getPublicInstanceContext,
-} from "../shared";
+import { type ConnectContext, getPublicInstanceContext } from "../shared";
 import { connectValue } from "../transport";
 import { memoService } from "./service-names";
 
@@ -58,7 +54,7 @@ export async function connectPublicRoute(
     return await connectInstanceMethod(
       c,
       optionalContext.user
-        ? (optionalContext as ConnectRequestContext)
+        ? optionalContext
         : await getPublicInstanceContext(c),
       method,
       body,

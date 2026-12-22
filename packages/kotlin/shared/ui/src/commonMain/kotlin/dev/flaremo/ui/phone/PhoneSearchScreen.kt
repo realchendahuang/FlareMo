@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,7 @@ import dev.flaremo.ui.theme.toneControlField
 internal fun PhoneSearchScreen(
     initialQuery: String,
     tags: List<TagSummary>,
-    onSearch: (query: String) -> List<Memo>,
+    onSearch: suspend (query: String) -> List<Memo>,
     onOpenDetail: (Memo) -> Unit,
     onTogglePin: (Memo) -> Unit,
     onToggleArchive: (Memo) -> Unit,
@@ -73,12 +74,21 @@ internal fun PhoneSearchScreen(
     val typography = ToneTheme.typography
     val radii = ToneTheme.radii
 
-    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var searchFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val trimmed = query.trim()
-    val results = remember(trimmed, revision) {
-        if (trimmed.isEmpty()) emptyList() else onSearch(trimmed)
+    var results by remember { mutableStateOf<List<Memo>>(emptyList()) }
+    var searchedQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(trimmed, revision) {
+        if (trimmed.isEmpty()) {
+            results = emptyList()
+            searchedQuery = ""
+        } else {
+            results = onSearch(trimmed)
+            searchedQuery = trimmed
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -191,7 +201,7 @@ internal fun PhoneSearchScreen(
                     }
                 }
             }
-        } else if (results.isEmpty()) {
+        } else if (results.isEmpty() && searchedQuery == trimmed) {
             ToneEmptyState(
                 message = "未找到与「$trimmed」匹配的记录",
                 primaryLabel = "清空搜索",

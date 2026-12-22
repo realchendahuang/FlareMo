@@ -49,7 +49,9 @@ describe("dev:hot worker proxy", () => {
     // The separator stays: "/share/…" is proxied, the SPA's own "/share" path
     // is not.
     const expected = workerFirst.map((path) => path.replace(/\*$/, ""));
-    expect(proxyPaths(viteConfigSource).sort()).toEqual([...expected].sort());
+    expect(proxyPaths(viteConfigSource).toSorted()).toEqual(
+      expected.toSorted(),
+    );
   });
 
   it("does not shadow frontend routes that share a prefix", () => {

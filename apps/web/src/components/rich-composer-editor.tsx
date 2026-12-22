@@ -1,10 +1,10 @@
 import type { AnyExtension } from "@tiptap/core";
-import Image from "@tiptap/extension-image";
+import { Image } from "@tiptap/extension-image";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-import Placeholder from "@tiptap/extension-placeholder";
+import { Placeholder } from "@tiptap/extension-placeholder";
 import { Markdown } from "@tiptap/markdown";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { StarterKit } from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
 import { FormatBubbleMenu } from "@/components/composer/format-bubble-menu";
 import { TagHighlight } from "@/components/tag-highlight-extension";

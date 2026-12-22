@@ -10,13 +10,12 @@ import {
   updateNotificationSchema,
 } from "@flaremo/contracts";
 import {
-  countMemoComments,
   createMemo,
   createMemoComment,
   deleteTag,
   getFlaremoUserNames,
   getMemoStats,
-  listAttachmentsForMemos,
+  hydrateMemoListMetadata,
   listMemoComments,
   listMemos,
   listMentionableTeamMembers,
@@ -59,32 +58,8 @@ export function registerMemoListRoutes(app: Hono<HonoBindings>) {
       const result = await listMemos(db, user, c.req.valid("query"), {
         celScanLimit: memoFilterScanLimit,
       });
-      const [creatorNames, attachments, commentCounts] = await Promise.all([
-        getFlaremoUserNames(
-          db,
-          result.memos.map((memo) => memo.userId),
-        ),
-        listAttachmentsForMemos(
-          db,
-          user,
-          result.memos.map((memo) => memo.id),
-        ),
-        countMemoComments(
-          db,
-          user,
-          result.memos.map((memo) => memo.id),
-        ),
-      ]);
-      const attachmentsByMemo = new Map<
-        string,
-        (typeof attachments)[number][]
-      >();
-      for (const attachment of attachments) {
-        if (!attachment.memoId) continue;
-        const current = attachmentsByMemo.get(attachment.memoId) ?? [];
-        current.push(attachment);
-        attachmentsByMemo.set(attachment.memoId, current);
-      }
+      const { creatorNames, attachmentsByMemo, commentCounts } =
+        await hydrateMemoListMetadata(db, user, result.memos);
       const response = memosToListResponse({
         ...result,
         attachmentsByMemo,

@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +75,7 @@ internal fun PhoneComposerScreen(
     val radii = ToneTheme.radii
     val haptic = LocalHapticFeedback.current
 
-    var contentField by remember(initialContent) {
+    var contentField by rememberSaveable(initialContent, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(
             TextFieldValue(
                 text = initialContent,
@@ -82,9 +83,9 @@ internal fun PhoneComposerScreen(
             ),
         )
     }
-    var selectedTags by remember(initialTags) { mutableStateOf(initialTags.distinct()) }
-    var newTagInput by remember { mutableStateOf("") }
-    var showTagField by remember { mutableStateOf(false) }
+    var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.distinct()) }
+    var newTagInput by rememberSaveable { mutableStateOf("") }
+    var showTagField by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
 
     val content = contentField.text
@@ -227,7 +228,8 @@ internal fun PhoneComposerScreen(
         val candidateTags = remember(existingTags, allTags) {
             existingTags.map { it.name }.filterNot { it in allTags }.take(10)
         }
-        val showAutocomplete = activeTagMatch != null && autocompleteTags.isNotEmpty()
+        val activeMatch = activeTagMatch
+        val showAutocomplete = activeMatch != null && autocompleteTags.isNotEmpty()
         if (showAutocomplete || allTags.isNotEmpty() || showTagField || candidateTags.isNotEmpty()) {
             Column(
                 modifier = Modifier
@@ -236,7 +238,7 @@ internal fun PhoneComposerScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (showAutocomplete && activeTagMatch != null) {
+                if (showAutocomplete) {
                     // `#` 实时标签自动补全条（原位替换常用标签行，零跳动）
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -249,7 +251,7 @@ internal fun PhoneComposerScreen(
                         ) { suggestion ->
                             Box(
                                 modifier = Modifier
-                                    .heightIn(min = 40.dp)
+                                    .heightIn(min = 44.dp)
                                     .clip(RoundedCornerShape(radii.pill))
                                     .background(colors.surface)
                                     .border(1.dp, colors.borderControl, RoundedCornerShape(radii.pill))
@@ -259,7 +261,7 @@ internal fun PhoneComposerScreen(
                                     ) {
                                         val (nextText, nextCursor) = TagExtractor.replaceActiveTag(
                                             text = contentField.text,
-                                            match = activeTagMatch,
+                                            match = activeMatch,
                                             tag = suggestion.name,
                                         )
                                         contentField = TextFieldValue(
@@ -286,38 +288,51 @@ internal fun PhoneComposerScreen(
                     if (allTags.isNotEmpty()) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             for (tag in allTags) {
                                 val removable = tag in selectedTags
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(radii.sm))
-                                        .background(colors.subtle)
-                                        .then(
-                                            if (removable) {
-                                                Modifier
-                                                    .clickable(
-                                                        role = Role.Button,
-                                                        onClickLabel = "移出标签 $tag",
-                                                    ) {
-                                                        selectedTags = selectedTags.filterNot { it == tag }
-                                                    }
-                                                    .semantics(mergeDescendants = true) {
-                                                        contentDescription = "移出标签 $tag"
-                                                    }
-                                            } else {
-                                                Modifier
+                                if (removable) {
+                                    Box(
+                                        modifier = Modifier
+                                            .heightIn(min = 44.dp)
+                                            .clip(RoundedCornerShape(radii.sm))
+                                            .clickable(
+                                                role = Role.Button,
+                                                onClickLabel = "移出标签 $tag",
+                                            ) {
+                                                selectedTags = selectedTags.filterNot { it == tag }
+                                            }
+                                            .semantics(mergeDescendants = true) {
+                                                contentDescription = "移出标签 $tag"
                                             },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "#$tag ×",
+                                            style = typography.caption,
+                                            color = colors.inkSecondary,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(radii.sm))
+                                                .background(colors.subtle)
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
                                         )
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = if (removable) "#$tag ×" else "#$tag",
-                                        style = typography.caption,
-                                        color = colors.inkSecondary,
-                                    )
+                                    }
+                                } else {
+                                    Box(
+                                        modifier = Modifier.heightIn(min = 44.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "#$tag",
+                                            style = typography.caption,
+                                            color = colors.inkSecondary,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(radii.sm))
+                                                .background(colors.subtle)
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -375,7 +390,7 @@ internal fun PhoneComposerScreen(
                             ) { tag ->
                                 Box(
                                     modifier = Modifier
-                                        .heightIn(min = 40.dp)
+                                        .heightIn(min = 44.dp)
                                         .clip(RoundedCornerShape(radii.pill))
                                         .background(colors.subtle)
                                         .clickable(role = Role.Button, onClickLabel = "添加标签 $tag") {

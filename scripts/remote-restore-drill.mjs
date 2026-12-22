@@ -390,7 +390,7 @@ function queryCounts(database, config, options = {}) {
 function tableColumns(database, table, config) {
   return query(database, `PRAGMA table_info(${quoteIdent(table)});`, config)
     .map((row) => String(row.name))
-    .sort((a, b) => a.localeCompare(b));
+    .toSorted((a, b) => a.localeCompare(b));
 }
 
 function quoteIdent(identifier) {

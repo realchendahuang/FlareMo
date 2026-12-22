@@ -13,8 +13,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { memo, useMemo, useState } from "react";
+import { lazy, memo, Suspense, useMemo, useState } from "react";
 import { getHourlyActivity, getMemoStats, listMemos } from "@/api";
+import { LazyErrorBoundary } from "@/components/lazy-error-boundary";
 import {
   SEGMENT_ACTIVE_CLASS,
   SEGMENT_CLASS,
@@ -45,15 +46,30 @@ import {
   yearOf,
 } from "@/lib/time-horizon";
 import { cn } from "@/lib/utils";
-import { DayHorizonPureView } from "./time-horizon/day-horizon-view";
 import { MonthHorizonPureView } from "./time-horizon/month-horizon-view";
 import type {
   DisplayMode,
   FlareMoTimeHorizonProps,
   TimeHorizonTab,
 } from "./time-horizon/shared";
-import { WeekHorizonPureView } from "./time-horizon/week-horizon-view";
-import { YearHorizonPureView } from "./time-horizon/year-horizon-view";
+
+// Default tab is "month"; defer Year/Week/Day views until the user switches
+// tabs so 24-hour energy stream and 365-day cluster code stay off `/` first load.
+const YearHorizonPureView = lazy(() =>
+  import("./time-horizon/year-horizon-view").then((module) => ({
+    default: module.YearHorizonPureView,
+  })),
+);
+const WeekHorizonPureView = lazy(() =>
+  import("./time-horizon/week-horizon-view").then((module) => ({
+    default: module.WeekHorizonPureView,
+  })),
+);
+const DayHorizonPureView = lazy(() =>
+  import("./time-horizon/day-horizon-view").then((module) => ({
+    default: module.DayHorizonPureView,
+  })),
+);
 
 export type {
   DisplayMode,
@@ -427,15 +443,24 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
                 onRetry={() => void yearStatsQuery.refetch()}
               />
             ) : (
-              <YearHorizonPureView
-                activity={yearActivity}
-                displayMode={displayMode}
-                today={today}
-                weekStart={weekStart}
-                year={currentYear}
-                onDrillToMonth={drillToMonth}
-                onHoverTip={setHoveredTip}
-              />
+              <LazyErrorBoundary
+                key={tab}
+                renderFallback={(retry) => (
+                  <HorizonQueryError onRetry={retry} />
+                )}
+              >
+                <Suspense fallback={<div className="min-h-[190px]" />}>
+                  <YearHorizonPureView
+                    activity={yearActivity}
+                    displayMode={displayMode}
+                    today={today}
+                    weekStart={weekStart}
+                    year={currentYear}
+                    onDrillToMonth={drillToMonth}
+                    onHoverTip={setHoveredTip}
+                  />
+                </Suspense>
+              </LazyErrorBoundary>
             ))}
 
           {/* MONTH VIEW: 7 Columns x 5~6 Rows of Solid Cohesive Heatmap Tiles */}
@@ -484,16 +509,25 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
                 onRetry={() => void weekHourlyQuery.refetch()}
               />
             ) : (
-              <WeekHorizonPureView
-                days={weekDays}
-                displayMode={displayMode}
-                hourlyData={weekHourlyQuery.data?.hours ?? []}
-                isLoading={weekHourlyQuery.isLoading}
-                selectedDay={selectedDay}
-                today={today}
-                onDrillToDay={drillToDay}
-                onHoverTip={setHoveredTip}
-              />
+              <LazyErrorBoundary
+                key={tab}
+                renderFallback={(retry) => (
+                  <HorizonQueryError onRetry={retry} />
+                )}
+              >
+                <Suspense fallback={<div className="min-h-[190px]" />}>
+                  <WeekHorizonPureView
+                    days={weekDays}
+                    displayMode={displayMode}
+                    hourlyData={weekHourlyQuery.data?.hours ?? []}
+                    isLoading={weekHourlyQuery.isLoading}
+                    selectedDay={selectedDay}
+                    today={today}
+                    onDrillToDay={drillToDay}
+                    onHoverTip={setHoveredTip}
+                  />
+                </Suspense>
+              </LazyErrorBoundary>
             ))}
 
           {/* DAY VIEW: 24-Hour Panoramic Energy Spectrum (Time Stream) */}
@@ -507,16 +541,27 @@ export const FlareMoTimeHorizon = memo(function FlareMoTimeHorizon({
                 }}
               />
             ) : (
-              <DayHorizonPureView
-                displayMode={displayMode}
-                hourlyData={dayHourlyQuery.data?.hours ?? []}
-                isLoading={dayHourlyQuery.isLoading || dayMemosQuery.isLoading}
-                memos={dayMemosQuery.data?.memos ?? []}
-                selectedDay={selectedDay}
-                today={today}
-                onHoverTip={setHoveredTip}
-                onJumpToTimeline={jumpToTimeline}
-              />
+              <LazyErrorBoundary
+                key={tab}
+                renderFallback={(retry) => (
+                  <HorizonQueryError onRetry={retry} />
+                )}
+              >
+                <Suspense fallback={<div className="min-h-[190px]" />}>
+                  <DayHorizonPureView
+                    displayMode={displayMode}
+                    hourlyData={dayHourlyQuery.data?.hours ?? []}
+                    isLoading={
+                      dayHourlyQuery.isLoading || dayMemosQuery.isLoading
+                    }
+                    memos={dayMemosQuery.data?.memos ?? []}
+                    selectedDay={selectedDay}
+                    today={today}
+                    onHoverTip={setHoveredTip}
+                    onJumpToTimeline={jumpToTimeline}
+                  />
+                </Suspense>
+              </LazyErrorBoundary>
             ))}
         </div>
       </div>

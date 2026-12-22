@@ -110,6 +110,10 @@ export function apply(ctx) {
   // 构造即把服务注册到 ctx.flaremo（与 SERVICE_KEY 一致），并参与 Gateway 导出。
   const runtime = new FlareMoRuntime(ctx)
 
+  ctx.effect(() => () => {
+    void runtime.shutdownEmbed()
+  }, 'dsh-flaremo: embed-proxy')
+
   ctx.effect(() => ctx.typert.register(TYPERT_MANIFEST), 'dsh-flaremo: typert manifest')
 
   // `/flaremo`：汇报状态 / 跑洞察；命令输出不进模型历史、不消耗 token。

@@ -74,11 +74,6 @@ export function truncate(text, limit) {
   return value.length <= limit ? value : `${value.slice(0, Math.max(0, limit - 1))}…`
 }
 
-/** 当前 ISO 时间。 */
-export function nowIso(clock) {
-  return new Date(clock()).toISOString()
-}
-
 /** 距某个 ISO 时间还有多少毫秒（已过期返回 <=0）。 */
 export function millisUntil(iso, clock) {
   const target = Date.parse(asText(iso))

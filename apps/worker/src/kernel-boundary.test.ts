@@ -140,7 +140,7 @@ function extractImportSpecifiers(source: string): string[] {
       specifiers.add(match[1] ?? "");
     }
   }
-  return [...specifiers].filter(Boolean).sort();
+  return [...specifiers].filter(Boolean).toSorted();
 }
 
 /** Reduce a specifier to its registry identity: "@scope/name" or "name". */

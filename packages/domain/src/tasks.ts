@@ -274,8 +274,7 @@ export async function listTasks(
     .limit(pageSize + 1);
 
   const page = rows.slice(0, pageSize);
-  const next =
-    rows.length > pageSize ? (page.at(-1) as TaskRow | undefined) : undefined;
+  const next = rows.length > pageSize ? page.at(-1) : undefined;
   return {
     tasks: page.map(taskToDto),
     nextPageToken: next
@@ -315,8 +314,8 @@ export async function getTaskReminderCounts(
     )
     .get();
   return {
-    due_today: Number(row?.due_today ?? 0),
-    overdue: Number(row?.overdue ?? 0),
+    due_today: row?.due_today ?? 0,
+    overdue: row?.overdue ?? 0,
   };
 }
 

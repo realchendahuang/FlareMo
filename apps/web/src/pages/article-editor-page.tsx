@@ -757,7 +757,7 @@ function ArticleToolbar({
     {
       icon: <Heading2Icon className="size-4" />,
       label: t("article.toolH2"),
-      state: "h2" as ArticleToolState,
+      state: "h2",
       run: run((editor) => {
         editor.chain().focus().toggleHeading({ level: 2 }).run();
       }),
@@ -765,7 +765,7 @@ function ArticleToolbar({
     {
       icon: <Heading3Icon className="size-4" />,
       label: t("article.toolH3"),
-      state: "h3" as ArticleToolState,
+      state: "h3",
       run: run((editor) => {
         editor.chain().focus().toggleHeading({ level: 3 }).run();
       }),
@@ -773,7 +773,7 @@ function ArticleToolbar({
     {
       icon: <BoldIcon className="size-4" />,
       label: t("article.toolBold"),
-      state: "bold" as ArticleToolState,
+      state: "bold",
       run: run((editor) => {
         editor.chain().focus().toggleBold().run();
       }),
@@ -781,7 +781,7 @@ function ArticleToolbar({
     {
       icon: <ItalicIcon className="size-4" />,
       label: t("article.toolItalic"),
-      state: "italic" as ArticleToolState,
+      state: "italic",
       run: run((editor) => {
         editor.chain().focus().toggleItalic().run();
       }),
@@ -789,7 +789,7 @@ function ArticleToolbar({
     {
       icon: <StrikethroughIcon className="size-4" />,
       label: t("article.toolStrike"),
-      state: "strike" as ArticleToolState,
+      state: "strike",
       run: run((editor) => {
         editor.chain().focus().toggleStrike().run();
       }),
@@ -797,7 +797,7 @@ function ArticleToolbar({
     {
       icon: <CodeIcon className="size-4" />,
       label: t("article.toolCode"),
-      state: "code" as ArticleToolState,
+      state: "code",
       run: run((editor) => {
         editor.chain().focus().toggleCode().run();
       }),
@@ -805,7 +805,7 @@ function ArticleToolbar({
     {
       icon: <ListIcon className="size-4" />,
       label: t("article.toolBulletList"),
-      state: "bulletList" as ArticleToolState,
+      state: "bulletList",
       run: run((editor) => {
         editor.chain().focus().toggleBulletList().run();
       }),
@@ -813,7 +813,7 @@ function ArticleToolbar({
     {
       icon: <ListOrderedIcon className="size-4" />,
       label: t("article.toolOrderedList"),
-      state: "orderedList" as ArticleToolState,
+      state: "orderedList",
       run: run((editor) => {
         editor.chain().focus().toggleOrderedList().run();
       }),
@@ -821,7 +821,7 @@ function ArticleToolbar({
     {
       icon: <ListTodoIcon className="size-4" />,
       label: t("article.toolTaskList"),
-      state: "taskList" as ArticleToolState,
+      state: "taskList",
       run: run((editor) => {
         editor.chain().focus().toggleTaskList().run();
       }),
@@ -829,7 +829,7 @@ function ArticleToolbar({
     {
       icon: <QuoteIcon className="size-4" />,
       label: t("article.toolQuote"),
-      state: "blockquote" as ArticleToolState,
+      state: "blockquote",
       run: run((editor) => {
         editor.chain().focus().toggleBlockquote().run();
       }),

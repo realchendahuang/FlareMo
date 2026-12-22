@@ -15,7 +15,9 @@ import dev.flaremo.core.network.SyncTransport
 import dev.flaremo.core.network.TokenPollResult
 import dev.flaremo.core.network.TokenVerificationResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 data class SavedInstanceInfo(
     val baseUrl: String,
@@ -76,12 +79,15 @@ class SyncController(
     private val databaseProvider: () -> FlareMoDatabase = { database },
     private val onInstanceChanged: (String?) -> Unit = {},
     private val onInstanceRemoved: (String) -> Unit = {},
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val activeDatabase: FlareMoDatabase
         get() = databaseProvider()
 
     private val syncMutex = Mutex()
     private val refreshMutex = Mutex()
+    @kotlin.concurrent.Volatile
+    private var workspaceEpoch: Long = 0L
 
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<SyncUiState> = _state.asStateFlow()
@@ -140,7 +146,7 @@ class SyncController(
         shouldSync: () -> Boolean = { true },
     ) {
         if (loopJob?.isActive == true) return
-        loopJob = scope.launch {
+        loopJob = scope.launch(ioDispatcher) {
             while (isActive) {
                 if (shouldSync()) {
                     runOnceNow()
@@ -155,16 +161,18 @@ class SyncController(
         loopJob = null
         connectJob?.cancel()
         connectJob = null
+        syncJob?.cancel()
+        syncJob = null
     }
 
     fun syncNow(scope: CoroutineScope) {
         if (syncJob?.isActive == true) return
-        syncJob = scope.launch { runOnceNow() }
+        syncJob = scope.launch(ioDispatcher) { runOnceNow() }
     }
 
     fun probeInstance(scope: CoroutineScope, rawBaseUrl: String) {
         val api = instanceApi ?: return
-        scope.launch {
+        scope.launch(ioDispatcher) {
             val normalized = InstanceUrls.normalize(rawBaseUrl) ?: return@launch
             when (val result = api.fetchInstanceInfo(normalized)) {
                 is InstanceProbeResult.Available -> _state.update { it.copy(instanceInfo = result.info) }
@@ -182,7 +190,7 @@ class SyncController(
         clientName: String = defaultClientName,
     ) {
         connectJob?.cancel()
-        connectJob = scope.launch {
+        connectJob = scope.launch(ioDispatcher) {
             val baseUrl = InstanceUrls.normalize(rawBaseUrl)
             if (baseUrl == null) {
                 fail("实例地址不合法，请输入完整域名或 URL")
@@ -282,7 +290,7 @@ class SyncController(
         onSuccess: () -> Unit = {},
     ) {
         connectJob?.cancel()
-        connectJob = scope.launch {
+        connectJob = scope.launch(ioDispatcher) {
             val baseUrl = InstanceUrls.normalize(rawBaseUrl)
             if (baseUrl == null) {
                 fail("实例地址不合法，请输入完整域名或 URL")
@@ -354,30 +362,39 @@ class SyncController(
 
     fun switchInstance(scope: CoroutineScope, baseUrl: String) {
         cancelPairing()
-        val selected = credentialsStore.selectActive(baseUrl) ?: return
-        onInstanceChanged(selected.normalizedBaseUrl)
-        val db = activeDatabase
-        _state.update {
-            it.copy(
-                connected = true,
-                baseUrl = selected.normalizedBaseUrl,
-                authMode = selected.authMode,
-                accountLabel = selected.accountLabel,
-                pendingCount = db.pendingOutboxCount(),
-                memoCount = db.countMemos(),
-                lastPullAtIso = db.lastPullAt(),
-                lastError = null,
-                instanceInfo = null,
-                instances = buildInstanceList(selected.normalizedBaseUrl),
-                workspaceRevision = it.workspaceRevision + 1,
-            )
+        syncJob?.cancel()
+        syncJob = null
+        workspaceEpoch += 1
+        scope.launch(ioDispatcher) {
+            val selected = credentialsStore.selectActive(baseUrl) ?: return@launch
+            onInstanceChanged(selected.normalizedBaseUrl)
+            val db = activeDatabase
+            _state.update {
+                it.copy(
+                    connected = true,
+                    baseUrl = selected.normalizedBaseUrl,
+                    authMode = selected.authMode,
+                    accountLabel = selected.accountLabel,
+                    syncing = false,
+                    pendingCount = db.pendingOutboxCount(),
+                    memoCount = db.countMemos(),
+                    lastPullAtIso = db.lastPullAt(),
+                    lastError = null,
+                    instanceInfo = null,
+                    instances = buildInstanceList(selected.normalizedBaseUrl),
+                    workspaceRevision = it.workspaceRevision + 1,
+                )
+            }
+            probeInstance(scope, selected.normalizedBaseUrl)
+            syncNow(scope)
         }
-        probeInstance(scope, selected.normalizedBaseUrl)
-        syncNow(scope)
     }
 
     fun removeInstance(baseUrl: String) {
         cancelPairing()
+        syncJob?.cancel()
+        syncJob = null
+        workspaceEpoch += 1
         val normalized = InstanceUrls.normalize(baseUrl) ?: baseUrl.trim().trimEnd('/')
         credentialsStore.remove(normalized)
         onInstanceRemoved(normalized)
@@ -420,6 +437,9 @@ class SyncController(
             return
         }
         cancelPairing()
+        syncJob?.cancel()
+        syncJob = null
+        workspaceEpoch += 1
         credentialsStore.clear()
         onInstanceChanged(null)
         val db = activeDatabase
@@ -444,115 +464,136 @@ class SyncController(
 
     suspend fun fetchOnlineReviewDeck(date: String, tzOffsetMinutes: Int): List<ReviewEntry>? {
         val api = instanceApi ?: return null
-        return runCatching {
-            withAutoRefresh { creds ->
-                api.fetchTodayReview(credentials = creds, date = date, tzOffsetMinutes = tzOffsetMinutes)
+        return withContext(ioDispatcher) {
+            try {
+                withAutoRefresh { creds ->
+                    api.fetchTodayReview(credentials = creds, date = date, tzOffsetMinutes = tzOffsetMinutes)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                null
             }
-        }.getOrNull()
+        }
     }
 
     fun syncReviewMark(scope: CoroutineScope, memoId: String, date: String, action: String) {
         val api = instanceApi ?: return
-        scope.launch {
-            runCatching {
+        scope.launch(ioDispatcher) {
+            try {
                 withAutoRefresh { creds ->
                     api.markReview(credentials = creds, memoId = memoId, date = date, action = action)
                 }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                // 离线或瞬时失败静默保留本地标记，不打断用户
             }
         }
     }
 
     // MARK: 单轮同步（`syncMutex` 串行）+ 单飞 401 自动刷新（`refreshMutex`）
 
-    suspend fun runOnceNow() = syncMutex.withLock {
-        val initialCreds = credentialsStore.load()
-        val db = activeDatabase
-        if (initialCreds == null) {
-            _state.update {
-                it.copy(
-                    connected = false,
-                    pendingCount = db.pendingOutboxCount(),
-                    memoCount = db.countMemos(),
-                    lastPullAtIso = db.lastPullAt(),
-                    instances = buildInstanceList(null),
-                )
-            }
-            return@withLock
-        }
-
-        _state.update { it.copy(syncing = true) }
-        try {
-            var credentials = ensureFreshCredentials(initialCreds, db)
-
-            if (_state.value.instanceInfo == null && instanceApi != null) {
-                val probe = instanceApi.fetchInstanceInfo(credentials.normalizedBaseUrl)
-                if (probe is InstanceProbeResult.Available) {
-                    _state.update { it.copy(instanceInfo = probe.info) }
+    suspend fun runOnceNow() = withContext(ioDispatcher) {
+        syncMutex.withLock {
+            val startEpoch = workspaceEpoch
+            val initialCreds = credentialsStore.load()
+            val db = activeDatabase
+            if (initialCreds == null) {
+                _state.update {
+                    it.copy(
+                        connected = false,
+                        pendingCount = db.pendingOutboxCount(),
+                        memoCount = db.countMemos(),
+                        lastPullAtIso = db.lastPullAt(),
+                        instances = buildInstanceList(null),
+                    )
                 }
+                return@withLock
             }
 
-            val summary = withAutoRefresh { activeCreds ->
-                credentials = activeCreds
-                SyncEngine(db, transportFactory(activeCreds)).runOnce()
-            }
+            _state.update { it.copy(syncing = true) }
+            try {
+                var credentials = initialCreds
 
-            val error = summary.pullError ?: summary.pushError
-            _state.update {
-                it.copy(
-                    connected = true,
-                    baseUrl = credentials.normalizedBaseUrl,
-                    authMode = credentials.authMode,
-                    accountLabel = credentials.accountLabel,
-                    syncing = false,
-                    pendingCount = db.pendingOutboxCount(),
-                    memoCount = db.countMemos(),
-                    lastSyncAtEpochMillis = db.currentEpochMillis(),
-                    lastPullAtIso = db.lastPullAt(),
-                    lastError = error,
-                    instances = buildInstanceList(credentials.normalizedBaseUrl),
-                )
-            }
-        } catch (error: CancellationException) {
-            _state.update { it.copy(syncing = false) }
-            throw error
-        } catch (_: ApiError.Unauthorized) {
-            _state.update {
-                it.copy(
-                    syncing = false,
-                    pendingCount = db.pendingOutboxCount(),
-                    memoCount = db.countMemos(),
-                    lastError = "登录凭据已失效，请在设置中重新配对或更新令牌",
-                )
-            }
-        } catch (error: Throwable) {
-            _state.update {
-                it.copy(
-                    syncing = false,
-                    pendingCount = db.pendingOutboxCount(),
-                    memoCount = db.countMemos(),
-                    lastError = NetworkErrorMessages.toUserMessage(error),
-                )
+                if (_state.value.instanceInfo == null && instanceApi != null) {
+                    val probe = instanceApi.fetchInstanceInfo(credentials.normalizedBaseUrl)
+                    if (probe is InstanceProbeResult.Available && workspaceEpoch == startEpoch) {
+                        _state.update { it.copy(instanceInfo = probe.info) }
+                    }
+                }
+
+                val summary = withAutoRefresh(startEpoch = startEpoch) { activeCreds ->
+                    credentials = activeCreds
+                    SyncEngine(db, transportFactory(activeCreds)).runOnce()
+                }
+
+                if (workspaceEpoch != startEpoch) return@withLock
+                val error = summary.pullError ?: summary.pushError
+                _state.update {
+                    it.copy(
+                        connected = true,
+                        baseUrl = credentials.normalizedBaseUrl,
+                        authMode = credentials.authMode,
+                        accountLabel = credentials.accountLabel,
+                        syncing = false,
+                        pendingCount = db.pendingOutboxCount(),
+                        memoCount = db.countMemos(),
+                        lastSyncAtEpochMillis = db.currentEpochMillis(),
+                        lastPullAtIso = db.lastPullAt(),
+                        lastError = error,
+                        instances = buildInstanceList(credentials.normalizedBaseUrl),
+                    )
+                }
+            } catch (error: CancellationException) {
+                _state.update { it.copy(syncing = false) }
+                throw error
+            } catch (_: ApiError.Unauthorized) {
+                if (workspaceEpoch != startEpoch) return@withLock
+                _state.update {
+                    it.copy(
+                        syncing = false,
+                        pendingCount = db.pendingOutboxCount(),
+                        memoCount = db.countMemos(),
+                        lastError = "登录凭据已失效，请在设置中重新配对或更新令牌",
+                    )
+                }
+            } catch (error: Throwable) {
+                if (workspaceEpoch != startEpoch) return@withLock
+                _state.update {
+                    it.copy(
+                        syncing = false,
+                        pendingCount = db.pendingOutboxCount(),
+                        memoCount = db.countMemos(),
+                        lastError = NetworkErrorMessages.toUserMessage(error),
+                    )
+                }
             }
         }
     }
 
+    private sealed interface RefreshOutcome {
+        data class Rotated(val credentials: InstanceCredentials) : RefreshOutcome
+        data class TransientFailure(val error: ApiError.Retryable) : RefreshOutcome
+        data object Unauthorized : RefreshOutcome
+    }
+
     /** 带单飞 401 自动刷新与一次重试的请求执行器。 */
-    private suspend fun <T> withAutoRefresh(block: suspend (InstanceCredentials) -> T): T {
+    private suspend fun <T> withAutoRefresh(
+        startEpoch: Long = workspaceEpoch,
+        block: suspend (InstanceCredentials) -> T,
+    ): T {
         val db = activeDatabase
         val current = credentialsStore.load() ?: throw ApiError.Unauthorized()
-        val prepared = ensureFreshCredentials(current, db)
+        val prepared = ensureFreshCredentials(current, db, startEpoch)
         return try {
             block(prepared)
         } catch (unauthorized: ApiError.Unauthorized) {
-            val refreshed = if (prepared.refreshToken != null) {
-                refreshSingleFlight(staleCredentials = prepared, db = db)
-            } else {
-                null
-            }
-            if (refreshed != null) {
-                block(refreshed)
-            } else {
-                throw unauthorized
+            if (prepared.refreshToken == null) throw unauthorized
+            when (val refreshed = refreshSingleFlight(staleCredentials = prepared, db = db, startEpoch = startEpoch)) {
+                is RefreshOutcome.Rotated -> block(refreshed.credentials)
+                is RefreshOutcome.TransientFailure -> throw refreshed.error
+                RefreshOutcome.Unauthorized -> throw unauthorized
             }
         }
     }
@@ -560,13 +601,17 @@ class SyncController(
     private suspend fun ensureFreshCredentials(
         credentials: InstanceCredentials,
         db: FlareMoDatabase,
+        startEpoch: Long,
     ): InstanceCredentials {
         val expiresAt = credentials.expiresAtEpochMillis
         if (credentials.refreshToken != null &&
             expiresAt != null &&
             expiresAt - db.currentEpochMillis() <= PROACTIVE_REFRESH_WINDOW_MS
         ) {
-            return refreshSingleFlight(staleCredentials = credentials, db = db) ?: credentials
+            return when (val outcome = refreshSingleFlight(staleCredentials = credentials, db = db, startEpoch = startEpoch)) {
+                is RefreshOutcome.Rotated -> outcome.credentials
+                is RefreshOutcome.TransientFailure, RefreshOutcome.Unauthorized -> credentials
+            }
         }
         return credentials
     }
@@ -574,24 +619,28 @@ class SyncController(
     /**
      * 单飞刷新令牌：
      * - 进入 [refreshMutex] 后先复查存储里的最新凭据；若其他协程已经完成轮换，直接复用最新令牌，绝不重复调用 refresh！
-     * - 拿到新一对令牌后第一时间落盘 [credentialsStore]。
+     * - 拿到新一对令牌后第一时间落盘 [credentialsStore]（前提是当前实例未被移除/切换）。
+     * - 区分瞬时网络故障（[RefreshOutcome.TransientFailure]）与明确 401/403（[RefreshOutcome.Unauthorized]），避免离线误报凭据失效。
      */
     private suspend fun refreshSingleFlight(
         staleCredentials: InstanceCredentials,
         db: FlareMoDatabase,
-    ): InstanceCredentials? = refreshMutex.withLock {
+        startEpoch: Long,
+    ): RefreshOutcome = refreshMutex.withLock {
+        if (workspaceEpoch != startEpoch) return@withLock RefreshOutcome.Unauthorized
         val latest = credentialsStore.load()
         if (latest != null &&
             latest.normalizedBaseUrl == staleCredentials.normalizedBaseUrl &&
             latest.accessToken != staleCredentials.accessToken
         ) {
-            return@withLock latest
+            return@withLock RefreshOutcome.Rotated(latest)
         }
         val target = latest?.takeIf { it.normalizedBaseUrl == staleCredentials.normalizedBaseUrl }
-            ?: staleCredentials
-        val refreshToken = target.refreshToken ?: return@withLock null
+            ?: return@withLock RefreshOutcome.Unauthorized
+        val refreshToken = target.refreshToken ?: return@withLock RefreshOutcome.Unauthorized
         return@withLock try {
             val issued = pairingClient.refresh(target.normalizedBaseUrl, refreshToken)
+            if (workspaceEpoch != startEpoch) return@withLock RefreshOutcome.Unauthorized
             val newExpiresAt = if (issued.expiresIn > 0) {
                 db.currentEpochMillis() + issued.expiresIn * 1000L
             } else {
@@ -603,11 +652,17 @@ class SyncController(
                 expiresAtEpochMillis = newExpiresAt,
             )
             credentialsStore.save(rotated)
-            rotated
+            RefreshOutcome.Rotated(rotated)
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Throwable) {
-            null
+        } catch (_: ApiError.Unauthorized) {
+            RefreshOutcome.Unauthorized
+        } catch (error: ApiError.Retryable) {
+            RefreshOutcome.TransientFailure(error)
+        } catch (error: Throwable) {
+            RefreshOutcome.TransientFailure(
+                ApiError.Retryable(NetworkErrorMessages.toUserMessage(error), error),
+            )
         }
     }
 

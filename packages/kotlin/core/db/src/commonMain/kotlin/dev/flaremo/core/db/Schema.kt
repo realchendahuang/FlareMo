@@ -73,6 +73,11 @@ internal object Schema {
         )
     """
 
+    const val CREATE_OUTBOX_ENTITY_OP_INDEX = """
+        CREATE INDEX IF NOT EXISTS outbox_entity_op_idx
+        ON outbox (entity_id, op)
+    """
+
     /** 单行水位：`seq` 覆盖四类实体的一个单调游标；`generation` 是换代标记。 */
     const val CREATE_SYNC_STATE = """
         CREATE TABLE IF NOT EXISTS sync_state (
@@ -97,6 +102,11 @@ internal object Schema {
             updated_at  TEXT NOT NULL,
             PRIMARY KEY (memo_id, review_date, action)
         )
+    """
+
+    const val CREATE_REVIEW_MARKS_DATE_ACTION_INDEX = """
+        CREATE INDEX IF NOT EXISTS review_marks_date_action_idx
+        ON review_marks (review_date, action)
     """
 
     /** 通用键值设置（实例级非秘密同步元数据）。 */

@@ -107,6 +107,64 @@ struct IOSFeatureCoreTests {
         #expect(requests[2].path == "/api/app/memos/0199aa00-0000-7000-8000-000000000001/comments")
     }
 
+    @Test("URLSessionSyncTransport：401 刷新遇瞬态网络错误返回 .retryable 而非误判 .unauthorized；非 push 404 不泄漏内部错误")
+    func transport401NetworkErrorIsRetryableAndFetch404MapsToSyncError() async throws {
+        let server = APIStubServer()
+        server.enqueue(appError: "Unauthorized", status: 401)
+        let transportOfflineRefresh = URLSessionSyncTransport(
+            configuration: SyncHTTPConfiguration(
+                baseURL: server.baseURL,
+                accessToken: { "token-old" },
+                onUnauthorizedRefresh: { throw FlareMoAPIError.transport("offline") },
+                session: server.makeSession()
+            )
+        )
+        do {
+            _ = try await transportOfflineRefresh.fetchChanges(since: 0, limit: 10)
+            Issue.record("应当抛出 SyncError.retryable")
+        } catch let error as SyncError {
+            guard case .retryable = error else {
+                Issue.record("断网刷新失败不应误判为 \(error)")
+                return
+            }
+        }
+
+        // fetchChanges 遇到 404 必须抛出 SyncError.retryable，不能泄漏内部 SyncHTTPFailure
+        server.enqueue(appError: "Not Found", status: 404)
+        let transport404 = URLSessionSyncTransport(
+            configuration: SyncHTTPConfiguration(
+                baseURL: server.baseURL,
+                accessToken: { "token-ok" },
+                session: server.makeSession()
+            )
+        )
+        do {
+            _ = try await transport404.fetchChanges(since: 0, limit: 10)
+            Issue.record("应当抛出 SyncError.retryable")
+        } catch let error as SyncError {
+            guard case .retryable(let message) = error else {
+                Issue.record("期望 .retryable，实际 \(error)")
+                return
+            }
+            #expect(message.contains("404"))
+        }
+
+        // 取消必须透传 CancellationError
+        let transportCancel = URLSessionSyncTransport(
+            configuration: SyncHTTPConfiguration(
+                baseURL: server.baseURL,
+                accessToken: { throw CancellationError() },
+                session: server.makeSession()
+            )
+        )
+        do {
+            _ = try await transportCancel.fetchChanges(since: 0, limit: 10)
+            Issue.record("应当透传 CancellationError")
+        } catch is CancellationError {
+            // 预期
+        }
+    }
+
     @Test("PAT 凭据直连验证与 v1→v2 多实例迁移")
     func patConnectAndMultiInstanceMigration() async throws {
         let server = APIStubServer()

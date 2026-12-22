@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,7 +83,7 @@ internal fun PhoneDetailScreen(
     val focusManager = LocalFocusManager.current
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
-    var commentDraft by remember { mutableStateOf("") }
+    var commentDraft by rememberSaveable(memo.id) { mutableStateOf("") }
     val renderedBody = remember(memo.content, memo.tags) {
         if (memo.tags.isNotEmpty()) {
             TagExtractor.stripTrailingTagOnlyLines(memo.content)
@@ -161,23 +162,25 @@ internal fun PhoneDetailScreen(
                     for (tag in memo.tags) {
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 36.dp)
+                                .heightIn(min = 44.dp)
                                 .clip(RoundedCornerShape(radii.sm))
-                                .background(colors.subtle)
                                 .clickable(
                                     role = Role.Button,
                                     onClickLabel = "搜索标签 $tag",
                                 ) { onTagClick(tag) }
                                 .semantics(mergeDescendants = true) {
                                     contentDescription = "搜索标签 $tag"
-                                }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = "#$tag",
                                 style = typography.caption,
                                 color = colors.inkSecondary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(radii.sm))
+                                    .background(colors.subtle)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
                             )
                         }
                     }

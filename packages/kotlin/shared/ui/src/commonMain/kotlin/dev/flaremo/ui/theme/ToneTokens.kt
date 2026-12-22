@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -149,6 +148,41 @@ data class ToneTypography(
     ),
 )
 
+private fun buildToneColors(base: FlareMoColors, dark: Boolean): ToneColors = ToneColors(
+    isDark = dark,
+    canvas = base.canvas,
+    surface = base.surface,
+    subtle = base.surfaceSubtle,
+    elevated = base.surfaceElevated,
+    ink = base.ink,
+    inkSecondary = base.inkSecondary,
+    inkMuted = base.inkMuted,
+    inkFaint = base.inkFaint,
+    border = base.border,
+    borderControl = base.borderControl,
+    specularTop = base.specularTop,
+    primaryAction = base.purePrimary,
+    onPrimaryAction = base.onPurePrimary,
+    accent = base.brandAccent,
+    onAccent = base.onBrandAccent,
+    danger = base.danger,
+    onDanger = base.onDanger,
+    dangerInk = base.dangerInk,
+    dangerSoft = base.dangerSoft,
+    dangerBorder = base.dangerBorder,
+    // Snackbar 在亮/暗双模均用高对比深墨底 + brand400 (#FB794A，对比度 > 6.2:1 远超 AA 4.5:1)
+    snackbarBg = if (dark) base.surfaceElevated else base.purePrimary,
+    snackbarInk = if (dark) base.ink else base.onPurePrimary,
+    snackbarAction = base.brand400,
+    successEmphasis = base.successEmphasis,
+    warningEmphasis = base.warningEmphasis,
+    infoEmphasis = base.infoEmphasis,
+    overlayBar = base.overlayBar,
+)
+
+private val ToneLightColors: ToneColors = buildToneColors(FlareMoLightColors, dark = false)
+private val ToneDarkColors: ToneColors = buildToneColors(FlareMoDarkColors, dark = true)
+
 object ToneTheme {
     val typography: ToneTypography = ToneTypography()
 
@@ -168,40 +202,10 @@ object ToneTheme {
     val colors: ToneColors
         @Composable
         @ReadOnlyComposable
-        get() {
-            val base = FlareMoTheme.colors
-            val dark = base.canvas == FlareMoDarkColors.canvas
-            return ToneColors(
-                isDark = dark,
-                canvas = base.canvas,
-                surface = base.surface,
-                subtle = base.surfaceSubtle,
-                elevated = base.surfaceElevated,
-                ink = base.ink,
-                inkSecondary = base.inkSecondary,
-                inkMuted = base.inkMuted,
-                inkFaint = base.inkFaint,
-                border = base.border,
-                borderControl = base.borderControl,
-                specularTop = base.specularTop,
-                primaryAction = base.purePrimary,
-                onPrimaryAction = base.onPurePrimary,
-                accent = base.brandAccent,
-                onAccent = base.onBrandAccent,
-                danger = base.danger,
-                onDanger = base.onDanger,
-                dangerInk = base.dangerInk,
-                dangerSoft = base.dangerSoft,
-                dangerBorder = base.dangerBorder,
-                // Snackbar 在亮/暗双模均用高对比深墨底 + brand400 (#FB794A，对比度 > 6.2:1 远超 AA 4.5:1)
-                snackbarBg = if (dark) base.surfaceElevated else base.purePrimary,
-                snackbarInk = if (dark) base.ink else base.onPurePrimary,
-                snackbarAction = base.brand400,
-                successEmphasis = base.successEmphasis,
-                warningEmphasis = base.warningEmphasis,
-                infoEmphasis = base.infoEmphasis,
-                overlayBar = base.overlayBar,
-            )
+        get() = if (FlareMoTheme.colors.canvas == FlareMoDarkColors.canvas) {
+            ToneDarkColors
+        } else {
+            ToneLightColors
         }
 }
 
@@ -232,9 +236,9 @@ fun Modifier.toneControlField(
     colors: ToneColors,
     focused: Boolean = false,
     shape: Shape = RoundedCornerShape(10.dp),
-): Modifier = composed {
+): Modifier {
     val strokeColor = if (focused) colors.ink else colors.borderControl
-    this
+    return this
         .clip(shape)
         .background(colors.surface)
         .border(1.dp, strokeColor, shape)

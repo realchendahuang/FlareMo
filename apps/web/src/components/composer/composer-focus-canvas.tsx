@@ -284,7 +284,6 @@ export function ComposerFocusCanvas({
             />
 
             {/* Main Canvas Area */}
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: Focus editor when clicking blank paper area */}
             <div
               className="tone-scrollbar relative mx-auto flex w-full max-w-2xl flex-1 cursor-text flex-col min-h-0 overflow-y-auto px-5 pt-8 pb-5 sm:px-8 sm:pt-14"
               onMouseDown={(event) => {
@@ -295,7 +294,6 @@ export function ComposerFocusCanvas({
               }}
             >
               {/* TipTap Fullscreen Editor */}
-              {/* biome-ignore lint/a11y/noStaticElementInteractions: Focus editor when clicking blank paper area */}
               <div
                 className="relative flex flex-1 cursor-text flex-col min-h-0"
                 ref={editorBoxRef}
@@ -401,7 +399,7 @@ export function ComposerFocusCanvas({
                   canSubmit={canSubmit}
                   isPending={isPending}
                   isUploadingImages={isUploadingImages}
-                  showVisibility={Boolean(showVisibility)}
+                  showVisibility={showVisibility}
                   voiceActive={voiceActive}
                   visibility={draft.visibility}
                   onVisibilityChange={(visibility) => {

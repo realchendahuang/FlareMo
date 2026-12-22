@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,12 +67,12 @@ internal fun PhoneConnectScreen(
     val radii = ToneTheme.radii
     val focusManager = LocalFocusManager.current
 
-    var baseUrl by remember { mutableStateOf(syncState?.baseUrl ?: "https://flaremo.kosx.ai") }
+    var baseUrl by rememberSaveable { mutableStateOf(syncState?.baseUrl.orEmpty()) }
     var urlFocused by remember { mutableStateOf(false) }
-    var showPatSection by remember { mutableStateOf(false) }
+    var showPatSection by rememberSaveable { mutableStateOf(false) }
     var patToken by remember { mutableStateOf("") }
     var patFocused by remember { mutableStateOf(false) }
-    var maskToken by remember { mutableStateOf(true) }
+    var maskToken by rememberSaveable { mutableStateOf(true) }
     val connecting = syncState?.connecting == true
 
     PlatformBackHandler(enabled = true) {
@@ -259,15 +260,26 @@ internal fun PhoneConnectScreen(
                                     color = colors.inkSecondary,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Text(
-                                    text = if (maskToken) "显示" else "隐藏",
-                                    style = typography.label,
-                                    color = colors.inkMuted,
+                                Box(
                                     modifier = Modifier
+                                        .heightIn(min = 44.dp)
                                         .clip(RoundedCornerShape(radii.sm))
-                                        .clickable(role = Role.Button) { maskToken = !maskToken }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                )
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClickLabel = if (maskToken) "显示令牌" else "隐藏令牌",
+                                        ) { maskToken = !maskToken }
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = if (maskToken) "显示令牌" else "隐藏令牌"
+                                        }
+                                        .padding(horizontal = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = if (maskToken) "显示" else "隐藏",
+                                        style = typography.label,
+                                        color = colors.inkMuted,
+                                    )
+                                }
                             }
                             Box(
                                 modifier = Modifier

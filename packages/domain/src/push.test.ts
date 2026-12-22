@@ -196,7 +196,7 @@ describe("web push", () => {
       await crypto.subtle.decrypt(
         { name: "AES-GCM", iv: nonce as unknown as BufferSource },
         aesKey,
-        ciphertext as unknown as BufferSource,
+        ciphertext,
       ),
     );
     // RFC 8291 padding: 0x02 delimiter then the JSON payload.
@@ -330,7 +330,7 @@ describe("web push", () => {
     });
     const endpoints = (await listPushSubscriptions(db, user.id))
       .map((row) => row.endpoint)
-      .sort();
+      .toSorted();
     expect(endpoints).toEqual([
       "https://push.example/live",
       "https://push.example/server-error",

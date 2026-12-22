@@ -10,6 +10,21 @@ class Socket {
   onerror: (() => void) | null = null;
   send = vi.fn();
   close = vi.fn();
+  addEventListener(
+    type: "open" | "message" | "close" | "error",
+    listener: (e: { data: string }) => void,
+    options?: { signal?: AbortSignal },
+  ) {
+    const key = `on${type}` as const;
+    this[key] = listener as never;
+    options?.signal?.addEventListener(
+      "abort",
+      () => {
+        if (this[key] === listener) this[key] = null;
+      },
+      { once: true },
+    );
+  }
   message(data: object) {
     this.onmessage?.({ data: JSON.stringify(data) });
   }
@@ -519,7 +534,7 @@ describe("voice capture controller — batch mode", () => {
     s.controller.resume();
     s.frame();
     const pushes = s.sink.push.mock.calls.map(([frame]) =>
-      new Uint8Array(frame as ArrayBuffer).every((byte) => byte === 0),
+      new Uint8Array(frame).every((byte) => byte === 0),
     );
     // First and last frames carry real audio; the paused one is silence.
     expect(pushes).toEqual([false, true, false]);

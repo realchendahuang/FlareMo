@@ -1,7 +1,7 @@
 import {
   DEFAULT_MEMO_FILTER_SCAN_LIMIT,
   parseMemoFilterScanLimit,
-} from "@flaremo/domain";
+} from "@flaremo/domain/memos-helpers";
 import type { FlareMoEnv } from "./env";
 
 /**

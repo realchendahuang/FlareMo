@@ -77,7 +77,7 @@ describe("current Memos wire adapter", () => {
       ...memo,
       id: "memos/two",
       content: "related",
-    } as MemoRow;
+    };
     const relation = {
       memoId: memo.id,
       relatedMemoId: relatedMemo.id,

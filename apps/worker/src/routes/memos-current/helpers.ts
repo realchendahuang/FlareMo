@@ -207,7 +207,7 @@ function unwrapNestedBody<T extends Record<string, unknown>>(
   key: keyof T,
 ): T {
   const nested = isRecord(body[key]) ? body[key] : undefined;
-  return (nested ? { ...body, ...nested } : { ...body }) as T;
+  return nested ? { ...body, ...nested } : { ...body };
 }
 
 export function unwrapMemoBody(body: z.infer<typeof currentMemoBodySchema>) {
@@ -384,22 +384,6 @@ export async function signOutCookieSession(
   return await createFlareMoAuth(c.env, db).handler(request);
 }
 
-/**
- * The default `/api/v1` representation is the current Memos protobuf-JSON
- * shape. The previous FlareMo snake_case surface remains available by sending
- * `X-FlareMo-Wire: legacy` (or the matching vendor Accept value); the route
- * then falls through to the original handler mounted after this app.
- */
-export function isLegacyWireRequest(c: {
-  req: { header(name: string): string | undefined };
-}) {
-  return (
-    c.req.header("x-flaremo-wire")?.toLowerCase() === "legacy" ||
-    c.req
-      .header("accept")
-      ?.toLowerCase()
-      .includes("application/vnd.flaremo.legacy+json") === true
-  );
-}
+export { isLegacyWireRequest } from "../../memos-compat/wire";
 
 export { isRecord };

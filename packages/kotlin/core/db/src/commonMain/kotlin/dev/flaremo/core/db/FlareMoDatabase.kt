@@ -40,7 +40,7 @@ class FlareMoDatabase(private val path: String) {
 
     private fun configure() {
         exec("PRAGMA journal_mode=WAL")
-        exec("PRAGMA synchronous=FULL")
+        exec("PRAGMA synchronous=NORMAL")
         exec("PRAGMA foreign_keys=ON")
         exec("PRAGMA busy_timeout=5000")
         exec("PRAGMA temp_store=MEMORY")
@@ -71,9 +71,11 @@ class FlareMoDatabase(private val path: String) {
         exec(Schema.CREATE_MEMO_RELATIONS)
         exec(Schema.CREATE_MEMO_RELATIONS_PARENT_INDEX)
         exec(Schema.CREATE_OUTBOX)
+        exec(Schema.CREATE_OUTBOX_ENTITY_OP_INDEX)
         exec(Schema.CREATE_SYNC_STATE)
         exec(Schema.SEED_SYNC_STATE)
         exec(Schema.CREATE_REVIEW_MARKS)
+        exec(Schema.CREATE_REVIEW_MARKS_DATE_ACTION_INDEX)
         exec(Schema.CREATE_APP_SETTINGS)
 
         ftsAvailable = runCatching {
@@ -266,10 +268,42 @@ class FlareMoDatabase(private val path: String) {
             addAll(parsed.tags)
         }.distinct()
 
+        val bindings = mutableListOf<(SQLiteStatement, Int) -> Unit>()
+        val sql = buildSearchSqlLocked(
+            parsed = parsed,
+            requiredTags = requiredTags,
+            allowFts = ftsAvailable,
+            bindings = bindings,
+        )
+        runCatching {
+            queryMemosLocked(sql) { stmt ->
+                bindings.forEachIndexed { idx, binder -> binder(stmt, idx + 1) }
+                stmt.bindInt(bindings.size + 1, limit)
+            }
+        }.getOrElse {
+            val fallbackBindings = mutableListOf<(SQLiteStatement, Int) -> Unit>()
+            val fallbackSql = buildSearchSqlLocked(
+                parsed = parsed,
+                requiredTags = requiredTags,
+                allowFts = false,
+                bindings = fallbackBindings,
+            )
+            queryMemosLocked(fallbackSql) { stmt ->
+                fallbackBindings.forEachIndexed { idx, binder -> binder(stmt, idx + 1) }
+                stmt.bindInt(fallbackBindings.size + 1, limit)
+            }
+        }
+    }
+
+    private fun buildSearchSqlLocked(
+        parsed: dev.flaremo.core.model.ParsedSearchQuery,
+        requiredTags: List<String>,
+        allowFts: Boolean,
+        bindings: MutableList<(SQLiteStatement, Int) -> Unit>,
+    ): String {
         val whereClauses = mutableListOf(
             "NOT EXISTS (SELECT 1 FROM memo_relations r WHERE r.memo_id = m.id AND r.type = 'comment')",
         )
-        val bindings = mutableListOf<(SQLiteStatement, Int) -> Unit>()
 
         when (parsed.scope) {
             SearchScope.ACTIVE_AND_ARCHIVED -> {
@@ -297,7 +331,7 @@ class FlareMoDatabase(private val path: String) {
         }
 
         for (term in parsed.terms) {
-            val useFts = ftsAvailable && term.length >= 3 && !term.all { !it.isLetterOrDigit() }
+            val useFts = allowFts && term.length >= 3 && !term.all { !it.isLetterOrDigit() }
             if (useFts) {
                 val ftsLiteral = "\"${term.replace("\"", "\"\"")}\""
                 whereClauses += "m.id IN (SELECT memo_id FROM memos_fts WHERE memos_fts MATCH ?)"
@@ -310,7 +344,7 @@ class FlareMoDatabase(private val path: String) {
             }
         }
 
-        val sql = """
+        return """
             SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at,
                    (SELECT COUNT(*) FROM memo_relations r
                     JOIN memos c ON c.id = r.memo_id
@@ -321,56 +355,6 @@ class FlareMoDatabase(private val path: String) {
             ORDER BY m.pinned DESC, m.created_at DESC, m.id DESC
             LIMIT ?
         """
-        runCatching {
-            queryMemosLocked(sql) { stmt ->
-                bindings.forEachIndexed { idx, binder -> binder(stmt, idx + 1) }
-                stmt.bindInt(bindings.size + 1, limit)
-            }
-        }.getOrElse {
-            searchMemosWithLikeFallbackLocked(parsed, requiredTags, limit)
-        }
-    }
-
-    private fun searchMemosWithLikeFallbackLocked(
-        parsed: dev.flaremo.core.model.ParsedSearchQuery,
-        requiredTags: List<String>,
-        limit: Int,
-    ): List<Memo> {
-        val whereClauses = mutableListOf(
-            "NOT EXISTS (SELECT 1 FROM memo_relations r WHERE r.memo_id = m.id AND r.type = 'comment')",
-        )
-        val bindings = mutableListOf<(SQLiteStatement, Int) -> Unit>()
-
-        when (parsed.scope) {
-            SearchScope.ACTIVE_AND_ARCHIVED -> whereClauses += "m.status IN ('normal', 'archived') AND m.deleted_at IS NULL"
-            SearchScope.TIMELINE -> whereClauses += "m.status = 'normal' AND m.deleted_at IS NULL"
-            SearchScope.ARCHIVE -> whereClauses += "m.status = 'archived' AND m.deleted_at IS NULL"
-            SearchScope.TRASH -> whereClauses += "(m.status = 'trashed' OR m.deleted_at IS NOT NULL)"
-        }
-        if (parsed.pinnedOnly) whereClauses += "m.pinned = 1"
-        for (requiredTag in requiredTags) {
-            val escaped = escapeLike(requiredTag.lowercase())
-            whereClauses += "(LOWER('\n' || m.tags || '\n') LIKE ? ESCAPE '\\' OR LOWER('\n' || m.tags || '\n') LIKE ? ESCAPE '\\')"
-            bindings += { stmt, idx -> stmt.bindText(idx, "%\n$escaped\n%") }
-            bindings += { stmt, idx -> stmt.bindText(idx, "%\n$escaped/%") }
-        }
-        for (term in parsed.terms) {
-            val likePattern = "%${escapeLike(term.lowercase())}%"
-            whereClauses += "(LOWER(m.content) LIKE ? ESCAPE '\\' OR LOWER(m.tags) LIKE ? ESCAPE '\\')"
-            bindings += { stmt, idx -> stmt.bindText(idx, likePattern) }
-            bindings += { stmt, idx -> stmt.bindText(idx, likePattern) }
-        }
-        val sql = """
-            SELECT m.id, m.content, m.pinned, m.tags, m.created_at, m.updated_at, m.status, m.deleted_at, 0
-            FROM memos m
-            WHERE ${whereClauses.joinToString(" AND ")}
-            ORDER BY m.pinned DESC, m.created_at DESC, m.id DESC
-            LIMIT ?
-        """
-        return queryMemosLocked(sql) { stmt ->
-            bindings.forEachIndexed { idx, binder -> binder(stmt, idx + 1) }
-            stmt.bindInt(bindings.size + 1, limit)
-        }
     }
 
     // MARK: 评论（`memo_relations`）
@@ -599,12 +583,37 @@ class FlareMoDatabase(private val path: String) {
                 for (rel in relations) {
                     stmt.bindText(1, rel.memoId)
                     stmt.bindText(2, rel.relatedMemoId)
-                    stmt.bindText(3, rel.type)
+                    stmt.bindText(3, rel.type.lowercase())
                     stmt.bindText(4, rel.createdAt)
                     stmt.bindText(5, rel.updatedAt)
                     stmt.step()
                     stmt.reset()
                     stmt.clearBindings()
+                }
+            } finally {
+                stmt.close()
+            }
+            exec("COMMIT")
+        } catch (error: Throwable) {
+            exec("ROLLBACK")
+            throw error
+        }
+    }
+
+    /** 删除服务端已移除的关联关系（`sync_changes` 中 `entity='relation'` 的 `entity_id` 即子记录 `memo_id`）。 */
+    fun deleteRemoteRelations(memoIds: List<String>): Unit = dbLock.withLock {
+        if (memoIds.isEmpty()) return@withLock
+        exec("BEGIN IMMEDIATE")
+        try {
+            val stmt = connection.prepare("DELETE FROM memo_relations WHERE memo_id = ?")
+            try {
+                for (rawId in memoIds) {
+                    for (candidate in idCandidates(rawId)) {
+                        stmt.bindText(1, candidate)
+                        stmt.step()
+                        stmt.reset()
+                        stmt.clearBindings()
+                    }
                 }
             } finally {
                 stmt.close()
@@ -1216,10 +1225,6 @@ class FlareMoDatabase(private val path: String) {
         queryScalarText("SELECT last_pull_at FROM sync_state WHERE id = 1")
     }
 
-    fun lastPushAt(): String? = dbLock.withLock {
-        queryScalarText("SELECT last_push_at FROM sync_state WHERE id = 1")
-    }
-
     fun advanceSeq(nextSeq: Int): Unit = dbLock.withLock {
         val statement = connection.prepare(
             "UPDATE sync_state SET seq = ? WHERE id = 1 AND seq < ?",
@@ -1352,11 +1357,27 @@ class FlareMoDatabase(private val path: String) {
                     version    = excluded.version
                 """,
             )
+            val delBareMemo = connection.prepare("DELETE FROM memos WHERE id = ?")
+            val delFts = if (ftsAvailable) connection.prepare("DELETE FROM memos_fts WHERE memo_id = ?") else null
+            val insFts = if (ftsAvailable) {
+                connection.prepare("INSERT INTO memos_fts (memo_id, content, tags) VALUES (?, ?, ?)")
+            } else {
+                null
+            }
             try {
                 for (memo in memos) {
                     if (memo.id.startsWith("memos/")) {
                         val bareId = memo.id.removePrefix("memos/")
-                        deleteLegacyBareRowLocked(bareId)
+                        delBareMemo.bindText(1, bareId)
+                        delBareMemo.step()
+                        delBareMemo.reset()
+                        delBareMemo.clearBindings()
+                        if (delFts != null) {
+                            delFts.bindText(1, bareId)
+                            delFts.step()
+                            delFts.reset()
+                            delFts.clearBindings()
+                        }
                     }
                     statement.bindText(1, memo.id)
                     statement.bindText(2, memo.content)
@@ -1377,9 +1398,24 @@ class FlareMoDatabase(private val path: String) {
                     statement.reset()
                     statement.clearBindings()
 
-                    upsertFtsLocked(memo.id, memo.content, memo.tags.joinToString(" "))
+                    if (delFts != null && insFts != null) {
+                        delFts.bindText(1, memo.id)
+                        delFts.step()
+                        delFts.reset()
+                        delFts.clearBindings()
+
+                        insFts.bindText(1, memo.id)
+                        insFts.bindText(2, memo.content)
+                        insFts.bindText(3, memo.tags.joinToString(" "))
+                        insFts.step()
+                        insFts.reset()
+                        insFts.clearBindings()
+                    }
                 }
             } finally {
+                insFts?.close()
+                delFts?.close()
+                delBareMemo.close()
                 statement.close()
             }
             exec("COMMIT")
@@ -1480,25 +1516,6 @@ class FlareMoDatabase(private val path: String) {
         val bare = id.removePrefix("memos/")
         val prefixed = "memos/$bare"
         return if (id == prefixed) listOf(prefixed, bare) else listOf(id, prefixed)
-    }
-
-    private fun deleteLegacyBareRowLocked(bareId: String) {
-        val delMemo = connection.prepare("DELETE FROM memos WHERE id = ?")
-        try {
-            delMemo.bindText(1, bareId)
-            delMemo.step()
-        } finally {
-            delMemo.close()
-        }
-        if (ftsAvailable) {
-            val delFts = connection.prepare("DELETE FROM memos_fts WHERE memo_id = ?")
-            try {
-                delFts.bindText(1, bareId)
-                delFts.step()
-            } finally {
-                delFts.close()
-            }
-        }
     }
 
     private fun upsertFtsLocked(id: String, content: String, tagsSpaceSeparated: String) {
@@ -1642,8 +1659,6 @@ class FlareMoDatabase(private val path: String) {
     fun memoDeletedAt(id: String): String? = dbLock.withLock {
         queryText("SELECT deleted_at FROM memos WHERE id = ?", id)
     }
-
-    fun isFtsReady(): Boolean = ftsAvailable
 
     fun outboxAll(): List<OutboxRow> = dbLock.withLock {
         val statement = connection.prepare(

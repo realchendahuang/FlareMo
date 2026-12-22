@@ -220,11 +220,11 @@ describe("FlareMo export and import tasks", () => {
             retry: () => {},
           },
         ],
-      } as unknown as MessageBatch,
+      },
       env,
     );
     // Every message is acked — the malformed body is dropped, never retried.
-    expect(acked.sort()).toEqual(["export-1", "poison"]);
+    expect(acked.toSorted()).toEqual(["export-1", "poison"]);
 
     const statusBody = await json<{ task: { status: string } }>(
       await fetchApp(
@@ -373,8 +373,8 @@ describe("FlareMo export and import tasks", () => {
     const bundle = (await response.json()) as {
       attachments: Array<{ name: string; data_base64?: string }>;
     };
-    expect(bundle.attachments.map((row) => row.name).sort()).toEqual(
-      rows.map((row) => row.id).sort(),
+    expect(bundle.attachments.map((row) => row.name).toSorted()).toEqual(
+      rows.map((row) => row.id).toSorted(),
     );
     expect(bundle.attachments.every((row) => !row.data_base64)).toBe(true);
   });

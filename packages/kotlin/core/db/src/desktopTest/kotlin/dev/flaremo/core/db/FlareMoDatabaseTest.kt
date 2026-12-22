@@ -312,4 +312,73 @@ class FlareMoDatabaseTest {
             reopened.close()
         }
     }
+
+    @Test
+    fun `搜索支持嵌套标签前缀特殊通配符转义与附件过滤`() {
+        val nested = repository.create("笔记 100% 完成_测试 #读书/笔记")
+        val withAttach = RemoteMemoRow(
+            id = "memos/attach-1",
+            content = "带附件记录",
+            status = "normal",
+            pinned = false,
+            source = "web",
+            tags = listOf("资料"),
+            payloadJson = """{"attachment_ids":["att/1"]}""",
+            createdAt = "2026-12-19T10:00:00.000Z",
+            updatedAt = "2026-12-19T10:00:00.000Z",
+            deletedAt = null,
+            version = 1,
+        )
+        database.applyRemoteMemos(listOf(withAttach))
+
+        // 父标签 #读书 命中子标签 #读书/笔记
+        assertEquals(listOf(nested.id), repository.search("#读书").map { it.id })
+        // 含 LIKE 通配符的词条精确匹配而不误命中无关记录
+        assertEquals(listOf(nested.id), repository.search("100%").map { it.id })
+        assertEquals(listOf(nested.id), repository.search("完成_测试").map { it.id })
+        // has:attachment 操作符过滤
+        assertEquals(listOf("memos/attach-1"), repository.search("has:attachment").map { it.id })
+    }
+
+    @Test
+    fun `远端关系大小写归一化且支持远端删除评论关系`() {
+        val parent = repository.create("父记录")
+        database.applyRemoteMemos(
+            listOf(
+                RemoteMemoRow(
+                    id = "memos/remote-comment-1",
+                    content = "远端评论",
+                    status = "normal",
+                    pinned = false,
+                    source = "web",
+                    tags = emptyList(),
+                    payloadJson = "{}",
+                    createdAt = "2026-12-19T10:00:00.000Z",
+                    updatedAt = "2026-12-19T10:00:00.000Z",
+                    deletedAt = null,
+                    version = 1,
+                ),
+            ),
+        )
+        database.applyRemoteRelations(
+            listOf(
+                RemoteRelationRow(
+                    memoId = "memos/remote-comment-1",
+                    relatedMemoId = parent.id,
+                    type = "COMMENT",
+                    createdAt = "2026-12-19T10:00:00.000Z",
+                    updatedAt = "2026-12-19T10:00:00.000Z",
+                ),
+            ),
+        )
+        assertEquals(1, repository.listComments(parent.id).size)
+        assertEquals(1, repository.getById(parent.id)?.commentCount)
+        // 评论不污染时间线
+        assertEquals(listOf(parent.id), repository.list().map { it.id })
+
+        // 远端删除关系后，父记录评论列表与计数归零
+        database.deleteRemoteRelations(listOf("memos/remote-comment-1"))
+        assertTrue(repository.listComments(parent.id).isEmpty())
+        assertEquals(0, repository.getById(parent.id)?.commentCount)
+    }
 }

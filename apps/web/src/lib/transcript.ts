@@ -51,17 +51,18 @@ export function parseClock(text: string): number | null {
   return hours * 3600 + minutes * 60 + seconds;
 }
 
+const padTwoDigits = (value: number) => String(value).padStart(2, "0");
+
 /** Formats seconds as `HH:MM:SS`, or `MM:SS` under an hour. */
 export function formatClock(totalSeconds: number): string {
   const seconds = Math.max(0, Math.floor(totalSeconds));
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainder = seconds % 60;
-  const pad = (value: number) => String(value).padStart(2, "0");
 
   return hours > 0
-    ? `${pad(hours)}:${pad(minutes)}:${pad(remainder)}`
-    : `${pad(minutes)}:${pad(remainder)}`;
+    ? `${padTwoDigits(hours)}:${padTwoDigits(minutes)}:${padTwoDigits(remainder)}`
+    : `${padTwoDigits(minutes)}:${padTwoDigits(remainder)}`;
 }
 
 /**

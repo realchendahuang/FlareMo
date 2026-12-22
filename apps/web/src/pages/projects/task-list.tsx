@@ -34,7 +34,7 @@ export function TaskList({
     if (group) group.tasks.push(task);
     else groups.push({ key, title, tasks: [task] });
   };
-  const sorted = [...tasks].sort(
+  const sorted = tasks.toSorted(
     (a, b) =>
       Number(a.status === "done") - Number(b.status === "done") ||
       (a.due_at ?? "").localeCompare(b.due_at ?? "") ||

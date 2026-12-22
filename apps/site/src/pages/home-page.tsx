@@ -34,10 +34,14 @@ const FEATURE_ICONS = [
 export function HomePage() {
   const { pathname } = useLocation();
   const locale = getLocaleFromPath(pathname);
-  const { home, showcase } = useLoaderData({ strict: false }) as {
-    home: HomeContent;
-    showcase: ShowcaseContent;
-  };
+  const { home, showcase } = useLoaderData({
+    strict: false,
+    select: (data) =>
+      data as {
+        home: HomeContent;
+        showcase: ShowcaseContent;
+      },
+  });
 
   return (
     <div className="tone-stack gap-24 sm:gap-32 bg-tone-bg pb-24 text-tone-ink overflow-x-hidden">
@@ -48,20 +52,30 @@ export function HomePage() {
         icons={FEATURE_ICONS}
         items={home.features}
       />
-      <ScreenshotsSection
-        alt={home.screenshotsAlt}
-        heading={home.screenshotsHeading}
-        locale={locale}
-        subtitle={home.screenshotsSubtitle}
-      />
-      <ComparisonSection
-        heading={home.comparisonHeading}
-        locale={locale}
-        rows={home.comparisonRows}
-      />
-      <EcosystemSection locale={locale} />
-      <CardGallerySection locale={locale} />
-      <FaqSection heading={home.faqHeading} items={home.faqItems} />
+      <div className="content-auto-section">
+        <ScreenshotsSection
+          alt={home.screenshotsAlt}
+          heading={home.screenshotsHeading}
+          locale={locale}
+          subtitle={home.screenshotsSubtitle}
+        />
+      </div>
+      <div className="content-auto-section">
+        <ComparisonSection
+          heading={home.comparisonHeading}
+          locale={locale}
+          rows={home.comparisonRows}
+        />
+      </div>
+      <div className="content-auto-section">
+        <EcosystemSection locale={locale} />
+      </div>
+      <div className="content-auto-section">
+        <CardGallerySection locale={locale} />
+      </div>
+      <div className="content-auto-section">
+        <FaqSection heading={home.faqHeading} items={home.faqItems} />
+      </div>
       <CtaSection
         buttonText={home.ctaButton}
         heading={home.ctaHeading}

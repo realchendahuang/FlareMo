@@ -59,12 +59,12 @@ test("pruneDrillBackups keeps per-prefix windows and ignores unrelated files", (
     writeFileSync(join(root, "keep-me", "notes.txt"), "unrelated");
 
     const removed = pruneDrillBackups(root, { drill: 1, remoteRestore: 1 });
-    assert.deepEqual(removed.sort(), [
+    assert.deepEqual(removed.toSorted(), [
       "drill-2026-06-28T17-17-47-950Z",
       "drill-2026-09-15T03-00-00-000Z",
       "remote-restore-2026-09-15T06-01-40-514Z",
     ]);
-    assert.deepEqual(readdirSync(root).sort(), [
+    assert.deepEqual(readdirSync(root).toSorted(), [
       "drill-2026-11-02T06-24-28-252Z",
       "keep-me",
       "remote-restore-2026-09-15T06-38-19-015Z",

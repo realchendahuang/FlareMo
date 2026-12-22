@@ -1,6 +1,5 @@
-import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
-import type * as React from "react";
+import { cloneElement, type ComponentProps, type ReactElement } from "react";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
@@ -24,30 +23,46 @@ const badgeVariants = cva(
   },
 );
 
-export type BadgeProps = React.ComponentProps<"span"> &
+export type BadgeProps = ComponentProps<"span"> &
   VariantProps<typeof badgeVariants> & {
     /**
      * Replaces the default `<span>` with a different element.
      */
-    render?: React.ReactElement;
+    render?: ReactElement<Record<string, unknown>>;
   };
 
 function Badge({
   className,
   variant = "default",
   render,
+  children,
   ...props
 }: BadgeProps) {
-  return useRender({
-    render,
-    defaultTagName: "span",
-    props: {
-      "data-slot": "badge",
-      "data-variant": variant,
-      className: cn(badgeVariants({ variant }), className),
-      ...props,
-    },
-  });
+  const mergedClassName = cn(badgeVariants({ variant }), className);
+  const slotProps = {
+    "data-slot": "badge",
+    "data-variant": variant,
+  };
+  if (render) {
+    const existingClassName =
+      typeof render.props.className === "string"
+        ? render.props.className
+        : undefined;
+    return cloneElement(
+      render,
+      {
+        ...props,
+        ...slotProps,
+        className: cn(mergedClassName, existingClassName),
+      },
+      children ?? (render.props.children as typeof children),
+    );
+  }
+  return (
+    <span {...slotProps} className={mergedClassName} {...props}>
+      {children}
+    </span>
+  );
 }
 
 export { Badge, badgeVariants };

@@ -12,33 +12,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.flaremo.core.network.DevicePairingClient
-import dev.flaremo.core.network.HttpSyncTransport
-import dev.flaremo.core.network.InstanceClient
-import dev.flaremo.core.network.createFlareMoHttpClient
-import dev.flaremo.core.sync.SyncController
+import androidx.core.content.edit
 import dev.flaremo.ui.FlareMoPhoneApp
 import dev.flaremo.ui.theme.AppearanceMode
-import io.ktor.client.HttpClient
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 
 /**
  * Android 唯一的 Activity。
  *
+ * - 核心依赖（SQLite 工作区、Ktor Client、SyncController）托管于 [FlareMoApplication]，配置变更零重建；
  * - 外观偏好保存在应用级 `SharedPreferences`，切换实例绝不跳变主题；
  * - `onCreate` 同步读取外观偏好并初始化 Edge-to-Edge 状态栏/导航栏明暗，彻底消除暗色冷启亮色闪烁；
  * - 支持 Android 系统 `ACTION_SEND` 文本分享直达速记编辑器；
- * - 同步循环遵循 §7.5：onStart 启动、onStop 停止，仅在前台运行。
+ * - 同步循环遵循 §7.5：onStart 启动、onStop（非配置变更时）停止，仅在前台运行。
  */
 class MainActivity : ComponentActivity() {
-    private lateinit var workspaces: AndroidWorkspaceManager
-    private lateinit var httpClient: HttpClient
-    private lateinit var sync: SyncController
+    private val app: FlareMoApplication
+        get() = application as FlareMoApplication
 
-    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var incomingSharedText by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,34 +37,18 @@ class MainActivity : ComponentActivity() {
         applyEdgeToEdge(darkTheme = resolveInitialDark(savedAppearance))
         super.onCreate(savedInstanceState)
 
-        val credentialsStore = AndroidCredentialsStore(applicationContext)
-        workspaces = AndroidWorkspaceManager(
-            context = applicationContext,
-            initialBaseUrl = credentialsStore.load()?.normalizedBaseUrl,
-        )
+        if (savedInstanceState == null) {
+            handleShareIntent(intent)
+        }
 
-        httpClient = createFlareMoHttpClient()
-        sync = SyncController(
-            database = workspaces.activeDatabase(),
-            credentialsStore = credentialsStore,
-            pairingClient = DevicePairingClient(httpClient),
-            transportFactory = { credentials -> HttpSyncTransport(httpClient, credentials) },
-            defaultClientName = "FlareMo Android",
-            instanceApi = InstanceClient(httpClient),
-            databaseProvider = { workspaces.activeDatabase() },
-            onInstanceChanged = { nextBaseUrl -> workspaces.switchToInstance(nextBaseUrl) },
-            onInstanceRemoved = { removedBaseUrl -> workspaces.removeInstance(removedBaseUrl) },
-        )
-
-        handleShareIntent(intent)
-
+        val flareMoApp = app
         setContent {
             FlareMoPhoneApp(
-                repository = workspaces.repository,
-                sync = sync,
+                repository = flareMoApp.workspaces.repository,
+                sync = flareMoApp.sync,
                 initialAppearance = savedAppearance,
                 onAppearanceChanged = { mode ->
-                    appPrefs.edit().putString(AppearanceMode.SETTING_KEY, mode.wireValue).apply()
+                    appPrefs.edit { putString(AppearanceMode.SETTING_KEY, mode.wireValue) }
                 },
                 initialSharedText = incomingSharedText,
                 onSharedTextConsumed = { incomingSharedText = null },
@@ -92,19 +66,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        sync.start(syncScope)
+        app.sync.start(app.syncScope)
     }
 
     override fun onStop() {
-        sync.stop()
+        if (!isChangingConfigurations) {
+            app.sync.stop()
+        }
         super.onStop()
-    }
-
-    override fun onDestroy() {
-        syncScope.cancel()
-        httpClient.close()
-        workspaces.closeAll()
-        super.onDestroy()
     }
 
     private fun resolveInitialDark(mode: AppearanceMode): Boolean = when (mode) {

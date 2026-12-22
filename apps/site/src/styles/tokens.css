@@ -262,6 +262,10 @@
       padding-inline: 2rem;
     }
   }
+  .content-auto-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 640px;
+  }
 }
 
 /* A global reduced-motion 兜底必须压过组件自带的 duration/transition 声明，
@@ -271,13 +275,9 @@
   *,
   *::before,
   *::after {
-    /* biome-ignore lint/complexity/noImportantStyles: global reduced-motion reset */
     animation-duration: 0.01ms !important;
-    /* biome-ignore lint/complexity/noImportantStyles: global reduced-motion reset */
     animation-iteration-count: 1 !important;
-    /* biome-ignore lint/complexity/noImportantStyles: global reduced-motion reset */
     transition-duration: 0.01ms !important;
-    /* biome-ignore lint/complexity/noImportantStyles: global reduced-motion reset */
     scroll-behavior: auto !important;
   }
 }

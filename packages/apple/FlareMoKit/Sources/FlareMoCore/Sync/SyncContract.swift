@@ -202,9 +202,24 @@ public struct InstanceCapabilities: Codable, Sendable, Hashable {
     public var version: String?
     public var capabilities: [String: JSONValue]
 
-    /// 实例是否声明了某个能力。
+    /// 实例是否启用了某个能力：排除 `0` / `false` / 空数组 / 空对象 / 空串 / `null`。
     public func supports(_ name: String) -> Bool {
-        capabilities[name] != nil
+        switch capabilities[name] {
+        case .bool(let flag):
+            return flag
+        case .int(let version):
+            return version > 0
+        case .double(let value):
+            return value > 0
+        case .string(let text):
+            return !text.isEmpty
+        case .array(let items):
+            return !items.isEmpty
+        case .object(let dict):
+            return !dict.isEmpty
+        case .null, .none:
+            return false
+        }
     }
 
     /// 能力版本号（比如 `sync_changes` 的 1）；没有该能力返回 nil。

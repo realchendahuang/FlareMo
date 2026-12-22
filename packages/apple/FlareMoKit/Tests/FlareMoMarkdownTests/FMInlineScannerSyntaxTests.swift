@@ -244,6 +244,20 @@ struct FMInlineScannerEscapeTests {
         #expect(describe(FMInlineScanner.spans(in: source)) == ["3+1:italic"])
     }
 
+    @Test("行中反斜杠转义不会跳过后续文本与标记")
+    func midLineEscapeDoesNotSkipRestOfLine() {
+        let source = "前面文字 \\*字面\\* 然后 **粗体** 和 `码`"
+        let spans = FMInlineScanner.spans(in: source)
+        #expect(spans.map { text(of: $0, in: source) } == ["粗体", "码"])
+
+        let afterDoubleSlash = "前缀 \\\\*斜体*"
+        let italicSpans = FMInlineScanner.spans(in: afterDoubleSlash)
+        #expect(italicSpans.map { text(of: $0, in: afterDoubleSlash) } == ["斜体"])
+
+        // 行尾孤立反斜杠不越界
+        #expect(FMInlineScanner.spans(in: "abc \\").isEmpty)
+    }
+
     @Test("一段里混合多种行内标记，顺序按源码位置递增")
     func mixed() {
         let source = "**粗** 和 `码` 和 ~~删~~"

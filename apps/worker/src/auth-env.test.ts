@@ -3,7 +3,7 @@ import { getPublicUrl, getTrustedOrigins } from "./auth-env";
 import type { FlareMoEnv } from "./env";
 
 function envWith(fields: Partial<FlareMoEnv>): FlareMoEnv {
-  return fields as FlareMoEnv;
+  return fields;
 }
 
 describe("getPublicUrl", () => {

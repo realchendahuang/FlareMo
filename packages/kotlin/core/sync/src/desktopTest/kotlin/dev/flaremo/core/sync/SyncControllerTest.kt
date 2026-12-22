@@ -36,6 +36,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
@@ -99,6 +100,7 @@ class SyncControllerTest {
                         PushResponse(emptyList())
                 }
             },
+            ioDispatcher = StandardTestDispatcher(testScheduler),
         )
 
         controller.runOnceNow()
@@ -131,6 +133,7 @@ class SyncControllerTest {
             },
             instanceApi = instanceApi,
             onInstanceChanged = { switchedTo += it },
+            ioDispatcher = StandardTestDispatcher(testScheduler),
         )
 
         // 1. 无效 PAT 应拒绝保存并给出错误说明
@@ -239,6 +242,7 @@ class SyncControllerTest {
             },
             instanceApi = instanceApi,
             onInstanceRemoved = { removedHosts += it },
+            ioDispatcher = StandardTestDispatcher(testScheduler),
         )
 
         val syncTask = async { controller.runOnceNow() }
@@ -254,6 +258,95 @@ class SyncControllerTest {
 
         controller.removeInstance("https://flaremo.kosx.ai")
         assertEquals(listOf("https://flaremo.kosx.ai"), removedHosts)
+    }
+
+    @Test
+    fun `401 刷新遇到瞬时网络异常时保留网络提示而不误报凭据失效`() = runTest {
+        val store = InMemoryCredentialsStore().apply {
+            save(
+                InstanceCredentials(
+                    baseUrl = "https://flaremo.kosx.ai",
+                    accessToken = "expired_access",
+                    refreshToken = "valid_refresh",
+                    authMode = "device",
+                ),
+            )
+        }
+        val offlinePairing = object : DevicePairingApi {
+            override suspend fun start(baseUrl: String, clientName: String, clientType: String, scopes: List<String>) =
+                error("unused")
+
+            override suspend fun poll(baseUrl: String, deviceCode: String) = TokenPollResult.Pending
+
+            override suspend fun refresh(baseUrl: String, refreshToken: String): IssuedTokens {
+                throw ApiError.Retryable("连接超时，请检查网络后重试")
+            }
+        }
+        val controller = SyncController(
+            database = database,
+            credentialsStore = store,
+            pairingClient = offlinePairing,
+            transportFactory = {
+                object : SyncTransport {
+                    override suspend fun fetchChanges(since: Int, limit: Int): SyncChangesPage =
+                        throw ApiError.Unauthorized()
+
+                    override suspend fun hydrate(request: HydrateRequest) = HydrateResponse()
+                    override suspend fun push(request: PushRequest) = PushResponse(emptyList())
+                }
+            },
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+        )
+
+        controller.runOnceNow()
+
+        val error = controller.state.value.lastError.orEmpty()
+        assertTrue(error.contains("超时"), "瞬时网络错误不应被误报为凭据失效，实际：$error")
+        assertFalse(error.contains("凭据已失效"))
+    }
+
+    @Test
+    fun `同步进行中移除实例不会把已移除实例的旧凭据或状态写回`() = runTest {
+        val store = InMemoryCredentialsStore().apply {
+            save(
+                InstanceCredentials(
+                    baseUrl = "https://flaremo.kosx.ai",
+                    accessToken = "old_access",
+                    refreshToken = "old_refresh",
+                    authMode = "device",
+                ),
+            )
+        }
+        val pairing = FakePairingApi(
+            refreshedTokens = IssuedTokens(accessToken = "stale_rotated", refreshToken = "stale_rt", expiresIn = 3600),
+            refreshDelayMillis = 100L,
+        )
+        val controller = SyncController(
+            database = database,
+            credentialsStore = store,
+            pairingClient = pairing,
+            transportFactory = {
+                object : SyncTransport {
+                    override suspend fun fetchChanges(since: Int, limit: Int): SyncChangesPage {
+                        delay(50L)
+                        throw ApiError.Unauthorized()
+                    }
+
+                    override suspend fun hydrate(request: HydrateRequest) = HydrateResponse()
+                    override suspend fun push(request: PushRequest) = PushResponse(emptyList())
+                }
+            },
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+        )
+
+        controller.syncNow(this)
+        delay(20L)
+        controller.removeInstance("https://flaremo.kosx.ai")
+        advanceUntilIdle()
+
+        assertFalse(controller.state.value.connected)
+        assertNull(controller.state.value.baseUrl)
+        assertNull(store.load(), "移除实例后进行中的刷新不得把旧凭据写回存储")
     }
 }
 

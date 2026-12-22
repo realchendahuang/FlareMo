@@ -29,6 +29,7 @@ export function FlareMoLogo({
         alt=""
         aria-hidden="true"
         className={cn("size-7 shrink-0 dark:hidden", hover, markClassName)}
+        decoding="async"
         src={markLightUrl ?? "/brand/flaremo-mark-light-300.png"}
       />
       <img
@@ -39,6 +40,7 @@ export function FlareMoLogo({
           hover,
           markClassName,
         )}
+        decoding="async"
         src={markDarkUrl ?? markLightUrl ?? "/brand/flaremo-mark-dark-320.png"}
       />
       <span

@@ -65,20 +65,14 @@ const messages = {
   "article.toolQuote": "Blockquote",
   "article.toolRule": "Horizontal rule",
   "article.toolTable": "Table",
-  "voiceSettings.loadError": "Could not load voice settings. Refresh to retry.",
   "voiceSettings.error":
     "Operation failed. Reload settings and check credentials, balance, and region.",
-  "voiceSettings.title": "Voice recognition settings",
   "voiceSettings.description":
-    "Shared site service, configured only by the instance owner. Saved secrets are never displayed. Leave fields blank to keep credentials saved here.",
-  "voiceSettings.configured": "Credentials configured",
-  "voiceSettings.unconfigured": "Not configured",
+    "Site-wide setting managed by the owner. Saved secrets are never shown; leave fields blank to keep existing values.",
   "voiceSettings.envManaged":
-    "Credentials currently come from environment variables (FLAREMO_ASR_*). Settings saved here take effect after those variables are removed.",
+    "Managed by FLAREMO_ASR_* env vars. Remove them for settings saved here to take effect.",
   "voiceSettings.plainStore":
-    "No encryption key (FLAREMO_VOICE_CONFIG_KEY) is set, so credentials are stored as plaintext in the database (D1 is encrypted at rest). Set the key and save again to upgrade to encrypted storage.",
-  "voiceSettings.unreadable":
-    "Cannot decrypt saved credentials. Restore the encryption key, or delete and replace the credentials.",
+    "FLAREMO_VOICE_CONFIG_KEY is unset; credentials are stored in plaintext in D1 (encrypted at rest). Set the key and re-save to encrypt.",
   "voiceSettings.saved": "Settings saved.",
   "voiceSettings.provider": "Provider",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -99,17 +93,12 @@ const messages = {
   "voiceSettings.volcBoostingTable": "Boosting table name (optional)",
   "voiceSettings.volcCorrectTable": "Correct table name (optional)",
   "voiceSettings.enabled": "Enable voice capture",
-  "voiceSettings.save": "Save settings",
   "voiceSettings.testWarning":
     "Connection tests use the effective settings and may incur cloud charges. They do not verify transcription quality.",
   "voiceSettings.testSuccess": "Connection test succeeded.",
   "voiceSettings.test": "Test saved connection",
-  "voiceSettings.confirmDelete":
-    "Delete credentials and disable voice capture? Environment variables will not take over automatically afterwards; reconfigure to enable again.",
   "voiceSettings.deleted": "Credentials deleted. Voice capture disabled.",
   "voiceSettings.delete": "Delete credentials and disable",
-  "voiceSettings.migration":
-    "Enter all credentials when first switching to site settings or changing provider. Environment secrets are not imported automatically.",
   "common.search": "Search",
   "search.semanticPlaceholder": "Find: describe in natural language…",
   "search.noResultsHint":
@@ -509,7 +498,7 @@ const messages = {
   "push.notConfigured":
     "Push keys are not configured (needs FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY).",
   "auth.noEmailProviderNote":
-    "This deployment has no email provider: forgot-password and email verification are disabled, and password recovery needs administrator help.",
+    "No email provider configured: password reset and email verification are disabled; contact an admin to recover access.",
   "auth.currentPassword": "Current password",
   "auth.newPassword": "New password",
   "auth.changePassword": "Change password",
@@ -572,7 +561,7 @@ const messages = {
   "usage.cfR2Ops": "Class A / B ops this month",
   "usage.cfPartial": "Some data unavailable",
   "usage.cfDisclaimer":
-    "Figures come from Cloudflare Analytics directly; R2 storage lags by about 24 hours. Final billing is governed by the Cloudflare Dashboard.",
+    "From Cloudflare Analytics (R2 lags ~24h). Final billing follows the Cloudflare Dashboard.",
   "auth.unnamedToken": "Unnamed token",
   "auth.active": "Active",
   "auth.revoked": "Revoked",
@@ -821,20 +810,6 @@ const messages = {
     "One-click update repository is not configured for this instance; follow the deploy guide to upgrade manually.",
   "update.releaseNotes": "Release notes",
   "update.guide": "Update guide",
-  "pwa.installTitle": "Install desktop app",
-  "pwa.installDescription":
-    "Install FlareMo to your desktop or home screen to open it like a native app, with offline capture and automatic sync.",
-  "pwa.installButton": "Install FlareMo",
-  "pwa.installUnavailable": "This browser cannot install the app directly.",
-  "pwa.iosHint":
-    "In Safari, tap Share and choose “Add to Home Screen” to install.",
-  "pwa.installedTitle": "Installed as an app",
-  "pwa.installedDescription":
-    "Running in its own window. Offline notes sync automatically once you are back online.",
-  "pwa.offlineTitle": "Works offline",
-  "pwa.offlineDescription":
-    "Keep writing notes and drafts without a connection; they submit in order once access returns.",
-  "pwa.dismiss": "Don't show again",
   "pwa.updateAvailable": "A new version is available",
   "pwa.updateDescription": "Reload to use the latest version.",
   "auth.tab.plugins": "Plugins",
@@ -843,7 +818,7 @@ const messages = {
   "auth.socialSignInHint": "or continue with",
   "admin.integrations.emailTitle": "Email service",
   "admin.integrations.emailDescription":
-    "Configure the sender for transactional email (verification, password reset). Resend is supported via its HTTP API — no SMTP needed. A fully configured environment (FLAREMO_EMAIL_PROVIDER) takes precedence over this setting.",
+    "Transactional email via Resend HTTP API (no SMTP). Complete FLAREMO_EMAIL_PROVIDER env vars take precedence.",
   "admin.integrations.emailEnvManaged":
     "Managed by environment variables; editing here is disabled. Clear the env config to manage it here instead.",
   "admin.integrations.emailConfigured":
@@ -866,7 +841,7 @@ const messages = {
   "admin.integrations.emailError": "Saving the email configuration failed.",
   "admin.integrations.oauthTitle": "Social sign-in",
   "admin.integrations.oauthDescription":
-    "Once configured, the login page shows the matching buttons; users signing in with a verified Google/GitHub email are merged into the account with the same address. Register the callback URL in the provider's OAuth app settings.",
+    "Shows OAuth buttons on login and merges verified Google/GitHub emails into matching accounts. Register the callback URL with your provider.",
   "admin.integrations.oauthEnvManaged":
     "Managed by environment variables (FLAREMO_OAUTH_*); editing here is disabled.",
   "admin.integrations.oauthClientId": "Client ID",
@@ -877,7 +852,7 @@ const messages = {
   "admin.integrations.oauthError":
     "Saving the social sign-in configuration failed.",
   "admin.plugins.description":
-    "Manage plugin contributions such as share cards: enable, reorder, set the default, tune options. Community plugins stay off until enabled here.",
+    "Enable, reorder, and configure plugins such as share cards. Community plugins start disabled.",
   "admin.plugins.plugins": "Installed plugins",
   "admin.plugins.cards": "Share cards",
   "admin.plugins.tierOfficial": "Official",

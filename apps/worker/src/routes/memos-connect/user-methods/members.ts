@@ -33,7 +33,7 @@ export async function updateBetterAuthUsername(
   if (response.ok) return;
   let message = "Better Auth rejected the username update";
   try {
-    const payload = (await response.json()) as { message?: unknown };
+    const payload = await response.json<{ message?: unknown }>();
     if (typeof payload.message === "string" && payload.message) {
       message = payload.message;
     }

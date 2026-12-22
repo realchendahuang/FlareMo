@@ -135,7 +135,7 @@ describe("FlareMo native authentication", () => {
       bootstrapRequest(),
       bootstrapRequest(),
     ]);
-    expect(responses.map((response) => response.status).sort()).toEqual([
+    expect(responses.map((response) => response.status).toSorted()).toEqual([
       201, 409,
     ]);
 

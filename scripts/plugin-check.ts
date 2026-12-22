@@ -156,7 +156,7 @@ async function checkRepo(): Promise<boolean> {
     return true;
   }
   let ok = true;
-  for (const target of targets.sort()) {
+  for (const target of targets.toSorted()) {
     const tier = target.includes(`${path.sep}community${path.sep}`)
       ? ("community" as const)
       : ("official" as const);

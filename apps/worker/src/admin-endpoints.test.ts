@@ -364,7 +364,7 @@ describe("admin plugin store", () => {
     const r2Before = await runtime.env.ATTACHMENTS.list({
       prefix: "plugins/demo-pack/1.2.0/",
     });
-    expect(r2Before.objects.map((obj) => obj.key).sort()).toEqual([
+    expect(r2Before.objects.map((obj) => obj.key).toSorted()).toEqual([
       "plugins/demo-pack/1.2.0/cards/demo.json",
       "plugins/demo-pack/1.2.0/plugin.json",
     ]);

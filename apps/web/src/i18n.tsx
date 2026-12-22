@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import type { TranslationKey } from "./i18n/key";
-import { enUS } from "./i18n/messages/en-US";
 
 export type { TranslationKey } from "./i18n/key";
 
@@ -30,17 +29,14 @@ const LOCALE_STORAGE_KEY = "flaremo.locale";
 
 type Messages = Record<TranslationKey, string>;
 
-// en-US is the fallback every `t` lookup ends at, so it stays in the entry
-// chunk. The other seven catalogs download on first use through
-// `loadLocaleMessages` and register here so `t` keeps reading synchronously.
-const messages: Partial<Record<Locale, Messages>> = {
-  "en-US": enUS,
-};
+// All eight catalogs download on demand through `loadLocaleMessages` so
+// non-English cold boots never pay to download the 56 KiB en-US bundle.
+// `main.tsx` awaits `loadLocaleMessages(getInitialLocale())` before mounting
+// React, so `t` still reads synchronously on first paint.
+const messages: Partial<Record<Locale, Messages>> = {};
 
-const localeLoaders: Record<
-  Exclude<Locale, "en-US">,
-  () => Promise<Messages>
-> = {
+const localeLoaders: Record<Locale, () => Promise<Messages>> = {
+  "en-US": () => import("./i18n/messages/en-US").then((module) => module.enUS),
   "zh-CN": () => import("./i18n/messages/zh-CN").then((module) => module.zhCN),
   ja: () => import("./i18n/messages/ja").then((module) => module.ja),
   fr: () => import("./i18n/messages/fr").then((module) => module.fr),
@@ -54,27 +50,28 @@ const localeLoaders: Record<
     ]).then(([module]) => module.ar),
 };
 
-const pendingPacks = new Map<Locale, Promise<Messages>>();
+const pendingPacks = new Map<Locale, Promise<Messages | undefined>>();
 
 /**
  * Fetches a locale's catalog once and registers it into `messages`. Never
- * rejects: a failed download leaves the pack unloaded (the per-key English
- * fallback covers the gap) and clears the pending entry so the next request
- * retries the fetch.
+ * rejects: a failed download falls back to loading `en-US` (when another
+ * locale failed) and clears the pending entry so a later retry can succeed.
  */
-export function loadLocaleMessages(locale: Locale): Promise<Messages> {
+export function loadLocaleMessages(
+  locale: Locale,
+): Promise<Messages | undefined> {
   const loaded = messages[locale];
   if (loaded) return Promise.resolve(loaded);
   let pending = pendingPacks.get(locale);
   if (!pending) {
-    pending = localeLoaders[locale as Exclude<Locale, "en-US">]()
+    pending = localeLoaders[locale]()
       .then((pack) => {
         messages[locale] = pack;
         return pack;
       })
       .catch(() => {
         pendingPacks.delete(locale);
-        return enUS;
+        return locale !== "en-US" ? loadLocaleMessages("en-US") : undefined;
       });
     pendingPacks.set(locale, pending);
   }

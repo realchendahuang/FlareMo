@@ -1,6 +1,7 @@
 package dev.flaremo.android
 
 import android.content.Context
+import androidx.core.content.edit
 import dev.flaremo.core.db.FlareMoDatabase
 import dev.flaremo.core.db.MemoRepository
 import dev.flaremo.core.db.SqliteMemoRepository
@@ -55,11 +56,11 @@ class AndroidWorkspaceManager(
         val normalized = baseUrl.trim().trimEnd('/')
         val primary = prefs.getString(KEY_PRIMARY_URL, null)
         if (primary == normalized) {
-            prefs.edit().remove(KEY_PRIMARY_URL).apply()
+            prefs.edit { remove(KEY_PRIMARY_URL) }
             // 主库保留本地记录文件，但切出时若不再是 active 则可复用或重绑
             return@synchronized
         }
-        val key = "ws_${shortHash(normalized)}"
+        val key = workspaceKeyForUrl(normalized)
         repositories.remove(key)
         databases.remove(key)?.let { db -> runCatching { db.close() } }
         if (activeKey == key) {
@@ -124,13 +125,13 @@ class AndroidWorkspaceManager(
             ?: return PRIMARY_DB_KEY
         val primary = prefs.getString(KEY_PRIMARY_URL, null)
         if (primary == null) {
-            prefs.edit().putString(KEY_PRIMARY_URL, normalized).apply()
+            prefs.edit { putString(KEY_PRIMARY_URL, normalized) }
             return PRIMARY_DB_KEY
         }
         if (primary == normalized) {
             return PRIMARY_DB_KEY
         }
-        return "ws_${shortHash(normalized)}"
+        return workspaceKeyForUrl(normalized)
     }
 
     private fun openIfNeeded(key: String): FlareMoDatabase {
@@ -148,13 +149,14 @@ class AndroidWorkspaceManager(
         return db
     }
 
-    private fun shortHash(value: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
-        return bytes.take(8).joinToString("") { "%02x".format(it) }
-    }
-
-    private companion object {
+    internal companion object {
         const val PRIMARY_DB_KEY = "primary"
         const val KEY_PRIMARY_URL = "primary_instance_url"
+
+        fun workspaceKeyForUrl(normalizedUrl: String): String {
+            val bytes = MessageDigest.getInstance("SHA-256").digest(normalizedUrl.encodeToByteArray())
+            val hash = bytes.take(8).joinToString("") { "%02x".format(it) }
+            return "ws_$hash"
+        }
     }
 }

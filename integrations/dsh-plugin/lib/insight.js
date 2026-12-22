@@ -12,7 +12,7 @@
  */
 
 import { CODES, FlareMoError } from './errors.js'
-import { asText, isRecord, truncate } from './util.js'
+import { asText, errorMessage, isRecord, truncate } from './util.js'
 
 /** 写回时声明的执行器名（FlareMo 的 executor 字段，≤64 字符）。 */
 export const EXECUTOR_NAME = 'dsh-flaremo'
@@ -198,10 +198,6 @@ export function extractJsonObject(text) {
   } catch (error) {
     throw new FlareMoError(CODES.MODEL_BAD_OUTPUT, `模型返回的 JSON 无法解析：${errorMessage(error)}`)
   }
-}
-
-function errorMessage(error) {
-  return error instanceof Error ? error.message : String(error)
 }
 
 /** 从若干候选字段里取第一个非空字符串。 */

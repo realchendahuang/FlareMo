@@ -92,4 +92,49 @@ class CoreModelTest {
         assertEquals(null, TagExtractor.activeTagQuery("## 标题"))
         assertEquals(null, TagExtractor.activeTagQuery("https://a.com#top"))
     }
+
+    @Test
+    fun toggleTaskAtLineOnlyTogglesLeadingCheckboxAndIgnoresNonTaskLines() {
+        val md = """
+            普通行里出现 [ ] 不应被误改
+            - [ ] 勾选这里但正文里也有 [ ]
+            - [X] 大写完成态也要能取消
+        """.trimIndent()
+
+        // 普通行保持不变
+        assertEquals(md, MarkdownParser.toggleTaskAtLine(md, 0))
+        // 越界行号安全返回原文
+        assertEquals(md, MarkdownParser.toggleTaskAtLine(md, 99))
+
+        val afterToggle1 = MarkdownParser.toggleTaskAtLine(md, 1)
+        assertEquals("- [x] 勾选这里但正文里也有 [ ]", afterToggle1.lines()[1])
+
+        val afterToggle2 = MarkdownParser.toggleTaskAtLine(md, 2)
+        assertEquals("- [ ] 大写完成态也要能取消", afterToggle2.lines()[2])
+    }
+
+    @Test
+    fun markdownParserHandlesUnclosedCodeFenceLinksQuotesAndLists() {
+        val md = """
+            > 引用第一行
+            > 引用第二行
+            1. 第一项 [FlareMo](https://flaremo.example.com)
+            - 普通项 ~~删除~~ *斜体*
+            ```kotlin
+            val unclosed = true
+        """.trimIndent()
+
+        val blocks = MarkdownParser.parseBlocks(md)
+        assertEquals(4, blocks.size)
+        assertTrue(blocks[0] is MarkdownBlock.Quote)
+        val ordered = blocks[1] as MarkdownBlock.OrderedItem
+        assertEquals("1", ordered.number)
+        assertTrue(ordered.inlines.any { it is InlineSpan.Link && it.url == "https://flaremo.example.com" })
+        val bullet = blocks[2] as MarkdownBlock.BulletItem
+        assertTrue(bullet.inlines.any { it is InlineSpan.Strike && it.text == "删除" })
+        assertTrue(bullet.inlines.any { it is InlineSpan.Italic && it.text == "斜体" })
+        val code = blocks[3] as MarkdownBlock.CodeBlock
+        assertEquals("kotlin", code.language)
+        assertEquals("val unclosed = true", code.code)
+    }
 }

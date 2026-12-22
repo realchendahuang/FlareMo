@@ -79,9 +79,21 @@ struct SyncWireFormatTests {
         #expect(instance.version == "0.31.1")
         #expect(instance.supports("sync_changes"))
         #expect(instance.version(of: "sync_changes") == 1)
-        // 服务端明确说还没做：客户端必须降级，不能以为会收到 409
+        // 服务端明确写 0 / 空数组：客户端必须降级，supports() 必须返回 false
         #expect(instance.version(of: "optimistic_lock") == 0)
-        #expect(instance.supports("native_push"))
+        #expect(!instance.supports("optimistic_lock"))
+        #expect(!instance.supports("direct_upload"))
+        #expect(!instance.supports("pat_grant"))
+        #expect(!instance.supports("native_push"))
+        #expect(!instance.supports("does_not_exist"))
+
+        let withPush = InstanceCapabilities(
+            version: "0.33.0",
+            capabilities: ["native_push": .array([.string("apns")]), "flag": .bool(true), "off": .bool(false)]
+        )
+        #expect(withPush.supports("native_push"))
+        #expect(withPush.supports("flag"))
+        #expect(!withPush.supports("off"))
     }
 
     @Test("hydrate 请求编码成 snake_case")

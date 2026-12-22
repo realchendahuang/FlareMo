@@ -420,7 +420,7 @@ export async function encryptPushPayloadForTest(
     await crypto.subtle.encrypt(
       { name: "AES-GCM", iv: nonce as unknown as BufferSource },
       keyData,
-      padded as unknown as BufferSource,
+      padded,
     ),
   );
 

@@ -106,9 +106,9 @@ describe("PushPanel & SpotlightSearchTrigger accessibility", () => {
       );
     });
 
-    const clearBtn = container.querySelector(
+    const clearBtn = container.querySelector<HTMLButtonElement>(
       'button[aria-label="search.clear"]',
-    ) as HTMLButtonElement | null;
+    );
     expect(clearBtn).toBeTruthy();
 
     act(() => {

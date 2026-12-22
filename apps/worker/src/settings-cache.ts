@@ -1,5 +1,6 @@
 import type { FlareMoDb } from "@flaremo/db";
-import { getBranding, getPluginSettings } from "@flaremo/domain";
+import { getBranding } from "@flaremo/domain/branding";
+import type { getPluginSettings } from "@flaremo/domain/plugins";
 
 /**
  * Instance-level settings that every anonymous request reads.
@@ -11,32 +12,74 @@ import { getBranding, getPluginSettings } from "@flaremo/domain";
  * twenty of those requests in one page load.
  *
  * Entries live per D1 instance (same WeakMap keying as identity-cache so a
- * test harness with two databases never shares a value) and expire on a short
- * TTL. Every write path that mutates these settings calls the matching
- * invalidator, so an operator's change is visible on the next request rather
- * than up to a TTL later.
+ * test harness with two databases never shares a value), deduplicate concurrent
+ * cold-isolate loads via an in-flight promise map, and track a per-db
+ * generation counter so an invalidation while a read is in flight never caches
+ * stale data.
  */
 const SETTINGS_CACHE_TTL_MS = 30_000;
 
 type Entry<T> = { value: T; expiresAt: number };
+type CacheState<T> = {
+  entry?: Entry<T>;
+  inflight?: Promise<T>;
+  generation: number;
+};
+
+function getState<T>(
+  cache: WeakMap<FlareMoDb, CacheState<T>>,
+  db: FlareMoDb,
+): CacheState<T> {
+  let state = cache.get(db);
+  if (!state) {
+    state = { generation: 0 };
+    cache.set(db, state);
+  }
+  return state;
+}
 
 function readThrough<T>(
-  cache: WeakMap<FlareMoDb, Entry<T>>,
+  cache: WeakMap<FlareMoDb, CacheState<T>>,
   db: FlareMoDb,
   load: () => Promise<T>,
 ): Promise<T> {
   const now = Date.now();
-  const cached = cache.get(db);
-  if (cached && cached.expiresAt > now) return Promise.resolve(cached.value);
-  return load().then((value) => {
-    cache.set(db, { value, expiresAt: now + SETTINGS_CACHE_TTL_MS });
-    return value;
-  });
+  const state = getState(cache, db);
+  if (state.entry && state.entry.expiresAt > now) {
+    return Promise.resolve(state.entry.value);
+  }
+  if (state.inflight) return state.inflight;
+  const gen = state.generation;
+  const pending = load()
+    .then((value) => {
+      if (state.generation === gen) {
+        state.entry = { value, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS };
+      }
+      return value;
+    })
+    .finally(() => {
+      if (state.inflight === pending) {
+        state.inflight = undefined;
+      }
+    });
+  state.inflight = pending;
+  return pending;
+}
+
+function invalidate<T>(
+  cache: WeakMap<FlareMoDb, CacheState<T>>,
+  db: FlareMoDb,
+): void {
+  const state = cache.get(db);
+  if (!state) return;
+  state.generation += 1;
+  state.entry = undefined;
+  state.inflight = undefined;
 }
 
 const brandingCache = new WeakMap<
   FlareMoDb,
-  Entry<Awaited<ReturnType<typeof getBranding>>>
+  CacheState<Awaited<ReturnType<typeof getBranding>>>
 >();
 
 export function getBrandingCached(
@@ -46,20 +89,24 @@ export function getBrandingCached(
 }
 
 export function invalidateBrandingCache(db: FlareMoDb): void {
-  brandingCache.delete(db);
+  invalidate(brandingCache, db);
 }
 
 const pluginSettingsCache = new WeakMap<
   FlareMoDb,
-  Entry<Awaited<ReturnType<typeof getPluginSettings>>>
+  CacheState<Awaited<ReturnType<typeof getPluginSettings>>>
 >();
 
 export function getPluginSettingsCached(
   db: FlareMoDb,
 ): ReturnType<typeof getPluginSettings> {
-  return readThrough(pluginSettingsCache, db, () => getPluginSettings(db));
+  return readThrough(pluginSettingsCache, db, async () => {
+    const { getPluginSettings: loadPluginSettings } =
+      await import("@flaremo/domain/plugins");
+    return loadPluginSettings(db);
+  });
 }
 
 export function invalidatePluginSettingsCache(db: FlareMoDb): void {
-  pluginSettingsCache.delete(db);
+  invalidate(pluginSettingsCache, db);
 }

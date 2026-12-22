@@ -130,23 +130,6 @@ export function adjustmentForMemoTransition(
   );
 }
 
-/** Merge several adjustment lists so one batch statement serves one bucket. */
-export function mergeAdjustments(
-  lists: Array<HourlyCountAdjustment[]>,
-): HourlyCountAdjustment[] {
-  const map = new Map<string, HourlyCountAdjustment>();
-  for (const list of lists) {
-    for (const row of list) {
-      addTo(map, row.userId, row.utcHour, "normal", row.deltas.normal);
-      addTo(map, row.userId, row.utcHour, "archived", row.deltas.archived);
-      addTo(map, row.userId, row.utcHour, "trashed", row.deltas.trashed);
-    }
-  }
-  return [...map.values()].filter((row) =>
-    Object.values(row.deltas).some((value) => value !== 0),
-  );
-}
-
 /**
  * Statements to append to a memo write's `db.batch`.
  *

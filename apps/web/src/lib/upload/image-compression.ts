@@ -10,8 +10,16 @@ import {
   THUMBNAIL_LONG_EDGE,
 } from "@flaremo/contracts/constants";
 import { supportsWebpEncode } from "./capabilities";
+import {
+  MAX_COMPRESSION_INPUT_BYTES,
+  MAX_UPLOAD_BYTES,
+  MIN_COMPRESSIBLE_IMAGE_BYTES,
+  SKIP_IMAGE_TYPES,
+  shouldCompressImage,
+} from "./eligibility";
 
-const MIN_COMPRESSIBLE_IMAGE_BYTES = 100 * 1024;
+export { MAX_COMPRESSION_INPUT_BYTES, MAX_UPLOAD_BYTES, shouldCompressImage };
+
 const MAX_LONG_EDGE = 2560;
 // iOS Safari silently fails (blank canvas) above this area; stay below it.
 const MAX_CANVAS_AREA = 16_000_000;
@@ -23,32 +31,6 @@ const THUMBNAIL_QUALITY = 0.7;
 const WEBP_ENCODE_TIMEOUT_MS = 10_000;
 
 /**
- * The Worker's own attachment cap (apps/worker/src/attachment-http.ts
- * MAX_ATTACHMENT_BYTES). Duplicated rather than imported: this module is
- * client code and the Worker constant drags the whole server module in.
- */
-export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-
-/**
- * Largest input we will try to transcode. The cap is about memory, not
- * policy: the pipeline holds the whole source (and, for audio, its decoded
- * PCM) at once, and a file admitted here can be several times its own size in
- * decoded pixels or samples. Past this the original is uploaded untouched and
- * the server's own cap produces the error. 64 MiB comfortably covers a
- * one-hour 16 kHz WAV (~115 MB decoded, under the audio budget) and any phone
- * photo, while refusing to buffer a multi-hundred-megabyte file on a mobile
- * tab.
- */
-export const MAX_COMPRESSION_INPUT_BYTES = 64 * 1024 * 1024;
-
-const SKIP_IMAGE_TYPES = new Set([
-  "image/gif", // canvas drops animation frames
-  "image/svg+xml", // rasterizing destroys the vector
-  "image/webp", // already the target format
-  "image/avif", // already more efficient than WebP
-]);
-
-/**
  * Swaps a file name's extension. Shared with the audio pipeline, which renames
  * its own output the same way.
  */
@@ -56,17 +38,6 @@ export function withExtension(name: string, extension: string): string {
   const dot = name.lastIndexOf(".");
   const base = dot > 0 ? name.slice(0, dot) : name;
   return `${base}.${extension}`;
-}
-
-export function shouldCompressImage(
-  file: File,
-  minBytes = MIN_COMPRESSIBLE_IMAGE_BYTES,
-): boolean {
-  const type = file.type.toLowerCase();
-  if (!type.startsWith("image/")) return false;
-  if (SKIP_IMAGE_TYPES.has(type)) return false;
-  if (file.size < minBytes) return false;
-  return true;
 }
 
 type DrawableSource = ImageBitmap | HTMLImageElement | HTMLCanvasElement;

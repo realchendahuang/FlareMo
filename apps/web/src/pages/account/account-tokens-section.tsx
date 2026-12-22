@@ -61,10 +61,9 @@ type AccountTokensSectionProps = {
   tokenExpiryDays: string;
   tokenName: string;
   tokenScopes: MemosPatScope[];
-  tokensQuery: UseQueryResult<
-    { personal_access_tokens: PersonalAccessToken[] },
-    Error
-  >;
+  tokensQuery: UseQueryResult<{
+    personal_access_tokens: PersonalAccessToken[];
+  }>;
   onCopyToken: () => Promise<void>;
   onCreateToken: () => Promise<void>;
   onRevokeToken: (id: string) => Promise<void>;

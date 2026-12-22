@@ -122,6 +122,29 @@ public final class FMAppModel {
     private var outboxObservation: AnyDatabaseCancellable?
     private var toastDismissTask: _Concurrency.Task<Void, Never>?
 
+    /// 最近一次 `refresh()` 读到的列表指纹：用于跳过同步写入后的重复 `ValueObservation` 回刷。
+    private struct ListFingerprint: Equatable {
+        let id: String
+        let version: Int
+        let updatedAt: String
+        let status: MemoStatus
+        let pinned: Bool
+    }
+    private var lastObservedScopeFingerprint: [ListFingerprint]?
+    /// 单调递增版本号，用于 O(1) 缓存 `dayGroupedMemos`。
+    private var memosRevision: UInt64 = 0
+    private struct DayGroupCacheKey: Equatable {
+        let revision: UInt64
+        let scope: MemoListScope
+        let selectedTag: String?
+        let dayKey: String
+        let language: L10n.SupportedLanguage
+    }
+    @ObservationIgnored private var cachedDayGroupsKey: DayGroupCacheKey?
+    @ObservationIgnored private var cachedDayGroups: [FMDayMemoGroup] = []
+    /// 测试与性能观测用：记录完整 `refresh()` 执行次数。
+    @ObservationIgnored var refreshCountForTesting = 0
+
     private static let pageSize = 200
     private static let appearanceStorageKey = "app.flaremo.appearance"
     private static let primaryInstanceIDKey = "app.flaremo.primaryInstanceId"
@@ -203,10 +226,28 @@ public final class FMAppModel {
         }
     }
 
-    /// 按「置顶 + 自然日（今天 / 昨天 / M月d日）」分组的时间线。
+    /// 按「置顶 + 自然日（今天 / 昨天 / M月d日）」分组的时间线（带 O(1) 缓存，避免高频 `body` 重算）。
     public func dayGroupedMemos(now: Date = .now, calendar: Calendar = .current) -> [FMDayMemoGroup] {
+        let dayKey = LocalReviewDeckBuilder.localDateString(now, calendar: calendar)
+        let cacheKey = DayGroupCacheKey(
+            revision: memosRevision,
+            scope: activeScope,
+            selectedTag: selectedTag,
+            dayKey: dayKey,
+            language: L10n.language
+        )
+        if calendar == .current, cachedDayGroupsKey == cacheKey {
+            return cachedDayGroups
+        }
+
         let items = filteredMemos
-        guard !items.isEmpty else { return [] }
+        guard !items.isEmpty else {
+            if calendar == .current {
+                cachedDayGroupsKey = cacheKey
+                cachedDayGroups = []
+            }
+            return []
+        }
 
         var groups: [FMDayMemoGroup] = []
         let pinned = items.filter(\.isPinned)
@@ -241,6 +282,10 @@ public final class FMAppModel {
         for bucket in buckets {
             groups.append(FMDayMemoGroup(id: bucket.key, title: bucket.title, memos: bucket.items))
         }
+        if calendar == .current {
+            cachedDayGroupsKey = cacheKey
+            cachedDayGroups = groups
+        }
         return groups
     }
 
@@ -263,6 +308,7 @@ public final class FMAppModel {
                 ),
                 at: 0
             )
+            memosRevision &+= 1
             return true
         }
         do {
@@ -295,6 +341,7 @@ public final class FMAppModel {
                     hasAttachment: old.hasAttachment
                 )
                 memos[idx] = updated
+                memosRevision &+= 1
                 if openMemo?.id == memoID { openMemo = updated }
             }
             return true
@@ -322,6 +369,7 @@ public final class FMAppModel {
                 tags: old.tags, isPinned: pinned, commentCount: old.commentCount, hasAttachment: old.hasAttachment
             )
             memos[idx] = updated
+            memosRevision &+= 1
             if openMemo?.id == memoID { openMemo = updated }
             return
         }
@@ -339,6 +387,7 @@ public final class FMAppModel {
         guard let memoStore else {
             guard isPreview else { return }
             memos.removeAll { $0.id == memoID }
+            memosRevision &+= 1
             return
         }
         do {
@@ -371,6 +420,7 @@ public final class FMAppModel {
         guard let memoStore else {
             guard isPreview else { return }
             memos.removeAll { $0.id == memoID }
+            memosRevision &+= 1
             return
         }
         do {
@@ -423,6 +473,7 @@ public final class FMAppModel {
         guard let memoStore else {
             guard isPreview else { return }
             memos.removeAll { $0.id == memoID }
+            memosRevision &+= 1
             return
         }
         do {
@@ -724,6 +775,7 @@ public final class FMAppModel {
     private func restartListObservation() {
         guard let memoStore else { return }
         listObservation?.cancel()
+        lastObservedScopeFingerprint = nil
         guard let database else { return }
         let observation = memoStore.observeList(scope: activeScope, limit: Self.pageSize)
         self.listObservation = observation.start(
@@ -732,8 +784,22 @@ public final class FMAppModel {
             onError: { [weak self] error in
                 _Concurrency.Task { @MainActor in self?.openFailure = error.localizedDescription }
             },
-            onChange: { [weak self] _ in
-                _Concurrency.Task { @MainActor in self?.refresh() }
+            onChange: { [weak self] observedMemos in
+                let fingerprint = observedMemos.map {
+                    ListFingerprint(
+                        id: $0.id,
+                        version: $0.version,
+                        updatedAt: $0.updatedAt.string,
+                        status: $0.status,
+                        pinned: $0.pinned
+                    )
+                }
+                _Concurrency.Task { @MainActor in
+                    guard let self else { return }
+                    // 同步写路径已经立刻 refresh 过同一快照时跳过冗余全量重查；后台同步落库时指纹不同会立即刷新。
+                    guard self.lastObservedScopeFingerprint != fingerprint else { return }
+                    self.refresh()
+                }
             }
         )
     }
@@ -749,8 +815,13 @@ public final class FMAppModel {
             onError: { [weak self] error in
                 _Concurrency.Task { @MainActor in self?.openFailure = error.localizedDescription }
             },
-            onChange: { [weak self] _ in
-                _Concurrency.Task { @MainActor in self?.refresh() }
+            onChange: { [weak self] pendingCount in
+                _Concurrency.Task { @MainActor in
+                    guard let self else { return }
+                    if self.pendingOutboxCount != pendingCount {
+                        self.pendingOutboxCount = pendingCount
+                    }
+                }
             }
         )
     }
@@ -758,24 +829,35 @@ public final class FMAppModel {
     /// 重读当前范围的列表、统计、标签与待同步计数。
     public func refresh() {
         guard let memoStore else { return }
+        refreshCountForTesting += 1
         do {
             let scopePage = try memoStore.list(scope: activeScope, limit: Self.pageSize)
+            lastObservedScopeFingerprint = scopePage.memos.map {
+                ListFingerprint(
+                    id: $0.id,
+                    version: $0.version,
+                    updatedAt: $0.updatedAt.string,
+                    status: $0.status,
+                    pinned: $0.pinned
+                )
+            }
             let counts = try memoStore.commentCounts(for: scopePage.memos.map(\.id))
             memos = scopePage.memos.map { Self.presentation(from: $0, commentCount: counts[$0.id] ?? 0) }
+            memosRevision &+= 1
 
             let timelinePage = activeScope == .timeline
                 ? scopePage
                 : try memoStore.list(scope: .timeline, limit: Self.pageSize)
-            let timelinePresentations = timelinePage.memos.map { Self.presentation(from: $0, commentCount: 0) }
+            let tagStats = Self.tagFrequency(timelinePage.memos)
 
             stats = FMSidebarStats(
                 recordCount: try memoStore.count(scope: .timeline),
-                tagCount: Set(timelinePresentations.flatMap(\.tags)).count,
+                tagCount: tagStats.count,
                 streakDays: Self.streakDays(from: timelinePage.memos)
             )
             archivedCount = try memoStore.count(scope: .archive)
             trashedCount = try memoStore.count(scope: .trash)
-            tags = Self.tagFrequency(timelinePage.memos).map(\.name)
+            tags = tagStats.map(\.name)
             if let database {
                 pendingOutboxCount = try OutboxStore(database: database).pendingCount()
             }
@@ -887,16 +969,25 @@ public final class FMAppModel {
     }
 
     private static func daySectionTitle(for date: Date, now: Date, calendar: Calendar) -> String {
-        if calendar.isDateInToday(date) { return "今天" }
-        if calendar.isDateInYesterday(date) { return "昨天" }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_Hans_CN")
+        let language = L10n.language
+        if calendar.isDateInToday(date) { return language == .zhHans ? "今天" : "Today" }
+        if calendar.isDateInYesterday(date) { return language == .zhHans ? "昨天" : "Yesterday" }
         if calendar.isDate(date, equalTo: now, toGranularity: .year) {
-            formatter.dateFormat = "M月d日 EEEE"
-        } else {
-            formatter.dateFormat = "yyyy年M月d日"
+            return FMDateFormatterCache.string(
+                from: date,
+                zhFormat: "M月d日 EEEE",
+                enFormat: "EEE, MMM d",
+                language: language,
+                calendar: calendar
+            )
         }
-        return formatter.string(from: date)
+        return FMDateFormatterCache.string(
+            from: date,
+            zhFormat: "yyyy年M月d日",
+            enFormat: "MMM d, yyyy",
+            language: language,
+            calendar: calendar
+        )
     }
 
     private static func tagFrequency(_ memos: [Memo]) -> [(name: String, count: Int)] {

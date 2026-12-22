@@ -27,8 +27,8 @@ import { Workbench } from './workbench.jsx'
 /** 包名；构建脚本会拿 package.json 的 name 做 `__ModuleLoader__.load({ id })`。 */
 export const name = 'dsh-flaremo'
 
-/** 运行时服务依赖：slots / locale / layout 是席位，remote 是 RPC 载体。 */
-export const inject = ['slots', 'locale', 'layout', 'remote']
+/** 运行时服务依赖：slots / locale 是席位与多语言，remote 是 RPC 载体。 */
+export const inject = ['slots', 'locale', 'remote']
 
 /** 面板 key 与左栏行 id 必须是同一个字符串。 */
 const PANEL_ID = 'flaremo'
@@ -103,19 +103,11 @@ export function apply(ctx) {
   /** 给组件用的调用入口；未挂载时会抛 ApiError(REMOTE_UNAVAILABLE)。 */
   const call = (method, args) => api.call(method, args)
 
-  const openConversation = () => {
-    try {
-      ctx.layout.selectPanel(null)
-    } catch {
-      /* 布局服务不可用时什么都不做：这只是个便利按钮 */
-    }
-  }
-
   // ── ① 中栏全局面板 ──────────────────────────────────────────────
   const panelOptions = {
     name: 'main',
     key: PANEL_ID,
-    inject: () => ({ call, openConversation }),
+    inject: () => ({ call }),
   }
   if (localeReady) panelOptions.locale = NS
   ctx.slots.inject('main', () => ctx.slots.register(panelOptions, Workbench))

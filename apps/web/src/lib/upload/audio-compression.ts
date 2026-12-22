@@ -14,22 +14,11 @@ import type { AudioFormat } from "./audio-format";
 import { readAudioFormat } from "./audio-format";
 import {
   MAX_COMPRESSION_INPUT_BYTES,
-  withExtension,
-} from "./image-compression";
+  shouldCompressAudio,
+} from "./eligibility";
+import { withExtension } from "./image-compression";
 
-/** Uncompressed/lossless audio is worth transcoding; lossy sources are not. */
-const LOSSLESS_AUDIO_TYPES = new Set([
-  "audio/wav",
-  "audio/x-wav",
-  "audio/wave",
-  "audio/vnd.wave",
-  "audio/flac",
-  "audio/x-flac",
-  "audio/aiff",
-  "audio/x-aiff",
-]);
-
-const LOSSLESS_AUDIO_EXTENSIONS = /\.(wav|wave|aif|aiff|aifc|flac)$/;
+export { shouldCompressAudio };
 
 // decodeAudioData resamples to the context rate, so a low-rate source can be
 // decoded at its own rate: a 16 kHz mono recording then costs a third of what
@@ -67,15 +56,6 @@ function concatChunks(chunks: Uint8Array[]): Uint8Array<ArrayBuffer> {
     offset += chunk.byteLength;
   }
   return joined;
-}
-
-export function shouldCompressAudio(file: File): boolean {
-  const type = file.type.toLowerCase();
-  if (type === "") {
-    // Some pickers hand over extension-only files.
-    return LOSSLESS_AUDIO_EXTENSIONS.test(file.name.toLowerCase());
-  }
-  return LOSSLESS_AUDIO_TYPES.has(type);
 }
 
 function audioContextRate(sampleRate: number): number {
@@ -201,7 +181,9 @@ export async function compressAudio(file: File): Promise<File | null> {
       for (let offset = 0; offset < buffer.length; offset += chunkSamples) {
         const end = Math.min(offset + chunkSamples, buffer.length);
         chunks.push(
-          encoder.encode(channelData.map((data) => data.subarray(offset, end))),
+          encoder.encode(
+            channelData.map((channel) => channel.subarray(offset, end)),
+          ),
         );
       }
       chunks.push(encoder.flush());

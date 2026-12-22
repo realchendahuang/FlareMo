@@ -45,7 +45,12 @@ public struct FMWorkspaceRoot: View {
                     FMSidebar(
                         selection: $selection,
                         stats: model.stats,
-                        tags: model.tags
+                        tags: model.tags,
+                        selectedTag: model.selectedTag,
+                        onSelectTag: { tag in
+                            model.closeDetail()
+                            model.selectedTag = (model.selectedTag == tag) ? nil : tag
+                        }
                     )
                     Color.clear.frame(width: FMWorkspaceMetrics.resizerWidth)
                 }
@@ -114,11 +119,11 @@ public struct FMWorkspaceRoot: View {
                             FMStoreFailureNotice(message: failure) {
                                 model.refresh()
                             }
-                        } else if model.memos.isEmpty {
+                        } else if model.filteredMemos.isEmpty {
                             FMMemoTimelineEmptyState()
                         } else {
                             FMMemoTimeline(
-                                memos: model.memos,
+                                memos: model.filteredMemos,
                                 onTogglePin: { memo in
                                     model.setPinned(memo.id, pinned: !memo.isPinned)
                                 },
@@ -167,7 +172,7 @@ public struct FMWorkspaceRoot: View {
 
             if model.pendingOutboxCount > 0 {
                 Text("\(model.pendingOutboxCount) 条待同步")
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.system(size: 12).monospacedDigit())
                     .foregroundStyle(FMColor.mutedForeground.color)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -189,7 +194,7 @@ public struct FMWorkspaceRoot: View {
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(FMColor.mutedForeground.color)
             TextField("搜索", text: searchBinding)
                 .textFieldStyle(.plain)
@@ -202,7 +207,7 @@ public struct FMWorkspaceRoot: View {
                     model.searchQuery = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 11))
+                        .font(.system(size: 12))
                         .foregroundStyle(FMColor.mutedForeground.color)
                 }
                 .buttonStyle(.plain)

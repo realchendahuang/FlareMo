@@ -265,7 +265,7 @@ export async function listQueuedMemoSubmissions(): Promise<
   );
   return records
     .map(fromQueuedSubmissionRecord)
-    .sort((left, right) => left.createdAt - right.createdAt);
+    .toSorted((left, right) => left.createdAt - right.createdAt);
 }
 
 export async function removeQueuedMemoSubmission(id: string) {
@@ -318,7 +318,7 @@ export async function flushQueuedMemoSubmissions(
 }
 
 export function isBrowserOnline() {
-  return typeof navigator === "undefined" || navigator.onLine !== false;
+  return typeof navigator === "undefined" || navigator.onLine;
 }
 
 function normalizeTags(tags: string[]) {
@@ -464,8 +464,8 @@ async function openDatabase(): Promise<IDBDatabase | null> {
       databasePromise = undefined;
       finish(null);
     };
-    request.onerror = () => fail();
-    request.onblocked = () => fail();
+    request.addEventListener("error", () => fail());
+    request.addEventListener("blocked", () => fail());
   });
 
   return databasePromise;
@@ -479,11 +479,12 @@ async function getRecord<T>(storeName: string, key: IDBValidKey) {
     return await new Promise<T | null>((resolve) => {
       const transaction = database.transaction(storeName, "readonly");
       const request = transaction.objectStore(storeName).get(key);
-      request.onsuccess = () =>
-        resolve((request.result as T | undefined) ?? null);
-      request.onerror = () => resolve(null);
-      transaction.onabort = () => resolve(null);
-      transaction.onerror = () => resolve(null);
+      request.addEventListener("success", () =>
+        resolve((request.result as T | undefined) ?? null),
+      );
+      request.addEventListener("error", () => resolve(null));
+      transaction.addEventListener("abort", () => resolve(null));
+      transaction.addEventListener("error", () => resolve(null));
     });
   } catch {
     return null;
@@ -498,11 +499,12 @@ async function getAllRecords<T>(storeName: string): Promise<T[]> {
     return await new Promise<T[]>((resolve) => {
       const transaction = database.transaction(storeName, "readonly");
       const request = transaction.objectStore(storeName).getAll();
-      request.onsuccess = () =>
-        resolve((request.result as T[] | undefined) ?? []);
-      request.onerror = () => resolve([]);
-      transaction.onabort = () => resolve([]);
-      transaction.onerror = () => resolve([]);
+      request.addEventListener("success", () =>
+        resolve((request.result as T[] | undefined) ?? []),
+      );
+      request.addEventListener("error", () => resolve([]));
+      transaction.addEventListener("abort", () => resolve([]));
+      transaction.addEventListener("error", () => resolve([]));
     });
   } catch {
     return [];
@@ -520,9 +522,9 @@ async function putRecord<T extends { id: string }>(
     return await new Promise<boolean>((resolve) => {
       const transaction = database.transaction(storeName, "readwrite");
       transaction.objectStore(storeName).put(record);
-      transaction.oncomplete = () => resolve(true);
-      transaction.onabort = () => resolve(false);
-      transaction.onerror = () => resolve(false);
+      transaction.addEventListener("complete", () => resolve(true));
+      transaction.addEventListener("abort", () => resolve(false));
+      transaction.addEventListener("error", () => resolve(false));
     });
   } catch {
     return false;
@@ -537,9 +539,9 @@ async function deleteRecord(storeName: string, key: IDBValidKey) {
     return await new Promise<boolean>((resolve) => {
       const transaction = database.transaction(storeName, "readwrite");
       transaction.objectStore(storeName).delete(key);
-      transaction.oncomplete = () => resolve(true);
-      transaction.onabort = () => resolve(false);
-      transaction.onerror = () => resolve(false);
+      transaction.addEventListener("complete", () => resolve(true));
+      transaction.addEventListener("abort", () => resolve(false));
+      transaction.addEventListener("error", () => resolve(false));
     });
   } catch {
     return false;

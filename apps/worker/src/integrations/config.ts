@@ -162,21 +162,22 @@ function parseOauthPayload(value: unknown): OauthIntegrationCredentials {
   return OAUTH_PAYLOAD.parse(value);
 }
 
+function pickOauthPair(id?: string, secret?: string) {
+  const clientId = id?.trim();
+  const clientSecret = secret?.trim();
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
 function envOauthConfig(env: FlareMoEnv): {
   google: { clientId: string; clientSecret: string } | null;
   github: { clientId: string; clientSecret: string } | null;
 } {
-  const pick = (id?: string, secret?: string) => {
-    const clientId = id?.trim();
-    const clientSecret = secret?.trim();
-    return clientId && clientSecret ? { clientId, clientSecret } : null;
-  };
   return {
-    google: pick(
+    google: pickOauthPair(
       env.FLAREMO_OAUTH_GOOGLE_CLIENT_ID,
       env.FLAREMO_OAUTH_GOOGLE_CLIENT_SECRET,
     ),
-    github: pick(
+    github: pickOauthPair(
       env.FLAREMO_OAUTH_GITHUB_CLIENT_ID,
       env.FLAREMO_OAUTH_GITHUB_CLIENT_SECRET,
     ),

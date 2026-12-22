@@ -125,9 +125,9 @@ class HttpEmbeddingProvider implements EmbeddingProvider {
     if (!response.ok) {
       throw new Error(`Embedding provider returned HTTP ${response.status}`);
     }
-    const body = (await response.json()) as {
+    const body = await response.json<{
       data?: Array<{ embedding: number[] }>;
-    };
+    }>();
     const vectors = body.data?.map((entry) => entry.embedding);
     if (!vectors || vectors.length !== texts.length) {
       throw new Error(
@@ -178,7 +178,7 @@ class CloudflareVectorIndex implements VectorIndex {
         found.push({
           id: vector.id,
           values: Array.from(vector.values ?? []),
-          metadata: (vector.metadata ?? {}) as Record<string, unknown>,
+          metadata: vector.metadata ?? {},
           ...(vector.namespace ? { namespace: vector.namespace } : {}),
         });
       }

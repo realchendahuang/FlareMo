@@ -1,12 +1,11 @@
-import { extractReferencedAttachmentIds } from "@flaremo/contracts";
 import {
   getPublicArticleBySlug,
   listPublishedArticlesForFeed,
   listPublishedArticlesForSitemap,
   type PublicArticle,
-} from "@flaremo/domain";
+} from "@flaremo/domain/articles";
 import { Feed } from "feed";
-import type { Context, Hono } from "hono";
+import type { Hono } from "hono";
 import { gfmHeadingId } from "marked-gfm-heading-id";
 import type { BlogPosting, WithContext } from "schema-dts";
 import { SitemapStream, streamToPromise } from "sitemap";
@@ -23,11 +22,18 @@ import {
 import {
   PAPER_PAGE_STYLES,
   PAPER_THEME_COLOR,
-  PAPER_UNAVAILABLE_STYLES,
   paperDateForLang,
   paperPostmark,
 } from "./paper-page-styles";
 import { PUBLIC_PAGE_SECURITY_HEADERS } from "./public-page-security";
+import {
+  buildImageDimensionsMap,
+  metaTag,
+  publicOrigin,
+  renderUnavailableDocument,
+  renderUnreferencedAttachments,
+  serializeJsonLd,
+} from "./public-page-shared";
 import {
   highlightArticleCode,
   initArticleHighlighter,
@@ -54,25 +60,11 @@ const ARTICLE_HTML_CACHE_CONTROL = "public, max-age=300, must-revalidate";
 const SYNDICATION_CACHE_CONTROL = "public, max-age=3600, must-revalidate";
 const FEED_SIZE = 50;
 
-type ArticlePageEnv = Context<HonoBindings>["env"];
-
 type ArticlePageData = PublicArticle;
 type ArticleAttachment = ArticlePageData["attachments"][number];
 
-function publicOrigin(env: ArticlePageEnv, request: Request): string {
-  const configured = env.FLAREMO_PUBLIC_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-  return new URL(request.url).origin;
-}
-
 function utcDate(iso: string): string {
   return new Date(iso).toISOString().slice(0, 10);
-}
-
-function formatBytes(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 // ---------------------------------------------------------------------------
@@ -155,39 +147,7 @@ function articleBlobUrl(slug: string, attachmentId: string): string {
   return `/api/public/articles/${encodeURIComponent(slug)}/attachments/${encodeURIComponent(attachmentId)}/blob`;
 }
 
-function renderUnreferencedAttachments(data: ArticlePageData): string {
-  const referenced = extractReferencedAttachmentIds(data.article.content);
-  const rest = data.attachments.filter(
-    (attachment) =>
-      !referenced.has(attachment.id.replace(/^attachments\//, "")),
-  );
-  if (rest.length === 0) return "";
-  const items = rest.map((attachment) => {
-    const url = articleBlobUrl(
-      data.article.slug,
-      attachment.id.replace(/^attachments\//, ""),
-    );
-    const escapedName = escapeHtml(attachment.filename);
-    if (attachment.contentType?.startsWith("image/")) {
-      const dimensions = attachmentImageDimensions(attachment.payload);
-      const sizeAttributes = dimensions
-        ? ` width="${dimensions.width}" height="${dimensions.height}"`
-        : ' loading="lazy" decoding="async"';
-      return `<figure class="gallery-item"><img src="${escapeHtml(url)}?preview=1" alt="${escapedName}"${sizeAttributes} /><figcaption>${escapedName}</figcaption></figure>`;
-    }
-    if (attachment.contentType?.startsWith("audio/")) {
-      return `<audio controls preload="none" src="${escapeHtml(url)}"></audio>`;
-    }
-    return `<p><a href="${escapeHtml(url)}" download>${escapedName}</a><span class="muted"> ${formatBytes(attachment.size)}</span></p>`;
-  });
-  return `<hr />${items.join("\n")}`;
-}
-
-export { extractReferencedAttachmentIds } from "@flaremo/contracts";
-
-function metaTag(attr: string, attrValue: string, content: string): string {
-  return `<meta ${attr}="${escapeHtml(attrValue)}" content="${escapeHtml(content)}" />`;
-}
+export { extractReferencedAttachmentIds } from "@flaremo/contracts/attachment-refs";
 
 export function ogLocale(lang: string | null): string {
   const raw = lang?.trim().toLowerCase().replace(/-/g, "_") ?? "";
@@ -250,11 +210,7 @@ export function buildArticleHeadTags(input: ArticleMetaInput): string {
     ...(imageUrl ? { image: [imageUrl] } : {}),
     ...(article.lang ? { inLanguage: article.lang } : {}),
   };
-  const jsonLdScript = JSON.stringify(jsonLd)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
+  const jsonLdScript = serializeJsonLd(jsonLd);
 
   const tags = [
     `<title>${escapeHtml(headline)}</title>`,
@@ -331,25 +287,21 @@ function articleChromeCopy(lang: string | null) {
 export function renderArticleDocument(input: ArticleMetaInput): string {
   const { origin, product, data } = input;
   const { article, user } = data;
-  const dimensionsByAttachmentId = new Map<
-    string,
-    { width: number; height: number }
-  >();
-  for (const attachment of data.attachments) {
-    const dimensions = attachmentImageDimensions(attachment.payload);
-    if (dimensions) {
-      dimensionsByAttachmentId.set(
-        attachment.id.replace(/^attachments\//, ""),
-        dimensions,
-      );
-    }
-  }
+  const dimensionsByAttachmentId = buildImageDimensionsMap(data.attachments);
   const content = rewriteArticleFileUrls(article.content, article.slug);
   const bodyHtml = createArticleMarked(dimensionsByAttachmentId).parse(
     content,
     { async: false },
   );
-  const galleryHtml = renderUnreferencedAttachments(data);
+  const galleryHtml = renderUnreferencedAttachments(
+    data.attachments,
+    data.article.content,
+    (attachment) =>
+      articleBlobUrl(
+        data.article.slug,
+        attachment.id.replace(/^attachments\//, ""),
+      ),
+  );
   // The editor keeps the title in its own field; render it as the page
   // heading unless the body already opens with that same `# Title`.
   const title = article.title.trim();
@@ -410,29 +362,11 @@ function renderArticleUnavailableDocument(
   product: string,
   origin: string,
 ): string {
-  const safeOrigin = escapeHtml(origin);
-  const safeProduct = escapeHtml(product);
-  return `<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="${PAPER_THEME_COLOR.light}" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="${PAPER_THEME_COLOR.dark}" media="(prefers-color-scheme: dark)" />
-    <title>${safeProduct}</title>
-    <meta name="robots" content="noindex, nofollow" />
-    <style>${PAPER_UNAVAILABLE_STYLES}</style>
-  </head>
-  <body class="tone-app">
-    <div class="note">
-      <span class="seal" aria-hidden="true"></span>
-      <p>这篇文章尚未发布、已撤回，或链接有误。</p>
-      <p class="ui">请核对文章地址，或返回站点首页浏览。</p>
-      <p class="ui"><a href="${safeOrigin}/">回到 ${safeProduct}</a></p>
-    </div>
-  </body>
-</html>`;
+  return renderUnavailableDocument({
+    product,
+    origin,
+    message: "文章尚未发布或不存在。",
+  });
 }
 
 const ARTICLE_RESPONSE_INIT = {

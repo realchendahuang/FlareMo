@@ -14,23 +14,23 @@ import type {
 } from "./spec";
 import { isPlainObject, validatePluginManifest } from "./validate";
 
-const manifestModules = import.meta.glob(
+const manifestModules = import.meta.glob<unknown>(
   "../{official,community}/*/plugin.json",
   {
     eager: true,
     import: "default",
   },
-) as Record<string, unknown>;
+);
 
-const documentModules = import.meta.glob(
+const documentModules = import.meta.glob<unknown>(
   "../{official,community}/*/cards/**/*.json",
   { eager: true, import: "default" },
-) as Record<string, unknown>;
+);
 
-const sandboxModules = import.meta.glob(
+const sandboxModules = import.meta.glob<string>(
   "../{official,community}/*/cards/**/*.html",
   { eager: true, query: "?raw", import: "default" },
-) as Record<string, string>;
+);
 
 let cached: BundledPlugin[] | null = null;
 
@@ -39,7 +39,7 @@ export function listBundledPlugins(): BundledPlugin[] {
   if (cached) return cached;
   const plugins: BundledPlugin[] = [];
   const cardIds = new Map<string, string>();
-  const manifestEntries = Object.entries(manifestModules).sort(([a], [b]) =>
+  const manifestEntries = Object.entries(manifestModules).toSorted(([a], [b]) =>
     a.localeCompare(b),
   );
   for (const [key, raw] of manifestEntries) {
@@ -113,7 +113,7 @@ export function listBundledPlugins(): BundledPlugin[] {
 
 /** Bundled plugins in display order: official first, then by id. */
 export function listBundledPluginsSorted(): BundledPlugin[] {
-  return [...listBundledPlugins()].sort((a, b) => {
+  return [...listBundledPlugins()].toSorted((a, b) => {
     if (a.tier !== b.tier) return a.tier === "official" ? -1 : 1;
     return a.manifest.id.localeCompare(b.manifest.id);
   });

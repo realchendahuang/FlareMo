@@ -104,7 +104,7 @@ export async function semanticSearchMemos(
   }
 
   return [...scored.entries()]
-    .sort((a, b) => b[1] - a[1])
+    .toSorted((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([id, score]) => ({ id, score }));
 }

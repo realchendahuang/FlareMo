@@ -7,8 +7,12 @@ import {
 import { RootLayout } from "@/components/root-layout";
 import { loadHomeContent } from "@/content/copy";
 import { loadShowcaseContent } from "@/content/showcase-i18n";
-import { getDoc } from "@/lib/docs-source.generated";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/lib/seo";
+
+const loadDoc = (slug: string, locale: "en-US" | "zh-CN") =>
+  import("@/lib/docs-source.generated").then(({ getDoc }) =>
+    getDoc(slug, locale),
+  );
 
 const DocsDetailPage = lazyRouteComponent(
   () => import("@/pages/docs-detail-page"),
@@ -67,7 +71,7 @@ export function buildRouteTree() {
     path: "/docs/$slug",
     component: DocsDetailPage,
     loader: ({ params }) =>
-      getDoc(params.slug, "en-US").then((doc) => ({ doc })),
+      loadDoc(params.slug, "en-US").then((doc) => ({ doc })),
   });
 
   const notFoundRoute = createRoute({
@@ -93,7 +97,7 @@ export function buildRouteTree() {
       path: `/${locale}/docs/$slug`,
       component: DocsDetailPage,
       loader: ({ params }) =>
-        getDoc(params.slug, locale === "zh" ? "zh-CN" : "en-US").then(
+        loadDoc(params.slug, locale === "zh" ? "zh-CN" : "en-US").then(
           (doc) => ({ doc }),
         ),
     }),

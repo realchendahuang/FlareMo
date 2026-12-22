@@ -23,7 +23,6 @@ export function InfoTip({
         aria-label={text}
         className="tone-focus inline-flex shrink-0 cursor-help items-center rounded-[var(--tone-radius-sm)] text-tone-ink-muted transition-colors hover:text-tone-ink"
         onClick={(e) => e.stopPropagation()}
-        // biome-ignore lint/a11y/useSemanticElements: nested button is invalid HTML inside interactive settings rows
         render={<span tabIndex={0} role="button" />}
       >
         <Icon className="size-3.5" />

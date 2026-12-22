@@ -164,6 +164,7 @@ export function PluginStoreCard({
               <img
                 alt=""
                 className="size-10 shrink-0 rounded-[var(--tone-radius-sm)] object-cover ring-1 ring-inset ring-tone-border-subtle"
+                decoding="async"
                 loading="lazy"
                 src={entry.preview}
               />
@@ -208,6 +209,7 @@ export function PluginStoreCard({
                       <img
                         alt={localized(card.name, locale, card.id)}
                         className="h-14 w-auto rounded-[var(--tone-radius-sm)] object-cover ring-1 ring-tone-border-subtle"
+                        decoding="async"
                         key={card.id}
                         loading="lazy"
                         src={card.preview ?? ""}

@@ -10,12 +10,10 @@ export type ResolvedTheme = "light" | "dark";
 export const THEME_STORAGE_KEY = "flaremo:theme";
 
 /** 两种解析主题的浏览器 chrome 色（地址栏/状态栏），随主题切换同步进 meta */
-export const THEME_COLORS: Record<ResolvedTheme, string> = {
+const THEME_COLORS: Record<ResolvedTheme, string> = {
   light: "#f7f7f5",
   dark: "#111110",
 };
-
-const CYCLE: ThemeMode[] = ["system", "light", "dark"];
 
 export function resolveTheme(
   mode: ThemeMode,
@@ -23,11 +21,6 @@ export function resolveTheme(
 ): ResolvedTheme {
   if (mode === "system") return systemDark ? "dark" : "light";
   return mode;
-}
-
-/** 切换按钮的循环顺序：跟随系统 → 浅色 → 深色 → 回到跟随系统 */
-export function cycleTheme(mode: ThemeMode): ThemeMode {
-  return CYCLE[(CYCLE.indexOf(mode) + 1) % CYCLE.length];
 }
 
 /** 读回持久化模式；无存储/隐私模式一律视为 system */

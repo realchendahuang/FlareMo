@@ -12,13 +12,65 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./agent-access": {
+      "types": "./src/agent-access.ts",
+      "default": "./src/agent-access.ts"
+    },
+    "./articles": {
+      "types": "./src/articles.ts",
+      "default": "./src/articles.ts"
+    },
+    "./attachment-refs": {
+      "types": "./src/attachment-refs.ts",
+      "default": "./src/attachment-refs.ts"
+    },
+    "./branding": {
+      "types": "./src/branding.ts",
+      "default": "./src/branding.ts"
+    },
+    "./calendar": {
+      "types": "./src/calendar.ts",
+      "default": "./src/calendar.ts"
+    },
+    "./capture": {
+      "types": "./src/capture.ts",
+      "default": "./src/capture.ts"
+    },
     "./constants": {
       "types": "./src/constants.ts",
       "default": "./src/constants.ts"
     },
+    "./embedding": {
+      "types": "./src/embedding.ts",
+      "default": "./src/embedding.ts"
+    },
+    "./insight": {
+      "types": "./src/insight.ts",
+      "default": "./src/insight.ts"
+    },
+    "./memos": {
+      "types": "./src/memos.ts",
+      "default": "./src/memos.ts"
+    },
+    "./memos-current": {
+      "types": "./src/memos-current.ts",
+      "default": "./src/memos-current.ts"
+    },
+    "./pat": {
+      "types": "./src/pat.ts",
+      "default": "./src/pat.ts"
+    },
+    "./projects": {
+      "types": "./src/projects.ts",
+      "default": "./src/projects.ts"
+    },
     "./search-query": {
       "types": "./src/search-query.ts",
       "default": "./src/search-query.ts"
+    },
+    "./tags": {
+      "types": "./src/tags.ts",
+      "default": "./src/tags.ts"
     },
     "./openapi": {
       "types": "./src/openapi.ts",

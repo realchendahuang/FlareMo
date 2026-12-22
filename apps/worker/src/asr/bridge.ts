@@ -49,9 +49,9 @@ export function bridgeCapture(
     CAPTURE_MAX_DURATION_MS,
   );
   let deadline = setTimeout(() => fail("TIMEOUT"), 10_000);
-  function send(message: CaptureServerMessage) {
+  function send(outbound: CaptureServerMessage) {
     if (state === "closed") return false;
-    const payload = JSON.stringify(message);
+    const payload = JSON.stringify(outbound);
     // Three bytes per UTF-16 code unit safely bounds typical UTF-8 transcript text.
     if (server.bufferedAmount + payload.length * 3 > ASR_MAX_BUFFERED_BYTES) {
       console.warn("[capture] delivery failed", {

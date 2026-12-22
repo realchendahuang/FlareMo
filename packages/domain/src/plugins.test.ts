@@ -17,12 +17,12 @@ describe("plugin settings normalization", () => {
     expect(normalizePluginSettings("nope" as never)).toEqual(
       DEFAULT_PLUGIN_SETTINGS,
     );
-    expect(normalizePluginSettings({ enabledPlugins: 42 } as never)).toEqual(
+    expect(normalizePluginSettings({ enabledPlugins: 42 })).toEqual(
       DEFAULT_PLUGIN_SETTINGS,
     );
-    expect(
-      normalizePluginSettings({ cards: { order: ["Bad_ID!"] } } as never),
-    ).toEqual(DEFAULT_PLUGIN_SETTINGS);
+    expect(normalizePluginSettings({ cards: { order: ["Bad_ID!"] } })).toEqual(
+      DEFAULT_PLUGIN_SETTINGS,
+    );
   });
 
   it("dedupes ids and drops non-primitive option values", () => {
@@ -35,7 +35,7 @@ describe("plugin settings normalization", () => {
         default: "plain",
         options: { plain: { showStats: true, label: "x" } },
       },
-    } as never);
+    });
     expect(normalized.enabledPlugins).toEqual(["a", "b"]);
     expect(normalized.cards.order).toEqual(["plain"]);
     expect(normalized.cards.options).toEqual({
@@ -50,7 +50,7 @@ describe("plugin settings normalization", () => {
     const normalized = normalizePluginSettings({
       enabledPlugins: ["cosy-pack"],
       cards: { options: { plain: { nested: { no: true } } } },
-    } as never);
+    });
     expect(normalized).toEqual(DEFAULT_PLUGIN_SETTINGS);
   });
 });

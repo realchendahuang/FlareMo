@@ -53,7 +53,7 @@ export function pickEmailLocale(
       return { tag: (tag ?? "").trim().toLowerCase(), quality };
     })
     .filter((c) => c.tag && c.quality > 0)
-    .sort((a, b) => b.quality - a.quality);
+    .toSorted((a, b) => b.quality - a.quality);
   for (const { tag } of candidates) {
     const direct = SUPPORTED.find((l) => l.toLowerCase() === tag);
     if (direct) return direct;
@@ -72,11 +72,18 @@ type OneEmailCopy = {
   ignore: string;
 };
 
-type TestEmailCopy = {
+type RawTestEmailCopy = {
   subject: string;
   heading: string;
   body: string;
+};
+
+type TestEmailCopy = RawTestEmailCopy & {
   text: string;
+};
+
+type RawEmailCopy = Omit<EmailCopy, "testEmail"> & {
+  testEmail: RawTestEmailCopy;
 };
 
 export type EmailCopy = {
@@ -90,7 +97,7 @@ export type EmailCopy = {
   testEmail: TestEmailCopy;
 };
 
-const COPY: Record<EmailLocale, EmailCopy> = {
+const COPY: Record<EmailLocale, RawEmailCopy> = {
   "zh-CN": {
     pasteLink: "或复制粘贴此链接：{url}",
     expiresHours: "此链接将在 {hours} 小时后失效。",
@@ -119,7 +126,6 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "FlareMo 邮件配置测试成功",
       heading: "邮件配置测试成功",
       body: "这封邮件确认当前实例的交易邮件配置可用。",
-      text: "FlareMo 邮件配置测试成功：这封邮件确认当前实例的交易邮件配置可用。",
     },
   },
   "en-US": {
@@ -152,7 +158,6 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "FlareMo email configuration test",
       heading: "Email configuration works",
       body: "This email confirms that transactional email delivery is configured for this instance.",
-      text: "FlareMo email configuration test: transactional email delivery is working for this instance.",
     },
   },
   ja: {
@@ -185,7 +190,6 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "FlareMo メール設定テスト成功",
       heading: "メール設定は正常です",
       body: "このメールは、現在のインスタンスのトランザクションメール設定が正常に動作していることを確認します。",
-      text: "FlareMo メール設定テスト成功：現在のインスタンスのメール配信は正常に動作しています。",
     },
   },
   fr: {
@@ -219,7 +223,6 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "Test de configuration e-mail FlareMo",
       heading: "Configuration e-mail valide",
       body: "Cet e-mail confirme que l'envoi transactionnel est correctement configuré pour cette instance.",
-      text: "Test de configuration e-mail FlareMo : l'envoi transactionnel fonctionne pour cette instance.",
     },
   },
   es: {
@@ -252,7 +255,6 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "Prueba de configuración de correo de FlareMo",
       heading: "La configuración de correo funciona",
       body: "Este correo confirma que el envío transaccional está configurado correctamente en esta instancia.",
-      text: "Prueba de configuración de correo de FlareMo: el envío transaccional funciona en esta instancia.",
     },
   },
   ko: {
@@ -285,7 +287,6 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "FlareMo 이메일 설정 테스트 성공",
       heading: "이메일 설정이 정상입니다",
       body: "이 메일은 현재 인스턴스의 트랜잭션 이메일 설정이 정상 작동함을 확인합니다.",
-      text: "FlareMo 이메일 설정 테스트 성공: 현재 인스턴스의 이메일 발송이 정상 작동합니다.",
     },
   },
   ru: {
@@ -318,7 +319,6 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "Тест настроек почты FlareMo",
       heading: "Настройки почты работают",
       body: "Это письмо подтверждает, что отправка транзакционных писем работает для этого экземпляра.",
-      text: "Тест настроек почты FlareMo: отправка писем работает для этого экземпляра.",
     },
   },
   ar: {
@@ -350,13 +350,19 @@ const COPY: Record<EmailLocale, EmailCopy> = {
       subject: "اختبار إعدادات البريد في FlareMo",
       heading: "إعدادات البريد تعمل بنجاح",
       body: "تؤكد هذه الرسالة أن إرسال رسائل البريد يعمل لهذا المثيل.",
-      text: "اختبار إعدادات البريد في FlareMo: إرسال البريد يعمل لهذا المثيل.",
     },
   },
 };
 
 export function emailCopy(locale: EmailLocale): EmailCopy {
-  return COPY[locale];
+  const raw = COPY[locale];
+  return {
+    ...raw,
+    testEmail: {
+      ...raw.testEmail,
+      text: `${raw.testEmail.subject}: ${raw.testEmail.body}`,
+    },
+  };
 }
 
 export function interpolate(

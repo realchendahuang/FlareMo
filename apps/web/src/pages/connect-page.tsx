@@ -67,7 +67,7 @@ export function ConnectPage({ initialCode }: { initialCode?: string }) {
 
   return (
     <WorkspaceLayout
-      header={({
+      renderHeader={({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,

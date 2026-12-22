@@ -15,11 +15,7 @@ import { isMembershipActive } from "./auth";
 import { chunkForD1, d1IdsPerStatement } from "./d1-limits";
 import { NotFoundError, ValidationError } from "./errors";
 import { parseUserChildResourceName } from "./memos-user-shared";
-import {
-  canReadMemo,
-  type TeamRole,
-  type TeamViewer,
-} from "./team-permissions";
+import { canReadMemo, type TeamViewer } from "./team-permissions";
 import { DEFAULT_TEAM_SLUG } from "./users";
 
 const MAX_NOTIFICATION_PAGE_SIZE = 1_000;
@@ -76,6 +72,15 @@ export type CreateMemoNotificationInput = {
   createdAt?: string;
 };
 
+type NotificationMemoProjection = {
+  id: string;
+  userId: string;
+  visibility: string;
+  teamId: string | null;
+  status: string;
+  content: string;
+};
+
 type NotificationWithSender = {
   notification: MemosNotificationRow;
   sender: UserRow;
@@ -130,36 +135,45 @@ export async function listUserNotifications(
     MAX_NOTIFICATION_PAGE_SIZE + 1,
     Math.max(limit * 4, 60) + 1,
   );
-  const rows = await selectNotifications(db, and(...filters), windowSize);
-  const memoById = new Map<string, typeof memos.$inferSelect>();
-  await prefetchNotificationMemos(
-    db,
-    memoById,
-    rows.map((row) => row.notification),
-  );
-
+  const memoById = new Map<string, NotificationMemoProjection>();
   const page: UserNotificationDto[] = [];
-  let scanned = 0;
   let lastScanned: NotificationWithSender | undefined;
-  for (const row of rows) {
-    scanned += 1;
-    lastScanned = row;
-    const dto = notificationToDto(user, row, memoById);
-    if (dto) page.push(dto);
-    if (page.length >= limit) break;
-  }
+  let currentWindow = await selectNotifications(
+    db,
+    and(...filters),
+    windowSize,
+  );
+  let hasMore = false;
+
   // Rows can be filtered out at DTO time (memo deleted or no longer
-  // readable). When the scan window runs out before the page is full, keep
-  // pulling further windows so filtered rows do not silently truncate the
-  // notification stream.
-  let cursorState = cursor;
-  while (
-    page.length < limit &&
-    scanned >= rows.length &&
-    rows.length === windowSize &&
-    lastScanned
-  ) {
-    cursorState = {
+  // readable). Keep pulling bounded windows until the requested page fills or
+  // the underlying stream ends, tracking `hasMore` against the active window
+  // so `nextPageToken` stays accurate across multi-window scans.
+  while (currentWindow.length > 0) {
+    await prefetchNotificationMemos(
+      db,
+      memoById,
+      currentWindow.map((row) => row.notification),
+    );
+    let consumedInWindow = 0;
+    for (const row of currentWindow) {
+      consumedInWindow += 1;
+      lastScanned = row;
+      const dto = notificationToDto(user, row, memoById);
+      if (dto) page.push(dto);
+      if (page.length >= limit) break;
+    }
+    if (page.length >= limit) {
+      hasMore =
+        consumedInWindow < currentWindow.length ||
+        currentWindow.length === windowSize;
+      break;
+    }
+    if (currentWindow.length < windowSize || !lastScanned) {
+      hasMore = false;
+      break;
+    }
+    const nextCursor: NotificationCursor = {
       createdAt: lastScanned.notification.createdAt,
       id: lastScanned.notification.id,
     };
@@ -171,33 +185,21 @@ export async function listUserNotifications(
       ...(filter.status ? [eq(memosNotifications.status, filter.status)] : []),
       ...(filter.type ? [eq(memosNotifications.type, filter.type)] : []),
       or(
-        lt(memosNotifications.createdAt, cursorState.createdAt),
+        lt(memosNotifications.createdAt, nextCursor.createdAt),
         and(
-          eq(memosNotifications.createdAt, cursorState.createdAt),
-          lt(memosNotifications.id, cursorState.id),
+          eq(memosNotifications.createdAt, nextCursor.createdAt),
+          lt(memosNotifications.id, nextCursor.id),
         ),
       ),
     ];
-    const more = await selectNotifications(
+    currentWindow = await selectNotifications(
       db,
       and(...windowFilters),
       windowSize,
     );
-    await prefetchNotificationMemos(
-      db,
-      memoById,
-      more.map((row) => row.notification),
-    );
-    for (const row of more) {
-      scanned += 1;
-      lastScanned = row;
-      const dto = notificationToDto(user, row, memoById);
-      if (dto) page.push(dto);
-      if (page.length >= limit) break;
-    }
-    if (more.length === 0) break;
   }
-  const next = lastScanned && scanned < rows.length ? lastScanned : undefined;
+
+  const next = hasMore && lastScanned ? lastScanned : undefined;
   return {
     notifications: page,
     ...(next
@@ -239,21 +241,8 @@ export async function updateUserNotification(
   if (!updated[0]) throw new NotFoundError("Notification not found");
   const row = await getNotification(db, user, id);
   if (!row) throw new NotFoundError("Notification not found after update");
-  const memo = row.notification.memoId
-    ? await db.query.memos.findFirst({
-        where: eq(memos.id, row.notification.memoId),
-      })
-    : undefined;
-  const relatedMemo = row.notification.relatedMemoId
-    ? await db.query.memos.findFirst({
-        where: eq(memos.id, row.notification.relatedMemoId),
-      })
-    : undefined;
-  const memoById = new Map(
-    [...(memo ? [memo] : []), ...(relatedMemo ? [relatedMemo] : [])].map(
-      (item) => [item.id, item] as const,
-    ),
-  );
+  const memoById = new Map<string, NotificationMemoProjection>();
+  await prefetchNotificationMemos(db, memoById, [row.notification]);
   const dto = notificationToDto(user, row, memoById);
   if (!dto) throw new NotFoundError("Notification is no longer visible");
   return dto;
@@ -370,7 +359,7 @@ export async function findMentionedUsers(
     if (!row.username || excludedUserIds.includes(row.user.id)) continue;
     if (seen.has(row.user.id)) continue;
     seen.add(row.user.id);
-    const role = (row.role ?? null) as TeamRole | null;
+    const role = row.role ?? null;
     const active = role && isMembershipActive(role, row.expiresAt ?? null);
     result.push({
       ...row.user,
@@ -409,7 +398,7 @@ async function selectNotifications(
  */
 async function prefetchNotificationMemos(
   db: FlareMoDb,
-  memoById: Map<string, typeof memos.$inferSelect>,
+  memoById: Map<string, NotificationMemoProjection>,
   notifications: readonly MemosNotificationRow[],
 ) {
   const missing = new Set<string>();
@@ -426,7 +415,14 @@ async function prefetchNotificationMemos(
   }
   for (const idChunk of chunkForD1([...missing], d1IdsPerStatement())) {
     const rows = await db
-      .select()
+      .select({
+        id: memos.id,
+        userId: memos.userId,
+        visibility: memos.visibility,
+        teamId: memos.teamId,
+        status: memos.status,
+        content: memos.content,
+      })
       .from(memos)
       .where(inArray(memos.id, idChunk));
     for (const memo of rows) memoById.set(memo.id, memo);
@@ -454,7 +450,7 @@ async function getNotification(
 function notificationToDto(
   user: UserRow,
   row: NotificationWithSender,
-  memoById: Map<string, typeof memos.$inferSelect>,
+  memoById: Map<string, NotificationMemoProjection>,
 ): UserNotificationDto | undefined {
   const notification = row.notification;
   // Task-overdue rows carry a title snippet instead of a memo anchor.
@@ -667,14 +663,18 @@ export async function listMentionableTeamMembers(
     .innerJoin(users, eq(users.id, authUserLinks.flaremoUserId));
   return rows
     .filter(
-      (row) =>
-        row.username &&
+      (
+        row,
+      ): row is typeof row & {
+        username: string;
+      } =>
+        Boolean(row.username) &&
         row.userId !== viewer.id &&
-        isMembershipActive(row.role as TeamRole, row.expiresAt ?? null),
+        isMembershipActive(row.role, row.expiresAt ?? null),
     )
     .map((row) => ({
-      username: row.username as string,
-      displayName: row.name || (row.username as string),
+      username: row.username,
+      displayName: row.name || row.username,
     }))
-    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    .toSorted((a, b) => a.displayName.localeCompare(b.displayName));
 }

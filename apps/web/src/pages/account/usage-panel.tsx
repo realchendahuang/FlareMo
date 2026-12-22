@@ -12,8 +12,8 @@ import { formatBytes } from "@/lib/utils";
 
 type UsagePanelProps = {
   t: (key: TranslationKey) => string;
-  vectorUsageQuery: UseQueryResult<VectorUsageReport, Error>;
-  cfUsageQuery: UseQueryResult<CloudflareUsageReport, Error>;
+  vectorUsageQuery: UseQueryResult<VectorUsageReport>;
+  cfUsageQuery: UseQueryResult<CloudflareUsageReport>;
 };
 
 export function UsagePanel({
@@ -122,6 +122,8 @@ function VectorUsageContent({
   );
 }
 
+const formatLocaleNumber = (value: number) => value.toLocaleString();
+
 function CloudflareUsageContent({
   report,
   t,
@@ -129,7 +131,6 @@ function CloudflareUsageContent({
   report: CloudflareUsageReport;
   t: (key: TranslationKey) => string;
 }) {
-  const locale = (value: number) => value.toLocaleString();
   return (
     <div className="flex flex-col divide-y divide-tone-border-subtle">
       <SettingsRow
@@ -198,7 +199,7 @@ function CloudflareUsageContent({
             label={t("usage.cfR2Ops")}
             value={
               <span className="tone-tabular">
-                {`${locale(report.r2.classAOps)} / ${locale(report.r2.classBOps)}`}
+                {`${formatLocaleNumber(report.r2.classAOps)} / ${formatLocaleNumber(report.r2.classBOps)}`}
               </span>
             }
           />

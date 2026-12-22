@@ -20,7 +20,6 @@ public struct FMComposer: View {
     @StateObject private var editorController = FMEditorController()
 
     @FocusState private var isFocused: Bool
-    @Environment(\.colorScheme) private var colorScheme
 
     public init(
         text: Binding<String>,
@@ -69,32 +68,16 @@ public struct FMComposer: View {
 
     private var editor: some View {
         ZStack(alignment: .topLeading) {
-            #if os(macOS)
-                // macOS 走真正的 NSTextView + TextKit 2（见 FMEditorView 的注释）。
-                FMEditorView(
-                    text: $text,
-                    minHeight: 44,
-                    maxHeight: 220,
-                    onFocusChange: { isFocused = $0 },
-                    focusSignal: focusSignal,
-                    controller: editorController
-                )
-                .frame(height: 82)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-            #else
-                TextEditor(text: $text)
-                    .font(.system(size: 15))
-                    .lineSpacing(28 - 15 * 1.2)
-                    .foregroundStyle(FMColor.cardForeground.color)
-                    .scrollContentBackground(.hidden)
-                    .scrollDisabled(text.isEmpty)
-                    .focused($isFocused)
-                    .frame(minHeight: 44, maxHeight: 220)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .accessibilityLabel("速记内容")
-            #endif
+            // macOS 走真正的 NSTextView + TextKit 2（见 FMEditorView 的注释）。
+            FMEditorView(
+                text: $text,
+                onFocusChange: { isFocused = $0 },
+                focusSignal: focusSignal,
+                controller: editorController
+            )
+            .frame(height: 82)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
 
             if text.isEmpty {
                 Text(placeholder)
@@ -129,7 +112,7 @@ public struct FMComposer: View {
 
             if hasContent {
                 Text("⌘↩")
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.system(size: 12).monospacedDigit())
                     .foregroundStyle(FMColor.mutedForeground.color.opacity(0.8))
                     .transition(.opacity)
             }
@@ -163,7 +146,7 @@ public struct FMComposer: View {
     private var sendButton: some View {
         Button(action: onSend) {
             Image(systemName: "paperplane.fill")
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(hasContent ? Color.white : FMColor.mutedForeground.color.opacity(0.7))
                 .frame(width: 26, height: 26)
                 .background {

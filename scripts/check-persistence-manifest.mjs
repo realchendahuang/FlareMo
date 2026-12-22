@@ -11,7 +11,7 @@ import {
 const schemaDir = resolve("packages/db/src/schema");
 const schemaFiles = readdirSync(schemaDir)
   .filter((name) => name.endsWith(".ts"))
-  .sort()
+  .toSorted()
   .map((name) => resolve(schemaDir, name));
 const schemaTables = schemaFiles
   .flatMap((schemaFile) => [
@@ -58,7 +58,7 @@ if (
 }
 
 console.log(
-  `Persistence manifest verified: ${RESTORE_TABLES.length} restore tables, ${REBUILDABLE_TABLES.length} rebuildable table.`,
+  `Persistence manifest verified: ${RESTORE_TABLES.length} restore tables, ${REBUILDABLE_TABLES.length} rebuildable ${REBUILDABLE_TABLES.length === 1 ? "table" : "tables"}.`,
 );
 
 function duplicates(values) {

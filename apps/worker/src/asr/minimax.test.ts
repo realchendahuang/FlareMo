@@ -263,5 +263,5 @@ function formFilename(form: FormData): string | null {
   const file = form.get("file");
   if (typeof file === "string" || !(file instanceof Blob)) return null;
   // Blob here is a File when appended with a name.
-  return (file as File).name ?? null;
+  return file.name ?? null;
 }

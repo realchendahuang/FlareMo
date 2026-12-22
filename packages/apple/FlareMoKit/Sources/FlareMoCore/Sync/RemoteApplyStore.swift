@@ -39,7 +39,7 @@ public struct RemoteApplyStore: Sendable {
                     arguments: [
                         relation.memoId,
                         relation.relatedMemoId,
-                        relation.type,
+                        relation.type.lowercased(),
                         relation.createdAt,
                         relation.updatedAt,
                     ]

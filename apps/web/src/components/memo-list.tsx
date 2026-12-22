@@ -2,7 +2,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArchiveIcon, InboxIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import {
   lazy,
-  memo,
+  memo as reactMemo,
   type RefObject,
   Suspense,
   useCallback,
@@ -274,7 +274,7 @@ function VirtualizedCards({
       for (const index of editingIndexes) indexes.add(index);
       return [...indexes]
         .filter((index) => index >= 0 && index < memos.length)
-        .sort((a, b) => a - b);
+        .toSorted((a, b) => a - b);
     },
   });
 
@@ -364,7 +364,7 @@ function MemoCardSkeleton() {
   );
 }
 
-export const MemoList = memo(function MemoList({
+export const MemoList = reactMemo(function MemoList({
   isLoading,
   hasError,
   hasNextPage,

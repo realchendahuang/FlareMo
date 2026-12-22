@@ -231,9 +231,9 @@ const formatList = (items) =>
     : `${items.slice(0, 5).join(", ")}${items.length > 5 ? ` 等 ${items.length} 个` : ""}`;
 
 /** 8 个语言的 key 集合必须完全一致（与 Web 的 parity.test.ts 同一个不变量）。 */
-function assertKeyParity(master, catalogs) {
-  const masterKeys = Object.keys(master.catalog).sort();
-  for (const locale of catalogs) {
+function assertKeyParity(master, allCatalogs) {
+  const masterKeys = Object.keys(master.catalog).toSorted();
+  for (const locale of allCatalogs) {
     if (locale.tag === MASTER_TAG) continue;
     const missing = masterKeys.filter((key) => !(key in locale.catalog));
     const extra = Object.keys(locale.catalog).filter(
@@ -330,18 +330,18 @@ function assertNoIdentifierCollisions(rows) {
  * ------------------------------------------------------------------ */
 
 /** 按 key 分组：组名排序、组内按 key 字典序，保证重复生成的内容完全一致。 */
-function groupRows(rows) {
+function groupRows(entryRows) {
   const groups = new Map();
-  for (const row of rows) {
+  for (const row of entryRows) {
     const list = groups.get(row.group) ?? [];
     list.push(row);
     groups.set(row.group, list);
   }
   return [...groups.entries()]
-    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .toSorted(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
     .map(([name, list]) => [
       name,
-      list.sort((left, right) =>
+      list.toSorted((left, right) =>
         left.key < right.key ? -1 : left.key > right.key ? 1 : 0,
       ),
     ]);
@@ -433,11 +433,11 @@ function renderGroup(name, rows, emitted) {
   return lines.join("\n");
 }
 
-function renderSwift({ rows, keyCount, catalogs }) {
-  const emitted = catalogs.filter((locale) => locale.emitted);
-  const groups = groupRows(rows);
-  const functionCount = rows.filter((row) => row.names.length > 0).length;
-  const localeSummary = catalogs
+function renderSwift({ rows: entryRows, keyCount, catalogs: allCatalogs }) {
+  const emitted = allCatalogs.filter((locale) => locale.emitted);
+  const groups = groupRows(entryRows);
+  const functionCount = entryRows.filter((row) => row.names.length > 0).length;
+  const localeSummary = allCatalogs
     .map(
       (locale) =>
         `${locale.tag}(${Object.keys(locale.catalog).length}${locale.emitted ? "" : "，仅校验"})`,

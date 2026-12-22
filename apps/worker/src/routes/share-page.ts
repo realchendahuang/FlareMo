@@ -1,9 +1,9 @@
 import {
   extractReferencedAttachmentIds,
   injectShareTokenIntoFileUrls,
-} from "@flaremo/contracts";
-import { getPublicShareByToken } from "@flaremo/domain";
-import type { Context, Hono } from "hono";
+} from "@flaremo/contracts/attachment-refs";
+import { getPublicShareByToken } from "@flaremo/domain/shares";
+import type { Hono } from "hono";
 import { SitemapIndexStream, streamToPromise } from "sitemap";
 import { getFlareMoDb, type HonoBindings } from "../context";
 import { etagMatches, weakEtagFromParts } from "../http";
@@ -18,11 +18,18 @@ import {
 import {
   PAPER_PAGE_STYLES,
   PAPER_THEME_COLOR,
-  PAPER_UNAVAILABLE_STYLES,
   paperDateZh,
   paperPostmark,
 } from "./paper-page-styles";
 import { PUBLIC_PAGE_SECURITY_HEADERS } from "./public-page-security";
+import {
+  buildImageDimensionsMap,
+  metaTag,
+  publicOrigin,
+  renderUnavailableDocument,
+  renderUnreferencedAttachments,
+  serializeJsonLd,
+} from "./public-page-shared";
 
 /**
  * Public memo share pages (`/share/:token`) as standalone lightweight HTML
@@ -48,20 +55,6 @@ const DESCRIPTION_MAX_CHARS = 160;
 const HEADLINE_MAX_CHARS = 80;
 const JSONLD_TEXT_MAX_CHARS = 20_000;
 const SHARE_HTML_CACHE_CONTROL = "public, max-age=60, must-revalidate";
-
-type SharePageEnv = Context<HonoBindings>["env"];
-
-function publicOrigin(env: SharePageEnv, request: Request): string {
-  const configured = env.FLAREMO_PUBLIC_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, "");
-  return new URL(request.url).origin;
-}
-
-function formatBytes(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 type SharePageData = Awaited<ReturnType<typeof getPublicShareByToken>>;
 type ShareAttachment = SharePageData["attachments"][number];
@@ -100,39 +93,6 @@ function publicBlobUrl(token: string, attachment: ShareAttachment): string {
   // segments so a quote or slash can never break out of the HTML attribute
   // this URL is written into.
   return `/api/public/shares/${encodeURIComponent(token)}/attachments/${encodeURIComponent(id)}/blob`;
-}
-
-function renderUnreferencedAttachments(
-  token: string,
-  attachments: ShareAttachment[],
-  content: string,
-): string {
-  const referenced = extractReferencedAttachmentIds(content);
-  const rest = attachments.filter(
-    (attachment) =>
-      !referenced.has(attachment.id.replace(/^attachments\//, "")),
-  );
-  if (rest.length === 0) return "";
-  const items = rest.map((attachment) => {
-    const url = publicBlobUrl(token, attachment);
-    const escapedName = escapeHtml(attachment.filename);
-    if (attachment.contentType?.startsWith("image/")) {
-      const dimensions = attachmentImageDimensions(attachment.payload);
-      const sizeAttributes = dimensions
-        ? ` width="${dimensions.width}" height="${dimensions.height}"`
-        : ' loading="lazy" decoding="async"';
-      return `<figure class="gallery-item"><img src="${escapeHtml(url)}?preview=1" alt="${escapedName}"${sizeAttributes} /><figcaption>${escapedName}</figcaption></figure>`;
-    }
-    if (attachment.contentType?.startsWith("audio/")) {
-      return `<audio controls preload="none" src="${escapeHtml(url)}"></audio>`;
-    }
-    return `<p><a href="${escapeHtml(url)}" download>${escapedName}</a><span class="muted"> ${formatBytes(attachment.size)}</span></p>`;
-  });
-  return `<hr />${items.join("\n")}`;
-}
-
-function metaTag(attr: string, attrValue: string, content: string): string {
-  return `<meta ${attr}="${escapeHtml(attrValue)}" content="${escapeHtml(content)}" />`;
 }
 
 type ShareMetaInput = {
@@ -185,11 +145,7 @@ function buildHeadTags(input: ShareMetaInput): string {
   if (plainText) {
     jsonLd.text = truncate(plainText, JSONLD_TEXT_MAX_CHARS);
   }
-  const jsonLdScript = JSON.stringify(jsonLd)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
+  const jsonLdScript = serializeJsonLd(jsonLd);
 
   const tags = [
     `<title>${escapeHtml(headline)}</title>`,
@@ -268,28 +224,16 @@ export function detectShareLang(content: string): string {
 
 export function renderShareDocument(input: ShareMetaInput): string {
   const { origin, token, product, data } = input;
-  const dimensionsByAttachmentId = new Map<
-    string,
-    { width: number; height: number }
-  >();
-  for (const attachment of data.attachments) {
-    const dimensions = attachmentImageDimensions(attachment.payload);
-    if (dimensions) {
-      dimensionsByAttachmentId.set(
-        attachment.id.replace(/^attachments\//, ""),
-        dimensions,
-      );
-    }
-  }
+  const dimensionsByAttachmentId = buildImageDimensionsMap(data.attachments);
   const content = injectShareTokenIntoFileUrls(data.memo.content, token);
   const bodyHtml = renderMarkdown({
     content,
     dimensionsByAttachmentId,
   });
   const galleryHtml = renderUnreferencedAttachments(
-    token,
     data.attachments,
     data.memo.content,
+    (attachment) => publicBlobUrl(token, attachment),
   );
 
   // Derived from the note's own script so its Han text selects the right face
@@ -339,29 +283,11 @@ function renderShareUnavailableDocument(
   product: string,
   origin: string,
 ): string {
-  const safeOrigin = escapeHtml(origin);
-  const safeProduct = escapeHtml(product);
-  return `<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="${PAPER_THEME_COLOR.light}" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="${PAPER_THEME_COLOR.dark}" media="(prefers-color-scheme: dark)" />
-    <title>${safeProduct}</title>
-    <meta name="robots" content="noindex, nofollow" />
-    <style>${PAPER_UNAVAILABLE_STYLES}</style>
-  </head>
-  <body class="tone-app">
-    <div class="note">
-      <span class="seal" aria-hidden="true"></span>
-      <p>这张分享已失效、被作者收回，或链接有误。</p>
-      <p class="ui">请核对分享链接，或联系作者重新分享。</p>
-      <p class="ui"><a href="${safeOrigin}/">回到 ${safeProduct}</a></p>
-    </div>
-  </body>
-</html>`;
+  return renderUnavailableDocument({
+    product,
+    origin,
+    message: "分享链接已失效或不存在。",
+  });
 }
 
 const SHARE_RESPONSE_INIT = {

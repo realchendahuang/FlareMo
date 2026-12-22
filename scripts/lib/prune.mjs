@@ -33,8 +33,8 @@ export function parseKeepCount(value, fallback = DEFAULT_DRILL_KEEP) {
 export function selectDrillDirectoriesToRemove(names, keep) {
   const drills = names
     .filter((name) => prefixOf(name) !== null)
-    .sort()
-    .reverse();
+    .toSorted()
+    .toReversed();
   return drills.slice(Math.max(0, keep));
 }
 

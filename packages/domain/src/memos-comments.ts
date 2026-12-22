@@ -441,7 +441,7 @@ export async function listMemoComments(
     if (cursorFilter) filters.push(cursorFilter);
   }
 
-  const [rows, total] = await Promise.all([
+  const [rows, totalRows] = await db.batch([
     db
       .select({ memo: memos })
       .from(memoRelations)
@@ -456,15 +456,15 @@ export async function listMemoComments(
       .select({ count: count(memos.id) })
       .from(memoRelations)
       .innerJoin(memos, eq(memos.id, memoRelations.memoId))
-      .where(and(...baseFilters))
-      .get(),
+      .where(and(...baseFilters)),
   ]);
+  const total = totalRows[0];
   const page = rows.slice(0, pageSize).map((row) => row.memo);
   const next = rows.length > pageSize ? page.at(-1) : undefined;
 
   return {
     memos: page,
-    totalSize: Number(total?.count ?? 0),
+    totalSize: total?.count ?? 0,
     nextPageToken: next
       ? encodeSocialPageToken({
           kind: "memo-comments",

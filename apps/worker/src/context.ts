@@ -1,20 +1,20 @@
 import {
   memosPatScopesAllowPath,
   memosPatScopesFromPermissions,
-} from "@flaremo/contracts";
+} from "@flaremo/contracts/pat";
 import { createDb } from "@flaremo/db";
 import {
-  ForbiddenError,
   getFlaremoUserByAuthSessionToken,
   getFlaremoUserByAuthUserId,
-  getUserRegistrationAllowed,
-  isActiveTeamMember,
+} from "@flaremo/domain/auth";
+import { ForbiddenError, UnauthorizedError } from "@flaremo/domain/errors";
+import {
   type PlanLimits,
   parseUserPlanLimits,
   SELF_HOST_UNLIMITED,
-  UnauthorizedError,
   type UserPlanLimits,
-} from "@flaremo/domain";
+} from "@flaremo/domain/limits";
+import { isActiveTeamMember } from "@flaremo/domain/team-permissions";
 import type { Context } from "hono";
 import {
   type FlareMoAuth,
@@ -23,8 +23,6 @@ import {
 } from "./auth-env";
 import type { FlareMoEnv } from "./env";
 import { memoFilterScanLimit } from "./filter-scan-limit";
-import { resolveOauthIntegrationCached } from "./integrations/config";
-import { authenticateMemosAccessToken } from "./memos-native-auth";
 
 export type HonoBindings = {
   Bindings: FlareMoEnv;
@@ -176,6 +174,8 @@ export function invalidateOauthAuthCache(env: FlareMoEnv): void {
  */
 export async function getFlareMoAuthHandler(env: FlareMoEnv) {
   const db = getFlareMoDb(env);
+  const { resolveOauthIntegrationCached } =
+    await import("./integrations/config");
   const oauth = await resolveOauthIntegrationCached(env, db);
   if (!oauth.google && !oauth.github) {
     return getFlareMoAuth(env);
@@ -183,6 +183,8 @@ export async function getFlareMoAuthHandler(env: FlareMoEnv) {
   let registrationOpen = false;
   let registrationReadOk = true;
   try {
+    const { getUserRegistrationAllowed } =
+      await import("@flaremo/domain/registration");
     registrationOpen = await getUserRegistrationAllowed(db);
   } catch (error) {
     registrationReadOk = false;
@@ -223,6 +225,8 @@ export async function getRequestContext(c: Context<HonoBindings>) {
   if (token) {
     assertTrustedBearerOrigin(c);
     if (!token.startsWith("memos_pat_")) {
+      const { authenticateMemosAccessToken } =
+        await import("./memos-native-auth");
       const nativeAccess = await authenticateMemosAccessToken({
         db,
         env: c.env,

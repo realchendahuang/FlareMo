@@ -27,7 +27,7 @@ import { errorMessage } from "@/lib/error";
 
 type TransferPanelProps = {
   createExportIsPending: boolean;
-  dataTasksQuery: UseQueryResult<{ tasks: DataTaskDto[] }, Error>;
+  dataTasksQuery: UseQueryResult<{ tasks: DataTaskDto[] }>;
   retryExportIsPending: boolean;
   t: (key: TranslationKey) => string;
   onCreateExport: () => void;

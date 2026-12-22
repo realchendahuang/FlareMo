@@ -6,7 +6,7 @@ const commands = [
   // cannot silently stay out of the gate (setup:usage and migrate-memos-export
   // used to be listed nowhere).
   ["pnpm", ["scripts:test"]],
-  ["pnpm", ["format:check"]],
+  // `pnpm check` runs typecheck + oxlint + oxfmt --check in one gate.
   ["pnpm", ["check"]],
   ["pnpm", ["test"]],
   ["pnpm", ["build"]],

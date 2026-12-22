@@ -85,10 +85,16 @@ function inGamut(L: number, C: number, H: number): boolean {
   return oklchToLinearRgb(L, C, H).every((c) => c >= -1e-4 && c <= 1 + 1e-4);
 }
 
+const linearChannelTo255 = (v: number) =>
+  linearToSrgb(Math.max(0, Math.min(1, v)));
+
 export function oklchToHex(L: number, C: number, H: number): string {
   const [lr, lg, lb] = oklchToLinearRgb(L, C, H);
-  const to255 = (v: number) => linearToSrgb(Math.max(0, Math.min(1, v)));
-  return `#${[to255(lr), to255(lg), to255(lb)]
+  return `#${[
+    linearChannelTo255(lr),
+    linearChannelTo255(lg),
+    linearChannelTo255(lb),
+  ]
     .map((v) => v.toString(16).padStart(2, "0"))
     .join("")}`;
 }

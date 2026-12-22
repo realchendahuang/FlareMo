@@ -113,6 +113,16 @@ public extension View {
     func fmToneSelectedSegment(cornerRadius: CGFloat = FMTone.Radius.md) -> some View {
         modifier(FMToneSelectedSegmentModifier(cornerRadius: cornerRadius))
     }
+
+    /// 条件应用分段选中态（统一替代各视图内重复定义的 `SegmentBackgroundModifier` / `AppearanceSegmentHighlight`）。
+    @ViewBuilder
+    func fmToneSegmentHighlight(_ isSelected: Bool, cornerRadius: CGFloat = FMTone.Radius.md) -> some View {
+        if isSelected {
+            self.fmToneSelectedSegment(cornerRadius: cornerRadius)
+        } else {
+            self
+        }
+    }
 }
 
 private struct FMToneCardModifier: ViewModifier {
@@ -171,10 +181,7 @@ private struct FMToneSelectedSegmentModifier: ViewModifier {
             }
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        colorScheme == .dark ? FMTone.border.color : FMTone.border.color,
-                        lineWidth: 1
-                    )
+                    .strokeBorder(FMTone.border.color, lineWidth: 1)
             }
             .overlay(alignment: .top) {
                 if colorScheme == .dark {

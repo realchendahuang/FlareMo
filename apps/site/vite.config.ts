@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { pruneToneCssPlugin } from "./vite-prune-tone-css.ts";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,7 +36,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [pruneToneCssPlugin(dirname), react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(dirname, "./src"),

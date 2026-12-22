@@ -1,6 +1,5 @@
-import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
-import type * as React from "react";
+import { cloneElement, type ComponentProps, type ReactElement } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -39,13 +38,13 @@ const buttonVariants = cva(
   },
 );
 
-export type ButtonProps = React.ComponentProps<"button"> &
+export type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     /**
      * Replaces the default `<button>` with a different element
      * (e.g. `render={<a href="…" />}`); children stay on Button.
      */
-    render?: React.ReactElement;
+    render?: ReactElement<Record<string, unknown>>;
   };
 
 function Button({
@@ -53,19 +52,35 @@ function Button({
   variant = "default",
   size = "default",
   render,
+  children,
   ...props
 }: ButtonProps) {
-  return useRender({
-    render,
-    defaultTagName: "button",
-    props: {
-      "data-slot": "button",
-      "data-variant": variant,
-      "data-size": size,
-      className: cn(buttonVariants({ variant, size }), className),
-      ...props,
-    },
-  });
+  const mergedClassName = cn(buttonVariants({ variant, size }), className);
+  const slotProps = {
+    "data-slot": "button",
+    "data-variant": variant,
+    "data-size": size,
+  };
+  if (render) {
+    const existingClassName =
+      typeof render.props.className === "string"
+        ? render.props.className
+        : undefined;
+    return cloneElement(
+      render,
+      {
+        ...props,
+        ...slotProps,
+        className: cn(mergedClassName, existingClassName),
+      },
+      children ?? (render.props.children as typeof children),
+    );
+  }
+  return (
+    <button {...slotProps} className={mergedClassName} {...props}>
+      {children}
+    </button>
+  );
 }
 
 export { Button, buttonVariants };

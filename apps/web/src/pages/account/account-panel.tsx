@@ -87,10 +87,9 @@ export type AccountPanelProps = {
   tokenExpiryDays: string;
   tokenName: string;
   tokenScopes: import("@flaremo/contracts").MemosPatScope[];
-  tokensQuery: UseQueryResult<
-    { personal_access_tokens: PersonalAccessToken[] },
-    Error
-  >;
+  tokensQuery: UseQueryResult<{
+    personal_access_tokens: PersonalAccessToken[];
+  }>;
   onCopyToken: () => Promise<void>;
   onCreateToken: () => Promise<void>;
   onRevokeToken: (id: string) => Promise<void>;

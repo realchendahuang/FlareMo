@@ -8,7 +8,6 @@ import type {
 } from "@flaremo/contracts";
 import type {
   AttachmentRow,
-  MemoPayload,
   MemoRevisionRow,
   MemoRow,
   ShareRow,
@@ -35,7 +34,7 @@ export function memoToDto(
     visibility: memo.visibility,
     state: memo.status,
     pinned: memo.pinned,
-    payload: (memo.payload ?? {}) as MemoPayload,
+    payload: memo.payload ?? {},
     create_time: memo.createdAt,
     update_time: memo.updatedAt,
     display_time: memo.createdAt,

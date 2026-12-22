@@ -55,7 +55,7 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
   return (
     <WorkspaceLayout
       contentMaxWidth={768}
-      header={({
+      renderHeader={({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,
@@ -210,6 +210,9 @@ export function MemoDetailPage({ memoId }: { memoId: string }) {
   );
 }
 
+const isLinkRelation = ({ relation }: { relation: { type: string } }) =>
+  relation.type !== "comment";
+
 function MemoDetail({
   canManage,
   canGovern,
@@ -265,12 +268,10 @@ function MemoDetail({
   // The links tab is about wiki links; a comment thread shows under the
   // content instead. The page's relation edits still read the full context,
   // so replacing links never drops a comment's parent relation.
-  const isLink = ({ relation }: { relation: { type: string } }) =>
-    relation.type !== "comment";
   const linkContext = {
     ...context,
-    relations: context.relations.filter(isLink),
-    backlinks: context.backlinks.filter(isLink),
+    relations: context.relations.filter(isLinkRelation),
+    backlinks: context.backlinks.filter(isLinkRelation),
   };
   const linkCount = linkContext.relations.length + linkContext.backlinks.length;
   return (

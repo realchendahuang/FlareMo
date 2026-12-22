@@ -18,6 +18,8 @@ public actor TokenManager {
     private let now: @Sendable () -> Date
     /// 单飞刷新：并发调用共享同一张 `Task`。
     private var refreshInFlight: _Concurrency.Task<StoredCredentials, Error>?
+    /// 凭据代际：每次 `save`/`clear` 递增，防止旧的在途刷新在登出或切换后把失效凭据写回存储。
+    private var credentialGeneration: UInt64 = 0
 
     /// - Parameters:
     ///   - store: 凭据存储（生产 `KeychainTokenStore`，测试内存 fake）。
@@ -43,10 +45,16 @@ public actor TokenManager {
     }
 
     public func save(_ credentials: StoredCredentials) async throws {
+        credentialGeneration &+= 1
+        refreshInFlight?.cancel()
+        refreshInFlight = nil
         try await store.save(credentials)
     }
 
     public func clear() async throws {
+        credentialGeneration &+= 1
+        refreshInFlight?.cancel()
+        refreshInFlight = nil
         try await store.clear()
     }
 
@@ -87,21 +95,45 @@ public actor TokenManager {
         if let refreshInFlight {
             return try await refreshInFlight.value
         }
-        let task = _Concurrency.Task { [session, now] in
-            try await Self.performRefresh(
-                credentials, session: session, now: now,
-                onInvalidGrant: { [store] in try? await store.clear() })
+        let expectedGeneration = credentialGeneration
+        let task = _Concurrency.Task<StoredCredentials, Error> { [weak self, session, now] in
+            let updated = try await Self.performRefresh(
+                credentials,
+                session: session,
+                now: now,
+                onInvalidGrant: { [weak self] in
+                    await self?.clearIfCurrent(generation: expectedGeneration)
+                }
+            )
+            guard let self else { throw CancellationError() }
+            try await self.persistIfCurrent(updated, generation: expectedGeneration)
+            return updated
         }
         refreshInFlight = task
         do {
             let updated = try await task.value
-            refreshInFlight = nil
-            try await store.save(updated)
+            if credentialGeneration == expectedGeneration {
+                refreshInFlight = nil
+            }
             return updated
         } catch {
-            refreshInFlight = nil
+            if credentialGeneration == expectedGeneration {
+                refreshInFlight = nil
+            }
             throw error
         }
+    }
+
+    private func persistIfCurrent(_ updated: StoredCredentials, generation: UInt64) async throws {
+        guard credentialGeneration == generation else {
+            throw FlareMoAPIError.notAuthenticated
+        }
+        try await store.save(updated)
+    }
+
+    private func clearIfCurrent(generation: UInt64) async {
+        guard credentialGeneration == generation else { return }
+        try? await store.clear()
     }
 
     /// 真正发刷新请求。抽成 static 是为了在 `_Concurrency.Task` 里跑（避免重入 actor）。

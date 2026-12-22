@@ -184,7 +184,7 @@ describe("mountLazyRoute", () => {
     for (const expected of [1, 1, 1]) {
       const res = await app.fetch(
         new Request("http://flaremo.test/api/probe/once"),
-        {} as never,
+        {},
       );
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ loads: expected });
@@ -205,7 +205,7 @@ describe("mountLazyRoute", () => {
     });
 
     const call = (path: string) =>
-      app.fetch(new Request(`http://flaremo.test${path}`), {} as never);
+      app.fetch(new Request(`http://flaremo.test${path}`), {});
 
     // The mount path itself, with and without the trailing slash. The static
     // mount 404'd on the trailing-slash form; the proxy re-bases it to "/", so
@@ -254,7 +254,7 @@ describe("mountLazyRoute", () => {
 
     const res = await app.fetch(
       new Request("http://flaremo.test/api/probe/crash"),
-      {} as never,
+      {},
     );
     // Hono's built-in error handler inside the sub-app answers. The real route
     // trees wrap every handler in try/catch + jsonError, so this only covers a
@@ -267,7 +267,7 @@ describe("mountLazyRoute", () => {
     const app = new Hono<HonoBindings>();
     const observed: string[] = [];
     app.onError((error, c) => {
-      observed.push((error as Error).message);
+      observed.push(error.message);
       return c.json({ error: { message: "host onError" } }, 500);
     });
     mountLazyRoute(app, "/api/probe/rethrow", async () => {
@@ -283,7 +283,7 @@ describe("mountLazyRoute", () => {
 
     const res = await app.fetch(
       new Request("http://flaremo.test/api/probe/rethrow"),
-      {} as never,
+      {},
     );
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: { message: "host onError" } });
@@ -294,7 +294,7 @@ describe("mountLazyRoute", () => {
     const app = new Hono<HonoBindings>();
     const observed: string[] = [];
     app.onError((error, c) => {
-      observed.push((error as Error).message);
+      observed.push(error.message);
       return c.json({ error: { message: "host onError" } }, 500);
     });
     let loads = 0;
@@ -307,10 +307,7 @@ describe("mountLazyRoute", () => {
     });
 
     const call = () =>
-      app.fetch(
-        new Request("http://flaremo.test/api/probe/import-fails"),
-        {} as never,
-      );
+      app.fetch(new Request("http://flaremo.test/api/probe/import-fails"), {});
 
     // A loader rejection escapes the handler, so the host's error handling —
     // the same path the /api/v1/mcp legacy mount already relies on — sees it.

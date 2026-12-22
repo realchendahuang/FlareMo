@@ -143,7 +143,7 @@ function seededRank(date: string, id: string): number {
 }
 
 function bySeed<T extends { id: string }>(date: string, items: T[]): T[] {
-  return [...items].sort(
+  return [...items].toSorted(
     (a, b) => seededRank(date, a.id) - seededRank(date, b.id),
   );
 }
@@ -281,7 +281,7 @@ async function selectTodayReviewPicks(
     years.set(count, [...(years.get(count) ?? []), candidate]);
   }
   const yearPools = [...years.entries()]
-    .sort(([a], [b]) => b - a)
+    .toSorted(([a], [b]) => b - a)
     .map(([count, list]) => ({
       count,
       list: bySeed(date, list).slice(0, POOL_HEAD),
@@ -354,7 +354,7 @@ async function selectTodayReviewPicks(
   const ordered = [
     ...yearPicks,
     // Furthest back first: the older a note, the more it has to say again.
-    ...ladder.reverse(),
+    ...ladder.toReversed(),
   ].slice(0, REVIEW_DECK_LIMIT);
   return { ordered, readToday };
 }
@@ -461,7 +461,7 @@ export async function getReviewSettings(
       )
       .get(),
   ]);
-  return { excludedTags, mutedCount: Number(mutedRow?.count ?? 0) };
+  return { excludedTags, mutedCount: mutedRow?.count ?? 0 };
 }
 
 export async function updateReviewSettings(

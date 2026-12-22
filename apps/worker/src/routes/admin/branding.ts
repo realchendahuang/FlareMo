@@ -50,15 +50,17 @@ const updateBrandingSchema = z.object({
     .optional(),
 });
 
+function markUrl(variant: "light" | "dark", mark: BrandingMark | null) {
+  return mark
+    ? `/api/app/branding/marks/${variant}?v=${encodeURIComponent(mark.updated_at)}`
+    : null;
+}
+
 export function registerBrandingRoutes(app: Hono<HonoBindings>) {
   app.get("/branding", async (c) => {
     try {
       const { db } = await ownerContext(c);
       const branding = await getBranding(db);
-      const markUrl = (variant: "light" | "dark", mark: BrandingMark | null) =>
-        mark
-          ? `/api/app/branding/marks/${variant}?v=${encodeURIComponent(mark.updated_at)}`
-          : null;
       return c.json({
         product_name:
           branding.product === DEFAULT_FLAREMO_PRODUCT_NAME

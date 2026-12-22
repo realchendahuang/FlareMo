@@ -290,7 +290,7 @@ export function normalizeRelationType(value: unknown): "reference" | "comment" {
     throw new ValidationError("relation type must be a string.");
   const normalized = value.toLowerCase();
   if (normalized === "reference" || normalized === "comment") {
-    return normalized as "reference" | "comment";
+    return normalized;
   }
   throw new ValidationError(`Unsupported relation type "${value}".`);
 }

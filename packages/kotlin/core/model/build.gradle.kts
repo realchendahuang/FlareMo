@@ -7,8 +7,8 @@ plugins {
 kotlin {
     jvmToolchain(21)
 
-    // AGP 9 的 KMP 写法：Android 目标由 androidLibrary 块创建，不再写 androidTarget()。
-    androidLibrary {
+    // AGP 9 的 KMP 写法：Android 目标由 android 块创建，不再写 androidTarget()。
+    android {
         namespace = "dev.flaremo.core.model"
         compileSdk = libs.versions.androidCompileSdk.get().toInt()
         minSdk = libs.versions.androidMinSdk.get().toInt()

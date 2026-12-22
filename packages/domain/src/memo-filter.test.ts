@@ -275,7 +275,7 @@ describe("Memos CEL filter", () => {
       ),
     ).toBe(true);
 
-    const literalMemo = { ...memo, content: "sets.contains(" } as MemoRow;
+    const literalMemo = { ...memo, content: "sets.contains(" };
     expect(
       (await compileMemoFilter('content.contains("sets.contains(")'))?.(
         literalMemo,
@@ -378,9 +378,8 @@ describe("Memos CEL filter SQL pushdown completeness", () => {
     expect(filter?.completeInSql).toBe(true);
     for (const candidate of [memo, { ...memo, pinned: false }]) {
       // SQL `upper(status) = 'NORMAL'` and the JS evaluator agree per row.
-      expect(filter?.(candidate as MemoRow, user)).toBe(
-        (candidate as MemoRow).pinned &&
-          candidate.status.toUpperCase() === "NORMAL",
+      expect(filter?.(candidate, user)).toBe(
+        candidate.pinned && candidate.status.toUpperCase() === "NORMAL",
       );
     }
   });

@@ -39,6 +39,7 @@ export function ScreenshotsSection({
           <img
             alt={alt.light}
             className="block w-full"
+            decoding="async"
             height={960}
             loading="lazy"
             sizes="(min-width: 1024px) 60rem, 100vw"
@@ -51,6 +52,7 @@ export function ScreenshotsSection({
           <img
             alt={alt.mobile}
             className="block w-full rounded-[var(--tone-radius-lg)]"
+            decoding="async"
             height={1688}
             loading="lazy"
             sizes="15rem"
@@ -64,6 +66,7 @@ export function ScreenshotsSection({
         <img
           alt={alt.dark}
           className="block w-full"
+          decoding="async"
           height={960}
           loading="lazy"
           sizes="(min-width: 1024px) 68rem, 100vw"

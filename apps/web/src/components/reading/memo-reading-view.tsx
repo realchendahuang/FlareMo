@@ -34,7 +34,7 @@ function isAudio(attachment: Attachment) {
   return Boolean(attachment.content_type?.startsWith("audio/"));
 }
 
-function MemoAudioTracks(attachments: Attachment[]) {
+function memoAudioTracks(attachments: Attachment[]) {
   return attachments.filter(isAudio).map((attachment) => ({
     id: attachment.name,
     filename: attachment.filename,
@@ -90,7 +90,7 @@ function useParagraphHighlight(
             element,
             at: Number(element.dataset.flaremoT) || 0,
           }))
-          .sort((a, b) => a.at - b.at);
+          .toSorted((a, b) => a.at - b.at);
         if (found.length > 0) {
           cachedCues = found;
           mutationObserver?.disconnect();
@@ -267,7 +267,7 @@ export function MemoReadingView({
 }: ReadingViewProps) {
   // Stable identity across renders: the provider keys restore/save effects on
   // the active track object.
-  const tracks = useMemo(() => MemoAudioTracks(attachments), [attachments]);
+  const tracks = useMemo(() => memoAudioTracks(attachments), [attachments]);
   const resolveImageDimensions = useMemo(
     () => createImageDimensionResolver(attachments),
     [attachments],

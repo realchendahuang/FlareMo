@@ -158,7 +158,7 @@ export function ShareImageDialog({
       card?.pluginVersion ?? "",
       card?.id ?? "",
     ),
-    queryFn: () => loadCardPayload(card as ShareCardView),
+    queryFn: () => loadCardPayload(card),
     enabled: open && !!card,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,

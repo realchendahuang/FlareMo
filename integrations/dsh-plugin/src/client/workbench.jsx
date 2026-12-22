@@ -164,8 +164,9 @@ export function Workbench({ t, call }) {
   const [addingInstance, setAddingInstance] = React.useState(false)
   const frameRef = React.useRef(null)
 
-  /** 上一次拿到的 active 实例 id；只用来判断「切实例了要重挂 iframe」。 */
+  /** 上一次拿到的 active 实例 id 与嵌入地址；只用来判断「切实例/地址变了要重挂 iframe」。 */
   const lastActiveId = React.useRef(null)
+  const lastEmbedUrl = React.useRef(null)
 
   // 连接状态 + 嵌入地址。
   React.useEffect(() => {
@@ -182,6 +183,7 @@ export function Workbench({ t, call }) {
         if (nextConnection?.connected !== true) {
           setEmbedUrl(null)
           lastActiveId.current = null
+          lastEmbedUrl.current = null
           return
         }
         const target = await call('embedTarget')
@@ -189,16 +191,21 @@ export function Workbench({ t, call }) {
         const nextUrl = typeof target?.url === 'string' ? target.url : null
         // 只在实例真的换了（或第一次挂）时才换 key，避免每次刷状态都重载 iframe
         // ——那会把用户正在编辑的草稿一起冲掉。
-        if (nextUrl !== null && (nextUrl !== embedUrl || nextConnection.activeId !== lastActiveId.current)) {
+        if (
+          nextUrl !== null &&
+          (nextUrl !== lastEmbedUrl.current || nextConnection.activeId !== lastActiveId.current)
+        ) {
           setFrameKey((value) => value + 1)
         }
         lastActiveId.current = nextConnection.activeId ?? null
+        lastEmbedUrl.current = nextUrl
         setEmbedUrl(nextUrl)
       } catch (failure) {
         if (!live) return
         setLoadError(asApiError(failure))
         setConnection(null)
         setEmbedUrl(null)
+        lastEmbedUrl.current = null
       } finally {
         if (live) setLoading(false)
       }
@@ -206,7 +213,7 @@ export function Workbench({ t, call }) {
     return () => {
       live = false
     }
-  }, [call, hasCall, reloadKey, embedUrl])
+  }, [call, hasCall, reloadKey])
 
   const refresh = React.useCallback(() => {
     setReloadKey((value) => value + 1)
@@ -219,8 +226,8 @@ export function Workbench({ t, call }) {
     if (frameRef.current !== null) primeTheme(frameRef.current)
   }, [])
 
-  // 未连接：连接引导（含添加实例）。
-  if (!loading && !connected) {
+  // 未连接或用户主动点「添加实例」：渲染连接引导。
+  if (addingInstance || (!loading && !connected)) {
     return (
       <div className="dsh-flaremo-root tone-app" style={{ height: '100%', minHeight: 0 }}>
         {addingInstance ? (

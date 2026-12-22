@@ -142,20 +142,22 @@ rmSync(notesDir, { recursive: true, force: true });
 // The tag is already pushed when the GitHub release step runs, so a failure
 // there leaves the repo with a remote tag and no release. The notes file is
 // deliberately kept so the hints below can be executed as-is.
-function printReleaseRecoveryHints(version, notesFile) {
-  console.error(`gh release create failed for ${version}.`);
+function printReleaseRecoveryHints(releaseTag, releaseNotesFile) {
+  console.error(`gh release create failed for ${releaseTag}.`);
   console.error(
-    `The tag ${version} was already pushed to origin, so the GitHub release may be missing.`,
+    `The tag ${releaseTag} was already pushed to origin, so the GitHub release may be missing.`,
   );
   console.error("Recover manually:");
   console.error(
-    `  git push origin :refs/tags/${version}  # delete the remote tag`,
+    `  git push origin :refs/tags/${releaseTag}  # delete the remote tag`,
   );
-  console.error(`  git tag -d ${version}  # delete the local tag (optional)`);
   console.error(
-    `  gh release create ${version} --title ${version} --notes-file ${notesFile}`,
+    `  git tag -d ${releaseTag}  # delete the local tag (optional)`,
   );
-  console.error(`The release notes were kept at ${notesFile}.`);
+  console.error(
+    `  gh release create ${releaseTag} --title ${releaseTag} --notes-file ${releaseNotesFile}`,
+  );
+  console.error(`The release notes were kept at ${releaseNotesFile}.`);
 }
 
 function runOrThrow(command, args) {

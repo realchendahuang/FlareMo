@@ -26,6 +26,7 @@ export async function openMicrophone(
   const waveform = new Uint8Array(512);
   let sink: GainNode | undefined;
   let worklet: AudioWorkletNode | undefined;
+  let workletMessageHandler: ((event: MessageEvent) => void) | undefined;
   let processor: ScriptProcessorNode | undefined;
   let encoder: PcmEncoder | undefined;
   let disposed = false;
@@ -54,7 +55,10 @@ export async function openMicrophone(
     sink?.disconnect();
     if (processor) processor.onaudioprocess = null;
     if (worklet) {
-      worklet.port.onmessage = null;
+      if (workletMessageHandler) {
+        worklet.port.removeEventListener("message", workletMessageHandler);
+        workletMessageHandler = undefined;
+      }
       worklet.port.close();
     }
     context?.removeEventListener("statechange", stateChanged);
@@ -107,11 +111,13 @@ export async function openMicrophone(
           channelCount: 1,
           channelCountMode: "explicit",
         });
-        worklet.port.onmessage = (event) => {
+        workletMessageHandler = (event: MessageEvent) => {
           if (event.data === "flushed") flushed?.();
           else if (event.data instanceof ArrayBuffer && !disposed)
             onPcm(event.data);
         };
+        worklet.port.addEventListener("message", workletMessageHandler);
+        worklet.port.start();
         worklet.onprocessorerror = interrupt;
         source.connect(worklet).connect(sink);
       } catch (error) {
@@ -160,8 +166,10 @@ export async function openMicrophone(
             clearTimeout(timer);
             resolve();
           };
-          if (worklet && !disposed) worklet.port.postMessage("flush");
-          else {
+          if (worklet && !disposed) {
+            // oxlint-disable-next-line unicorn/require-post-message-target-origin -- MessagePort.postMessage takes no targetOrigin
+            worklet.port.postMessage("flush");
+          } else {
             encoder?.flush();
             flushed();
           }

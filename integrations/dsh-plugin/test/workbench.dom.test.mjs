@@ -245,9 +245,9 @@ test('已连接：先查状态再要嵌入地址，然后渲染指向它的 ifra
   const { container, calls, cleanup } = await renderPanel({ connected: true })
 
   assert.deepEqual(
-    calls.slice(0, 2).map((row) => row.method),
+    calls.map((row) => row.method),
     ['connectionStatus', 'embedTarget'],
-    '已连接时按「状态 → 嵌入地址」的顺序',
+    '已连接时按「状态 → 嵌入地址」各调一次，不因 embedUrl 变化触发二次拉取',
   )
   const frame = container.querySelector('iframe')
   assert.ok(frame, '已连接时应渲染 iframe')
@@ -274,14 +274,22 @@ test('切换实例：iframe 带着新地址重新加载', async () => {
   await second.cleanup()
 })
 
-test('宿主没给地址：降级成可读提示，不是白屏', async () => {
+test('宿主没给地址：降级成可读提示，且可点「添加实例」进入引导页', async () => {
   const { container, calls, cleanup } = await renderPanel({ connected: true, embedUrl: null })
 
   assert.ok(calls.some((row) => row.method === 'embedTarget'))
   assert.equal(container.querySelector('iframe'), null)
   assert.match(container.textContent, /无法启动内嵌页面/)
   assert.match(container.textContent, /重新检查连接/)
-  assert.match(container.textContent, /添加实例/)
+  const addButton = [...container.querySelectorAll('button')].find((button) =>
+    button.textContent.includes('添加实例'),
+  )
+  assert.ok(addButton, '降级页应包含「添加实例」按钮')
+  await act(async () => {
+    addButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+  })
+  assert.match(container.textContent, /返回工作台/)
+  assert.ok(container.querySelector('input'), '点「添加实例」后应进入连接表单')
   await cleanup()
 })
 

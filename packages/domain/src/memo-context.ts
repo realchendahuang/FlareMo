@@ -98,7 +98,7 @@ export async function getMemoContextData(
       const relatedMemo = memoById.get(relation.memoId);
       return relatedMemo ? [{ relation, memo: relatedMemo }] : [];
     }),
-    revisions: [...revisions].sort((a, b) =>
+    revisions: [...revisions].toSorted((a, b) =>
       b.createdAt.localeCompare(a.createdAt),
     ),
   };

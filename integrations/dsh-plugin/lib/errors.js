@@ -76,16 +76,6 @@ export function ok(payload = {}) {
   return { ok: true, ...payload }
 }
 
-/** 失败 envelope。 */
-export function fail(code, message, params) {
-  return {
-    ok: false,
-    code,
-    message,
-    ...(params === undefined ? {} : { params }),
-  }
-}
-
 /**
  * 把任意异常折成失败 envelope。
  * @param {unknown} error - thrown value.

@@ -10,10 +10,6 @@ export const NAV_ITEM_CLASS =
 export const NAV_ACTIVE_CLASS =
   "!bg-tone-surface !text-tone-ink font-medium shadow-[var(--tone-shadow-xs)] border-tone-border [&>svg]:!text-tone-accent-ink";
 
-/** Trailing count on a navigation row: plain muted figures, no pill. */
-export const NAV_COUNT_CLASS =
-  "shrink-0 font-sans text-xs text-tone-ink-muted tone-tabular";
-
 /*
  * Segmented switch in a page header (review's two modes, the to-do page's
  * date views): a subtle recessed track with the current segment raised.

@@ -44,7 +44,7 @@ export function MemoTaskBadge({ tasks }: { tasks: Task[] }) {
   const nextDue = tasks
     .filter((task) => task.status !== "done" && task.due_at)
     .map((task) => (task.due_at ?? "").slice(0, 10))
-    .sort()[0];
+    .toSorted()[0];
   const today = todayKey();
   const overdue = Boolean(nextDue && nextDue < today);
   const projectId = projectIds.length === 1 ? projectIds[0] : null;

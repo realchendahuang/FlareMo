@@ -1,8 +1,6 @@
 import type { TaskPriority, TaskStatus } from "@/api";
 import type { TranslationKey } from "@/i18n/key";
 
-export const ALL_TASKS = "all";
-
 export const STATUS_COLUMNS: TaskStatus[] = ["todo", "in_progress", "done"];
 
 export const PRIORITY_BADGE: Record<TaskPriority, string> = {

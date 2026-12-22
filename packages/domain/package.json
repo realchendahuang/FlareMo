@@ -4,8 +4,219 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
+  "sideEffects": false,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./agent-access": {
+      "types": "./src/agent-access.ts",
+      "default": "./src/agent-access.ts"
+    },
+    "./articles": {
+      "types": "./src/articles.ts",
+      "default": "./src/articles.ts"
+    },
+    "./attachments": {
+      "types": "./src/attachments.ts",
+      "default": "./src/attachments.ts"
+    },
+    "./attachments-lifecycle": {
+      "types": "./src/attachments-lifecycle.ts",
+      "default": "./src/attachments-lifecycle.ts"
+    },
+    "./attachments-list": {
+      "types": "./src/attachments-list.ts",
+      "default": "./src/attachments-list.ts"
+    },
+    "./attachments-metadata": {
+      "types": "./src/attachments-metadata.ts",
+      "default": "./src/attachments-metadata.ts"
+    },
+    "./auth": {
+      "types": "./src/auth.ts",
+      "default": "./src/auth.ts"
+    },
+    "./branding": {
+      "types": "./src/branding.ts",
+      "default": "./src/branding.ts"
+    },
+    "./calendar-view": {
+      "types": "./src/calendar-view.ts",
+      "default": "./src/calendar-view.ts"
+    },
+    "./data-tasks": {
+      "types": "./src/data-tasks.ts",
+      "default": "./src/data-tasks.ts"
+    },
+    "./embedding": {
+      "types": "./src/embedding.ts",
+      "default": "./src/embedding.ts"
+    },
+    "./embedding-outbox": {
+      "types": "./src/embedding-outbox.ts",
+      "default": "./src/embedding-outbox.ts"
+    },
+    "./errors": {
+      "types": "./src/errors.ts",
+      "default": "./src/errors.ts"
+    },
+    "./ids": {
+      "types": "./src/ids.ts",
+      "default": "./src/ids.ts"
+    },
+    "./import-export": {
+      "types": "./src/import-export.ts",
+      "default": "./src/import-export.ts"
+    },
+    "./insight": {
+      "types": "./src/insight.ts",
+      "default": "./src/insight.ts"
+    },
+    "./integrations": {
+      "types": "./src/integrations.ts",
+      "default": "./src/integrations.ts"
+    },
+    "./limits": {
+      "types": "./src/limits.ts",
+      "default": "./src/limits.ts"
+    },
+    "./member-removal-jobs": {
+      "types": "./src/member-removal-jobs.ts",
+      "default": "./src/member-removal-jobs.ts"
+    },
+    "./memo-context": {
+      "types": "./src/memo-context.ts",
+      "default": "./src/memo-context.ts"
+    },
+    "./memo-filter": {
+      "types": "./src/memo-filter/index.ts",
+      "default": "./src/memo-filter/index.ts"
+    },
+    "./memo-hourly-counts": {
+      "types": "./src/memo-hourly-counts.ts",
+      "default": "./src/memo-hourly-counts.ts"
+    },
+    "./memos": {
+      "types": "./src/memos.ts",
+      "default": "./src/memos.ts"
+    },
+    "./memos-comments": {
+      "types": "./src/memos-comments.ts",
+      "default": "./src/memos-comments.ts"
+    },
+    "./memos-helpers": {
+      "types": "./src/memos-helpers.ts",
+      "default": "./src/memos-helpers.ts"
+    },
+    "./memos-read": {
+      "types": "./src/memos-read.ts",
+      "default": "./src/memos-read.ts"
+    },
+    "./memos-social": {
+      "types": "./src/memos-social.ts",
+      "default": "./src/memos-social.ts"
+    },
+    "./memos-sse": {
+      "types": "./src/memos-sse.ts",
+      "default": "./src/memos-sse.ts"
+    },
+    "./memos-user": {
+      "types": "./src/memos-user.ts",
+      "default": "./src/memos-user.ts"
+    },
+    "./memos-user-notifications": {
+      "types": "./src/memos-user-notifications.ts",
+      "default": "./src/memos-user-notifications.ts"
+    },
+    "./memos-webhooks": {
+      "types": "./src/memos-webhooks.ts",
+      "default": "./src/memos-webhooks.ts"
+    },
+    "./memos-write": {
+      "types": "./src/memos-write.ts",
+      "default": "./src/memos-write.ts"
+    },
+    "./plugins": {
+      "types": "./src/plugins.ts",
+      "default": "./src/plugins.ts"
+    },
+    "./projects": {
+      "types": "./src/projects.ts",
+      "default": "./src/projects.ts"
+    },
+    "./push": {
+      "types": "./src/push.ts",
+      "default": "./src/push.ts"
+    },
+    "./quotas": {
+      "types": "./src/quotas.ts",
+      "default": "./src/quotas.ts"
+    },
+    "./registration": {
+      "types": "./src/registration.ts",
+      "default": "./src/registration.ts"
+    },
+    "./relations": {
+      "types": "./src/relations.ts",
+      "default": "./src/relations.ts"
+    },
+    "./review": {
+      "types": "./src/review.ts",
+      "default": "./src/review.ts"
+    },
+    "./review-deck": {
+      "types": "./src/review-deck.ts",
+      "default": "./src/review-deck.ts"
+    },
+    "./revisions": {
+      "types": "./src/revisions.ts",
+      "default": "./src/revisions.ts"
+    },
+    "./scheduler-heartbeat": {
+      "types": "./src/scheduler-heartbeat.ts",
+      "default": "./src/scheduler-heartbeat.ts"
+    },
+    "./semantic-search": {
+      "types": "./src/semantic-search.ts",
+      "default": "./src/semantic-search.ts"
+    },
+    "./settings": {
+      "types": "./src/settings.ts",
+      "default": "./src/settings.ts"
+    },
+    "./shares": {
+      "types": "./src/shares.ts",
+      "default": "./src/shares.ts"
+    },
+    "./tags": {
+      "types": "./src/tags.ts",
+      "default": "./src/tags.ts"
+    },
+    "./tasks": {
+      "types": "./src/tasks.ts",
+      "default": "./src/tasks.ts"
+    },
+    "./team-permissions": {
+      "types": "./src/team-permissions.ts",
+      "default": "./src/team-permissions.ts"
+    },
+    "./usage": {
+      "types": "./src/usage.ts",
+      "default": "./src/usage.ts"
+    },
+    "./users": {
+      "types": "./src/users.ts",
+      "default": "./src/users.ts"
+    },
+    "./voice-service": {
+      "types": "./src/voice-service.ts",
+      "default": "./src/voice-service.ts"
+    }
+  },
   "scripts": {
     "build": "tsrs -b",
     "check": "tsrs -b --pretty false --fast",

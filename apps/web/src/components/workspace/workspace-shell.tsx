@@ -346,7 +346,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         element?.closest(
           'button, a, select, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], [role="combobox"], [role="slider"], [role="radio"]',
         ) !== null;
-      const typing = editable || Boolean(interactive);
+      const typing = editable || interactive;
       const modalOpen =
         document.querySelector(
           '[role="dialog"][data-open], [role="alertdialog"][data-open], [role="menu"][data-open], [role="listbox"][data-open], [role="combobox"][data-open]',

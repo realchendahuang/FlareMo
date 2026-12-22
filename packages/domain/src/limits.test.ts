@@ -9,7 +9,7 @@ describe("SELF_HOST_UNLIMITED", () => {
   });
 
   it("exposes exactly the documented plan-limit dimensions", () => {
-    expect(Object.keys(SELF_HOST_UNLIMITED).sort()).toEqual([
+    expect(Object.keys(SELF_HOST_UNLIMITED).toSorted()).toEqual([
       "aiEmbeddingTokensPerMonth",
       "attachmentStorageBytes",
       "maxMembersPerDeployment",

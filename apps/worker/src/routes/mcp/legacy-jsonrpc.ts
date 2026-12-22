@@ -1,8 +1,6 @@
 import {
-  type CreateMemoInput,
   createMemoSchema,
   FLAREMO_API_VERSION,
-  type ListMemosQuery,
   listMemosQuerySchema,
 } from "@flaremo/contracts";
 import { createMemo, getMemoById, listMemos } from "@flaremo/domain";
@@ -177,7 +175,7 @@ async function callTool(
   const { db, user, memoFilterScanLimit } = context;
 
   if (name === "list_memos") {
-    const query = listMemosQuerySchema.parse(args) as ListMemosQuery;
+    const query = listMemosQuerySchema.parse(args);
     const result = await listMemos(db, user, query, {
       celScanLimit: memoFilterScanLimit,
     });
@@ -189,7 +187,7 @@ async function callTool(
       ...args,
       q: args.q,
       page_size: args.page_size ?? 30,
-    }) as ListMemosQuery;
+    });
     const result = await listMemos(db, user, query, {
       celScanLimit: memoFilterScanLimit,
     });
@@ -200,7 +198,7 @@ async function callTool(
     const input = createMemoSchema.parse({
       ...args,
       source: args.source ?? "mcp",
-    }) as CreateMemoInput;
+    });
     const memo = await createMemo(db, user, input, {
       userLimits: context.userLimits,
       userId: user.id,

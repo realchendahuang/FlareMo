@@ -148,7 +148,7 @@ test('bundle 调用加载器，id 与包名一致', () => {
   assert.equal(entry.id, 'dsh-flaremo')
   assert.equal(typeof entry.factory, 'function')
   assert.equal(exports.name, 'dsh-flaremo')
-  assert.deepEqual([...exports.inject], ['slots', 'locale', 'layout', 'remote'])
+  assert.deepEqual([...exports.inject], ['slots', 'locale', 'remote'])
   assert.equal(typeof exports.apply, 'function')
 })
 
@@ -166,9 +166,6 @@ test('apply 注册 main 面板 / sidebar 行 / settings section 三个席位', a
   assert.equal(typeof main.component, 'function')
   const face = main.options.inject()
   assert.equal(typeof face.call, 'function', '面板需要通过 inject 拿到 RPC call')
-  assert.equal(typeof face.openConversation, 'function')
-  face.openConversation()
-  assert.deepEqual(calls.selectPanel, [null])
 
   const sidebar = registrationOf(registrations, 'sidebar.panellist')
   assert.equal(sidebar.options.id, 'flaremo')
@@ -214,7 +211,10 @@ test('apply 注入自己的样式表', () => {
   assert.match(style.textContent, /--fm-grain:/)
   // 组件造型走 class（按钮/卡片/输入框），深色由 DSH 的 data-ds-dark-theme 驱动（排除显式 "false"）。
   assert.match(style.textContent, /\.fm-btn/)
-  assert.match(style.textContent, /body\[data-ds-dark-theme\]:not\(\[data-ds-dark-theme="false"\]\) \.dsh-flaremo-root/)
+  assert.match(
+    style.textContent,
+    /body\[data-ds-dark-theme\]:not\(\[data-ds-dark-theme=(?:"false"|false)\]\)\s+\.dsh-flaremo-root/,
+  )
 })
 
 test('左栏图标组件按 size 渲染', () => {
@@ -310,7 +310,6 @@ test('词典：多实例 key 与失败码在 zh / en 两侧齐全、数量相等
     'removeInstance',
     'removeInstanceConfirm',
     'instanceAlias',
-    'instanceAliasHint',
     'cancel',
     'save',
     'aliasInvalid',

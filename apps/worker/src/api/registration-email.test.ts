@@ -81,10 +81,7 @@ describe("FlareMo registration and email API", () => {
     } as Env;
     const verifyCalls: Array<{ ticket: string }> = [];
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = (async (
-      input: RequestInfo | URL,
-      init?: RequestInit,
-    ) => {
+    globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("captcha.test")) {
         const body = JSON.parse(String(init?.body)) as { ticket: string };
         verifyCalls.push(body);
@@ -94,7 +91,7 @@ describe("FlareMo registration and email API", () => {
         });
       }
       return originalFetch(input, init);
-    }) as typeof fetch;
+    };
 
     try {
       const missing = await registerWith(httpEnv, "member@example.com");

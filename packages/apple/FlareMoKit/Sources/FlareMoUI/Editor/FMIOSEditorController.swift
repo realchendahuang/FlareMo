@@ -22,7 +22,7 @@
             let selection = textView.selectedRange
             let selected = selection.length > 0 ? source.substring(with: selection) : ""
             let replacement = marker + selected + marker
-            let cursorOffset = marker.count + selected.count
+            let cursorOffset = marker.utf16.count + selected.utf16.count
             replace(in: textView, range: selection, with: replacement, cursorOffset: cursorOffset)
         }
 
@@ -50,7 +50,7 @@
         /// 在光标处插入一段文本（标签、分隔线）。
         public func insert(_ text: String) {
             guard let textView else { return }
-            replace(in: textView, range: textView.selectedRange, with: text, cursorOffset: text.count)
+            replace(in: textView, range: textView.selectedRange, with: text, cursorOffset: text.utf16.count)
             updateTagSuggestion()
         }
 

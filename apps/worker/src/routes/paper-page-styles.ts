@@ -425,10 +425,13 @@ export function paperDateForLang(iso: string, lang: string | null): string {
   }
 }
 
+function padTwoDigits(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
 /** "2026 · 10 · 29" for the masthead postmark. */
 export function paperPostmark(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getUTCFullYear()} · ${pad(date.getUTCMonth() + 1)} · ${pad(date.getUTCDate())}`;
+  return `${date.getUTCFullYear()} · ${padTwoDigits(date.getUTCMonth() + 1)} · ${padTwoDigits(date.getUTCDate())}`;
 }

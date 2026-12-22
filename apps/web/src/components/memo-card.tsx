@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/react";
 import {
   type Dispatch,
   lazy,
-  memo,
+  memo as reactMemo,
   type SetStateAction,
   Suspense,
   useCallback,
@@ -80,7 +80,7 @@ type MemoCardProps = {
  */
 const openThreads = new Set<string>();
 
-export const MemoCard = memo(function MemoCard({
+export const MemoCard = reactMemo(function MemoCard({
   memo,
   attachments,
   onArchive,

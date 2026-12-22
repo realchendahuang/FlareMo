@@ -63,21 +63,14 @@ const messages = {
   "article.toolQuote": "引用",
   "article.toolRule": "水平線",
   "article.toolTable": "表",
-  "voiceSettings.loadError":
-    "音声設定を読み込めませんでした。更新して再試行してください。",
   "voiceSettings.error":
     "操作に失敗しました。設定を再読み込みし、認証情報・残高・リージョンを確認してください。",
-  "voiceSettings.title": "音声認識設定",
   "voiceSettings.description":
-    "サイト全体で共有されるサービスで、インスタンス所有者のみ設定できます。保存したシークレットは表示されません。空欄のまま保存すると既存の認証情報が維持されます。",
-  "voiceSettings.configured": "認証情報が設定済み",
-  "voiceSettings.unconfigured": "未設定",
+    "オーナー専用の全サイト設定です。保存済みシークレットは非表示で、空欄のままにすると既存値を維持します。",
   "voiceSettings.envManaged":
-    "現在は環境変数（FLAREMO_ASR_*）の認証情報が有効です。ここで保存した設定は、環境変数を削除した後に有効になります。",
+    "現在は FLAREMO_ASR_* 環境変数が有効です。解除するとここの設定が反映されます。",
   "voiceSettings.plainStore":
-    "暗号化キー（FLAREMO_VOICE_CONFIG_KEY）が未設定のため、認証情報はデータベースに平文で保存されます（D1 は保存時暗号化に対応）。キーを設定して再度保存すると暗号化保存に移行します。",
-  "voiceSettings.unreadable":
-    "保存済みの認証情報を復号できません。暗号化キーを復元するか、認証情報を削除して再設定してください。",
+    "FLAREMO_VOICE_CONFIG_KEY 未設定のため D1（保存時暗号化）に平文保存されます。キー設定後に再保存すると暗号化されます。",
   "voiceSettings.saved": "設定を保存しました。",
   "voiceSettings.provider": "プロバイダー",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -98,17 +91,12 @@ const messages = {
   "voiceSettings.volcBoostingTable": "熱語テーブル名（任意）",
   "voiceSettings.volcCorrectTable": "修正語テーブル名（任意）",
   "voiceSettings.enabled": "音声メモを有効化",
-  "voiceSettings.save": "設定を保存",
   "voiceSettings.testWarning":
     "接続テストは現在有効な設定を使用し、クラウド料金が発生する場合があります。文字起こし品質は検証しません。",
   "voiceSettings.testSuccess": "接続テストに成功しました。",
   "voiceSettings.test": "保存した接続をテスト",
-  "voiceSettings.confirmDelete":
-    "認証情報を削除して音声メモを無効化しますか？削除後も環境変数は自動的に引き継がれません。再度設定が必要です。",
   "voiceSettings.deleted": "認証情報を削除しました。音声メモは無効です。",
   "voiceSettings.delete": "認証情報を削除して無効化",
-  "voiceSettings.migration":
-    "サイト設定へ切り替え時やプロバイダー変更時は、すべての認証情報を入力してください。環境変数のシークレットは自動取り込みされません。",
   "common.search": "検索",
   "search.semanticPlaceholder": "探す：自然言語で入力…",
   "search.noResultsHint":
@@ -511,7 +499,7 @@ const messages = {
   "push.notConfigured":
     "プッシュ鍵が未設定です（FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY が必要）。",
   "auth.noEmailProviderNote":
-    "このインスタンスはメール未設定のため、パスワード再設定やメール確認は無効です。パスワード復旧は管理者にご依頼ください。",
+    "メール未設定のためパスワード再設定とメール確認は無効です。復旧は管理者へご依頼ください。",
   "auth.currentPassword": "現在のパスワード",
   "auth.newPassword": "新しいパスワード",
   "auth.changePassword": "パスワードを変更",
@@ -574,7 +562,7 @@ const messages = {
   "usage.cfR2Ops": "今月の Class A / B 操作",
   "usage.cfPartial": "一部のデータを取得できませんでした",
   "usage.cfDisclaimer":
-    "数値は Cloudflare Analytics の公式値です。R2 ストレージは約 24 時間の遅延があります。最終的な請求は Cloudflare Dashboard を基準としてください。",
+    "Cloudflare Analytics 基準（R2 は約 24 時間遅延）。最終請求は Cloudflare Dashboard に従います。",
   "auth.unnamedToken": "名前のないトークン",
   "auth.active": "有効",
   "auth.revoked": "失効済み",
@@ -832,21 +820,6 @@ const messages = {
     "このインスタンスはワンクリック更新のリポジトリ未設定です。デプロイガイドに沿って手動でアップグレードしてください。",
   "update.releaseNotes": "リリースノート",
   "update.guide": "更新ガイド",
-  "pwa.installTitle": "デスクトップアプリをインストール",
-  "pwa.installDescription":
-    "FlareMo をデスクトップやホーム画面にインストールすると、ネイティブアプリのように開け、オフライン記録と自動同期に対応します。",
-  "pwa.installButton": "FlareMo をインストール",
-  "pwa.installUnavailable":
-    "このブラウザーは直接インストールに対応していません。",
-  "pwa.iosHint":
-    "Safari で「共有」をタップし、「ホーム画面に追加」を選ぶとインストールできます。",
-  "pwa.installedTitle": "アプリとしてインストール済み",
-  "pwa.installedDescription":
-    "現在は独立したウィンドウで動作しています。オフラインのノートは再接続後に自動同期されます。",
-  "pwa.offlineTitle": "オフライン対応",
-  "pwa.offlineDescription":
-    "オフラインでもノートや下書きを書き続けられます。接続が戻ると順番に自動提出されます。",
-  "pwa.dismiss": "今後表示しない",
   "pwa.updateAvailable": "新しいバージョンがあります",
   "pwa.updateDescription": "再読み込みすると最新版を利用できます。",
   "auth.tab.plugins": "プラグイン",
@@ -855,7 +828,7 @@ const messages = {
   "auth.socialSignInHint": "または以下で続行",
   "admin.integrations.emailTitle": "メールサービス",
   "admin.integrations.emailDescription":
-    "登録確認やパスワード再設定などのトランザクションメールの送信設定。Resend（HTTP API、SMTP 不要）に対応。環境変数（FLAREMO_EMAIL_PROVIDER）が完全に設定されている場合はそちらが優先されます。",
+    "確認・再設定メールを Resend HTTP API（SMTP 不要）で送信します。FLAREMO_EMAIL_PROVIDER 環境変数が揃っている場合はそちらが優先されます。",
   "admin.integrations.emailEnvManaged":
     "環境変数で管理されているため、ここでは編集できません。",
   "admin.integrations.emailConfigured":
@@ -878,7 +851,7 @@ const messages = {
   "admin.integrations.emailError": "メール設定の保存に失敗しました。",
   "admin.integrations.oauthTitle": "ソーシャルログイン",
   "admin.integrations.oauthDescription":
-    "設定するとログインページに対応ボタンが表示され、確認済みの Google/GitHub メールアドレスと一致するアカウントへ自動的に紐付きます。コールバック URL を各プラットフォームの OAuth アプリ設定に登録してください。",
+    "設定するとログイン画面にボタンが表示され、確認済みの Google/GitHub メールは同一アカウントに統合されます。プロバイダー側でコールバック URL を登録してください。",
   "admin.integrations.oauthEnvManaged":
     "環境変数（FLAREMO_OAUTH_*）で管理されているため、ここでは編集できません。",
   "admin.integrations.oauthClientId": "クライアント ID",
@@ -889,7 +862,7 @@ const messages = {
   "admin.integrations.oauthError":
     "ソーシャルログイン設定の保存に失敗しました。",
   "admin.plugins.description":
-    "共有カードなどのプラグイン機能を管理します：有効化、並べ替え、デフォルト設定、オプション調整。コミュニティ製プラグインはここで有効にするまでオフです。",
+    "共有カードなどのプラグインの有効化・並び替え・設定を行います。コミュニティ製は既定で無効です。",
   "admin.plugins.plugins": "インストール済みプラグイン",
   "admin.plugins.cards": "共有カード",
   "admin.plugins.tierOfficial": "公式",

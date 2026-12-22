@@ -95,10 +95,12 @@ function truncateProse(prose: string, maxLength: number) {
     : prose;
 }
 
+function isTagLine(line: string) {
+  return /^\s*(#[^\s#]+[\s,，、]*)+$/.test(line) && !/^\s*#\s/.test(line);
+}
+
 function* memoProseLines(content: string) {
   const lines = content.split("\n");
-  const isTagLine = (line: string) =>
-    /^\s*(#[^\s#]+[\s,，、]*)+$/.test(line) && !/^\s*#\s/.test(line);
   // Fenced code is skipped whole: the opening fence would otherwise be
   // stripped as noise and leave the code's first line masquerading as prose.
   let inFence = false;

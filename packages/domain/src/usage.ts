@@ -80,7 +80,7 @@ export async function reportVectorUsage(
     .where(
       and(eq(memos.userId, user.id), eq(memos.embeddingStatus, "indexed")),
     );
-  const memoVectors = Number(memoRow[0]?.memoVectors ?? 0);
+  const memoVectors = memoRow[0]?.memoVectors ?? 0;
 
   const indexes: VectorUsageIndexReport[] = [
     {

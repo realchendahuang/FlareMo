@@ -71,7 +71,8 @@ async function transcribeWithRetry(
     // Exactly one retry (rollout §3.3): transient proxy or upstream faults
     // recover here; persistent failures surface to the session.
     await new Promise((resolve) => setTimeout(resolve, BATCH_RETRY_DELAY_MS));
-    if (options.signal?.aborted) throw new Error("Capture cancelled");
+    if (options.signal?.aborted)
+      throw new Error("Capture cancelled", { cause: error });
     return await transcribeChunk(blob, startMs, format, options);
   }
 }

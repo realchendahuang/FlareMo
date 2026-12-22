@@ -1,5 +1,5 @@
-import BoringAvatar from "boring-avatars";
-import { type HTMLAttributes, useEffect, useState } from "react";
+import type { ComponentType, HTMLAttributes } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type AvatarFallbackVariant =
@@ -15,6 +15,41 @@ export interface AvatarProps extends HTMLAttributes<HTMLDivElement> {
   name?: string | null;
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   fallbackVariant?: AvatarFallbackVariant;
+}
+
+type BoringAvatarProps = {
+  className?: string;
+  colors?: string[];
+  name?: string;
+  size?: number | string;
+  variant?: Exclude<AvatarFallbackVariant, "initials">;
+};
+
+type BoringAvatarComponent = ComponentType<BoringAvatarProps>;
+
+let cachedBoringAvatar: BoringAvatarComponent | null = null;
+let pendingBoringAvatar: Promise<BoringAvatarComponent | null> | null = null;
+
+/**
+ * Loads `boring-avatars` on demand without `React.lazy` so an offline chunk
+ * fetch degrades silently to the initials badge instead of throwing to the
+ * root error boundary, and clears the pending promise so a later online mount
+ * can retry cleanly.
+ */
+function loadBoringAvatar(): Promise<BoringAvatarComponent | null> {
+  if (cachedBoringAvatar) return Promise.resolve(cachedBoringAvatar);
+  if (!pendingBoringAvatar) {
+    pendingBoringAvatar = import("boring-avatars")
+      .then((module) => {
+        cachedBoringAvatar = module.default as BoringAvatarComponent;
+        return cachedBoringAvatar;
+      })
+      .catch(() => {
+        pendingBoringAvatar = null;
+        return null;
+      });
+  }
+  return pendingBoringAvatar;
 }
 
 const SIZE_CLASSES = {
@@ -54,6 +89,8 @@ export function Avatar({
   ...props
 }: AvatarProps) {
   const [imgError, setImgError] = useState(false);
+  const [BoringAvatar, setBoringAvatar] =
+    useState<BoringAvatarComponent | null>(() => cachedBoringAvatar);
 
   useEffect(() => {
     setImgError(false);
@@ -62,7 +99,23 @@ export function Avatar({
   const showImage = Boolean(src && !imgError);
   const seed = name?.trim() || "FlareMo";
   const isInitials = fallbackVariant === "initials";
+  const needsGeometric = !showImage && !isInitials;
   const initial = getInitial(name);
+
+  useEffect(() => {
+    if (!needsGeometric || BoringAvatar) return;
+    let cancelled = false;
+    void loadBoringAvatar().then((loaded) => {
+      if (!cancelled && loaded) {
+        setBoringAvatar(() => loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsGeometric, BoringAvatar]);
+
+  const showInitials = !showImage && (isInitials || !BoringAvatar);
 
   return (
     <div
@@ -70,8 +123,7 @@ export function Avatar({
       className={cn(
         "relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-[var(--tone-radius-pill)] font-medium shadow-[var(--tone-shadow-xs)] transition-colors",
         SIZE_CLASSES[size],
-        !showImage &&
-          isInitials &&
+        showInitials &&
           "border border-tone-border bg-tone-subtle text-tone-ink-secondary",
         className,
       )}
@@ -82,14 +134,13 @@ export function Avatar({
         <img
           alt={name ?? "Avatar"}
           className="size-full object-cover"
+          decoding="async"
           loading="lazy"
           referrerPolicy="no-referrer"
           src={src ?? undefined}
           onError={() => setImgError(true)}
         />
-      ) : isInitials ? (
-        <span className="leading-none">{initial}</span>
-      ) : (
+      ) : !isInitials && BoringAvatar ? (
         <BoringAvatar
           className="size-full block"
           colors={FLAREMO_AVATAR_PALETTE}
@@ -97,6 +148,8 @@ export function Avatar({
           size="100%"
           variant={fallbackVariant}
         />
+      ) : (
+        <span className="leading-none">{initial}</span>
       )}
     </div>
   );

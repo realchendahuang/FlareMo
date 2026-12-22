@@ -79,7 +79,7 @@ describe("admin member removal failure recording", () => {
         throw new Error("r2 delete failed");
       },
       list: async () => ({ objects: [], truncated: false, cursor: undefined }),
-    } as unknown as R2Bucket;
+    };
     try {
       const removed = await fetchWorker(
         new Request(

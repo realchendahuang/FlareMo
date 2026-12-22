@@ -65,21 +65,14 @@ const messages = {
   "article.toolQuote": "Citation",
   "article.toolRule": "Filet horizontal",
   "article.toolTable": "Tableau",
-  "voiceSettings.loadError":
-    "Impossible de charger les réglages vocaux. Actualisez pour réessayer.",
   "voiceSettings.error":
     "L'opération a échoué. Rechargez les réglages et vérifiez les identifiants, le solde et la région.",
-  "voiceSettings.title": "Réglages de reconnaissance vocale",
   "voiceSettings.description":
-    "Service partagé du site, configurable uniquement par le propriétaire de l'instance. Les secrets enregistrés ne sont jamais affichés. Laissez les champs vides pour conserver les identifiants enregistrés.",
-  "voiceSettings.configured": "Identifiants configurés",
-  "voiceSettings.unconfigured": "Non configuré",
+    "Service partagé réservé au propriétaire. Les secrets enregistrés restent masqués ; laissez vide pour conserver la valeur.",
   "voiceSettings.envManaged":
-    "Les identifiants proviennent actuellement des variables d'environnement (FLAREMO_ASR_*). Ce que vous enregistrez ici prendra effet après leur suppression.",
+    "Géré par les variables FLAREMO_ASR_*. Supprimez-les pour appliquer les réglages enregistrés ici.",
   "voiceSettings.plainStore":
-    "Aucune clé de chiffrement (FLAREMO_VOICE_CONFIG_KEY) n'est définie : les identifiants sont stockés en clair dans la base de données (D1 chiffre au repos). Définissez la clé puis réenregistrez pour passer au stockage chiffré.",
-  "voiceSettings.unreadable":
-    "Impossible de déchiffrer les identifiants enregistrés. Restaurez la clé de chiffrement, ou supprimez les identifiants puis ressaisissez-les.",
+    "FLAREMO_VOICE_CONFIG_KEY non définie : identifiants stockés en clair dans D1 (chiffré au repos). Définissez la clé et réenregistrez pour chiffrer.",
   "voiceSettings.saved": "Réglages enregistrés.",
   "voiceSettings.provider": "Fournisseur",
   "voiceSettings.tencent": "Tencent Cloud",
@@ -101,18 +94,13 @@ const messages = {
     "Nom de table de renforcement (facultatif)",
   "voiceSettings.volcCorrectTable": "Nom de table de correction (facultatif)",
   "voiceSettings.enabled": "Activer la saisie vocale",
-  "voiceSettings.save": "Enregistrer les réglages",
   "voiceSettings.testWarning":
     "Les tests de connexion utilisent la configuration active et peuvent générer des frais cloud. Ils ne vérifient pas la qualité de la transcription.",
   "voiceSettings.testSuccess": "Test de connexion réussi.",
   "voiceSettings.test": "Tester la connexion enregistrée",
-  "voiceSettings.confirmDelete":
-    "Supprimer les identifiants et désactiver la saisie vocale ? Ensuite, les variables d'environnement ne prendront pas le relais automatiquement ; il faudra reconfigurer.",
   "voiceSettings.deleted":
     "Identifiants supprimés. La saisie vocale est désactivée.",
   "voiceSettings.delete": "Supprimer les identifiants et désactiver",
-  "voiceSettings.migration":
-    "Saisissez tous les identifiants lors du premier passage aux réglages du site ou d'un changement de fournisseur. Les secrets d'environnement ne sont pas importés automatiquement.",
   "common.search": "Rechercher",
   "search.semanticPlaceholder": "Trouver : décrivez en langage naturel…",
   "search.noResultsHint":
@@ -522,7 +510,7 @@ const messages = {
   "push.notConfigured":
     "Les clés de push ne sont pas configurées (FLAREMO_VAPID_PUBLIC_KEY / FLAREMO_VAPID_PRIVATE_KEY requis).",
   "auth.noEmailProviderNote":
-    "Ce déploiement n'a pas de service d'e-mail : mot de passe oublié et vérification par e-mail sont désactivés, la récupération nécessite l'administrateur.",
+    "Aucun service d'e-mail configuré : réinitialisation et vérification désactivées. Contactez un administrateur.",
   "auth.currentPassword": "Mot de passe actuel",
   "auth.newPassword": "Nouveau mot de passe",
   "auth.changePassword": "Changer le mot de passe",
@@ -587,7 +575,7 @@ const messages = {
   "usage.cfR2Ops": "Opérations Class A / B ce mois-ci",
   "usage.cfPartial": "Certaines données sont indisponibles",
   "usage.cfDisclaimer":
-    "Les chiffres proviennent directement de Cloudflare Analytics ; le stockage R2 accuse un retard d environ 24 heures. La facturation finale fait foi sur le Cloudflare Dashboard.",
+    "Données Cloudflare Analytics (R2 différé d'env. 24 h). La facturation suit le Cloudflare Dashboard.",
   "auth.unnamedToken": "Jeton sans nom",
   "auth.active": "Actif",
   "auth.revoked": "Révoqué",
@@ -849,21 +837,6 @@ const messages = {
     "Le dépôt de mise à jour en un clic n'est pas configuré pour cette instance ; suivez le guide de déploiement pour mettre à jour manuellement.",
   "update.releaseNotes": "Notes de version",
   "update.guide": "Guide de mise à jour",
-  "pwa.installTitle": "Installer l'application de bureau",
-  "pwa.installDescription":
-    "Installez FlareMo sur le bureau ou l'écran d'accueil pour l'ouvrir comme une application native, avec capture hors ligne et synchronisation automatique.",
-  "pwa.installButton": "Installer FlareMo",
-  "pwa.installUnavailable":
-    "Ce navigateur ne permet pas d'installer l'application directement.",
-  "pwa.iosHint":
-    "Dans Safari, touchez Partager puis « Sur l'écran d'accueil » pour l'installer.",
-  "pwa.installedTitle": "Installée comme application",
-  "pwa.installedDescription":
-    "Exécution dans sa propre fenêtre. Les notes hors ligne se synchronisent automatiquement dès le retour du réseau.",
-  "pwa.offlineTitle": "Fonctionne hors ligne",
-  "pwa.offlineDescription":
-    "Continuez d'écrire notes et brouillons sans connexion ; ils seront envoyés dans l'ordre dès le retour du réseau.",
-  "pwa.dismiss": "Ne plus afficher",
   "pwa.updateAvailable": "Une nouvelle version est disponible",
   "pwa.updateDescription":
     "Rechargez la page pour utiliser la dernière version.",
@@ -873,7 +846,7 @@ const messages = {
   "auth.socialSignInHint": "ou continuer avec",
   "admin.integrations.emailTitle": "Service e-mail",
   "admin.integrations.emailDescription":
-    "Configure le canal d'envoi des e-mails transactionnels (vérification, réinitialisation). Resend via HTTP API est pris en charge (sans SMTP) ; les variables d'environnement (FLAREMO_EMAIL_PROVIDER) complètes ont priorité.",
+    "E-mails transactionnels via l'API HTTP Resend (sans SMTP). Les variables FLAREMO_EMAIL_PROVIDER complètes ont priorité.",
   "admin.integrations.emailEnvManaged":
     "Géré par les variables d'environnement ; modification ici désactivée.",
   "admin.integrations.emailConfigured":
@@ -897,7 +870,7 @@ const messages = {
     "Échec de l'enregistrement de la configuration e-mail.",
   "admin.integrations.oauthTitle": "Connexion sociale",
   "admin.integrations.oauthDescription":
-    "Une fois configuré, les boutons apparaissent sur la page de connexion ; l'adresse Google/GitHub vérifiée est fusionnée automatiquement avec le compte du même e-mail. Enregistrez l'URL de rappel dans les réglages OAuth du fournisseur.",
+    "Affiche les boutons sur la page de connexion et fusionne les e-mails Google/GitHub vérifiés dans le compte correspondant. Enregistrez l'URL de rappel chez le fournisseur.",
   "admin.integrations.oauthEnvManaged":
     "Géré par les variables d'environnement (FLAREMO_OAUTH_*) ; non modifiable ici.",
   "admin.integrations.oauthClientId": "ID client",
@@ -908,7 +881,7 @@ const messages = {
   "admin.integrations.oauthError":
     "Échec de l'enregistrement de la connexion sociale.",
   "admin.plugins.description":
-    "Gérez les contributions des extensions (cartes de partage) : activation, ordre, carte par défaut, options. Les extensions communautaires restent désactivées jusqu'à activation ici.",
+    "Activez, réordonnez et configurez les extensions (cartes de partage, etc.). Les extensions communautaires sont désactivées par défaut.",
   "admin.plugins.plugins": "Extensions installées",
   "admin.plugins.cards": "Cartes de partage",
   "admin.plugins.tierOfficial": "Officiel",

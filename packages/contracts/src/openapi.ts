@@ -203,7 +203,7 @@ export function createOpenApiDocument() {
       title: "FlareMo Memos-compatible API",
       version: FLAREMO_API_VERSION,
       description:
-        "Memos-compatible API for a Cloudflare-native personal knowledge management system. Production access is handled by Cloudflare Access.",
+        "Memos-compatible API for a Cloudflare-native personal knowledge management system. Authenticate with Better Auth session cookies or personal access tokens (memos_pat_); Cloudflare Access is supported as an optional outer policy.",
     },
     servers: [{ url: "/" }],
     tags: [

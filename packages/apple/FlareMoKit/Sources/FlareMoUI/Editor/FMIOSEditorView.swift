@@ -11,7 +11,6 @@
     /// - CJK 输入法组字期（`markedTextRange != nil`）不动样式，绝不打断候选词。
     public struct FMIOSEditorView: UIViewRepresentable {
         @Binding private var text: String
-        private let placeholder: String
         private let autoFocus: Bool
         private let controller: FMIOSEditorController?
 
@@ -21,8 +20,8 @@
             autoFocus: Bool = false,
             controller: FMIOSEditorController? = nil
         ) {
+            _ = placeholder
             _text = text
-            self.placeholder = placeholder
             self.autoFocus = autoFocus
             self.controller = controller
         }
@@ -133,6 +132,8 @@
             guard let storage else { return }
             let full = NSRange(location: 0, length: (source as NSString).length)
             guard full.length > 0 else { return }
+            storage.beginEditing()
+            defer { storage.endEditing() }
             storage.setAttributes(baseAttributes(for: traits), range: full)
 
             let accentColor = resolvedColor(FMTone.accent, traits: traits)

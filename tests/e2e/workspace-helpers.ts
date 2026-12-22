@@ -115,9 +115,9 @@ export async function startWithCleanClientState(page: Page) {
     const request = indexedDB.open(dbName);
     await new Promise<void>((resolve) => {
       const done = () => resolve();
-      request.onerror = done;
-      request.onblocked = done;
-      request.onsuccess = () => {
+      request.addEventListener("error", done);
+      request.addEventListener("blocked", done);
+      request.addEventListener("success", () => {
         const db = request.result;
         const stores = ["drafts", "submission-queue"].filter((name) =>
           db.objectStoreNames.contains(name),
@@ -129,15 +129,14 @@ export async function startWithCleanClientState(page: Page) {
         }
         const tx = db.transaction(stores, "readwrite");
         for (const name of stores) tx.objectStore(name).clear();
-        tx.oncomplete = () => {
+        const closeAndDone = () => {
           db.close();
           done();
         };
-        tx.onerror = tx.onabort = () => {
-          db.close();
-          done();
-        };
-      };
+        tx.addEventListener("complete", closeAndDone);
+        tx.addEventListener("error", closeAndDone);
+        tx.addEventListener("abort", closeAndDone);
+      });
     });
   });
 }

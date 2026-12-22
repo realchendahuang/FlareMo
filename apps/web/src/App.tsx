@@ -189,7 +189,7 @@ export function FlareMoApp() {
     <>
       <WorkspaceLayout
         contentMaxWidth={640}
-        header={(shell) => (
+        renderHeader={(shell) => (
           <WorkspaceHeader
             activeQuery={dayFilter ? "" : query}
             explorer={shell.explorer}
@@ -325,9 +325,7 @@ export function FlareMoApp() {
                 ? semanticResultsQuery.isError
                 : memosQuery.isError
             }
-            hasNextPage={
-              isSemanticSearch ? false : Boolean(memosQuery.hasNextPage)
-            }
+            hasNextPage={!isSemanticSearch && memosQuery.hasNextPage}
             isFetchingNextPage={
               isSemanticSearch ? false : memosQuery.isFetchingNextPage
             }

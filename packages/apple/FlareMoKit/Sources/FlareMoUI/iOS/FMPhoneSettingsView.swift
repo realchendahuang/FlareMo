@@ -328,7 +328,7 @@
                             .font(.system(size: 14, weight: selected ? .semibold : .regular))
                             .foregroundStyle(selected ? FMTone.ink.color : FMTone.inkMuted.color)
                             .frame(maxWidth: .infinity, minHeight: FMTone.Metrics.minTouchTarget)
-                            .modifier(AppearanceSegmentHighlight(isSelected: selected))
+                            .fmToneSegmentHighlight(selected)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -410,19 +410,6 @@
             }
             .padding(.horizontal, 16)
             .frame(minHeight: FMTone.Metrics.minTouchTarget + 4)
-        }
-    }
-
-    private struct AppearanceSegmentHighlight: ViewModifier {
-        let isSelected: Bool
-
-        @ViewBuilder
-        func body(content: Content) -> some View {
-            if isSelected {
-                content.fmToneSelectedSegment(cornerRadius: FMTone.Radius.md)
-            } else {
-                content
-            }
         }
     }
 

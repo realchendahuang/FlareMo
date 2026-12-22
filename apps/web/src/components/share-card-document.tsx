@@ -1,6 +1,5 @@
 import {
   applyBindings,
-  type DocumentColor,
   type DocumentNode,
   type DocumentStyle,
   isUnsafeCSS,
@@ -228,7 +227,7 @@ function renderSvgNode(
       attrs[name] = raw;
       continue;
     }
-    const resolved = resolveColor(raw as DocumentColor, mode);
+    const resolved = resolveColor(raw, mode);
     if (resolved) attrs[name] = resolved;
   }
   const children = (node.children ?? [])

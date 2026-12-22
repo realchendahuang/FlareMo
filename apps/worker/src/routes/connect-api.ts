@@ -1,10 +1,8 @@
 import {
   ACCESS_TOKEN_TTL_DAYS,
   APP_CLIENT_TYPES,
-  type AppClientType,
   DEVICE_CODE_GRANT_TYPE,
   type DeviceTokenErrorDto,
-  type MemosPatScope,
   REFRESH_TOKEN_GRANT_TYPE,
 } from "@flaremo/contracts";
 import {
@@ -92,8 +90,8 @@ connectApi.post(
       const db = getFlareMoDb(c.env);
       const result = await createDeviceAuthorization(db, {
         clientName: input.client_name,
-        clientType: input.client_type as AppClientType,
-        scopes: input.scopes as MemosPatScope[] | undefined,
+        clientType: input.client_type,
+        scopes: input.scopes,
       });
       const publicUrl = getPublicUrl(c.env);
       return c.json(
@@ -119,7 +117,7 @@ connectApi.post(
 connectApi.post("/connect/token", async (c) => {
   let body: Record<string, string>;
   try {
-    body = await readTokenBody(c as never);
+    body = await readTokenBody(c);
   } catch {
     body = {};
   }

@@ -2,7 +2,13 @@ import type { MemoVisibility } from "@flaremo/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CloudOffIcon } from "lucide-react";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  memo as reactMemo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import type { MemoSpace } from "@/api";
 import { MemoComposer } from "@/components/memo-composer";
@@ -56,7 +62,7 @@ function writeVisibilityPref(pref: VisibilityPref) {
 // Keep draft updates and upload progress inside the capture boundary. This
 // component stays mounted across workspace filters so drafts and offline
 // synchronization survive a visit to the archive or trash.
-export const WorkspaceComposer = memo(function WorkspaceComposer({
+export const WorkspaceComposer = reactMemo(function WorkspaceComposer({
   visible,
   composeRequested,
   space,

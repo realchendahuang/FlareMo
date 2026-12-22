@@ -223,6 +223,53 @@ struct AppModelTests {
         model.sync.handleScenePhase(.background)
         #expect(model.sync.isAutoSyncRunning == false)
     }
+
+    @Test("写路径合并冗余 refresh、缓存 dayGroupedMemos、以及回顾与 Block LRU 缓存")
+    func coalescedRefreshMemoizedGroupingAndReviewLifecycle() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let suiteName = "app.flaremo.review.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let model = FMAppModel(databaseDirectory: directory, userDefaults: defaults)
+        try await _Concurrency.Task.sleep(for: .milliseconds(50))
+        let baselineRefreshes = model.refreshCountForTesting
+
+        #expect(model.createMemo(content: "今日速记 #效率"))
+        try await _Concurrency.Task.sleep(for: .milliseconds(50))
+        // 同步写路径只应触发 1 次完整 refresh，不应因 list/outbox 两个 observation 再叠 2 次冗余全量刷新
+        #expect(model.refreshCountForTesting == baselineRefreshes + 1)
+        #expect(model.pendingOutboxCount == 1)
+
+        // dayGroupedMemos 缓存命中且随写入失效
+        let firstGroups = model.dayGroupedMemos()
+        let secondGroups = model.dayGroupedMemos()
+        #expect(firstGroups == secondGroups)
+        #expect(model.createMemo(content: "第二条 #效率"))
+        let updatedGroups = model.dayGroupedMemos()
+        #expect(updatedGroups.first?.memos.count == 2)
+
+        // FMBlockParseCache 命中且有界
+        FMBlockParseCache.clear()
+        let parsedA = FMBlockParseCache.contents(for: "# 标题\n\n正文 **加粗**")
+        let parsedB = FMBlockParseCache.contents(for: "# 标题\n\n正文 **加粗**")
+        #expect(parsedA == parsedB)
+        #expect(FMBlockParseCache.count == 1)
+
+        // MemoTimeLabel 遵循语言设置且复用缓存
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let oldDate = utc.date(from: DateComponents(year: 2024, month: 3, day: 15, hour: 9, minute: 30))!
+        let nowDate = utc.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 12))!
+        #expect(MemoTimeLabel.string(for: oldDate, now: nowDate, calendar: utc, language: .zhHans) == "2024年3月15日")
+        #expect(MemoTimeLabel.string(for: oldDate, now: nowDate, calendar: utc, language: .enUS) == "Mar 15, 2024")
+
+        // FMSyncCoordinator 结构化错误文案
+        #expect(FMSyncCoordinator.friendlySyncError(kind: .unauthorized).contains("凭证"))
+        #expect(FMSyncCoordinator.friendlySyncError(kind: .retryable).contains("网络"))
+    }
 }
 
 private actor InMemoryMultiInstanceStore: MultiInstanceTokenStoring {

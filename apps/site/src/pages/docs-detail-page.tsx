@@ -195,16 +195,20 @@ function DocsNav({
 
 export function DocsDetailPage() {
   const { pathname } = useLocation();
-  const { slug: routeSlug } = useParams({ strict: false }) as { slug?: string };
+  const { slug: routeSlug } = useParams({
+    strict: false,
+    select: (params) => ({ slug: params.slug }),
+  });
   const locale = getLocaleFromPath(pathname);
   const ui = DOCS_UI[locale] ?? DOCS_UI.en;
   const docLocale = locale === "zh" ? "zh-CN" : "en-US";
   const slug = routeSlug ?? "";
   const mobileDetailsRef = useRef<HTMLDetailsElement>(null);
 
-  const { doc } = useLoaderData({ strict: false }) as {
-    doc: DocEntry | null;
-  };
+  const { doc } = useLoaderData({
+    strict: false,
+    select: (data) => data as { doc: DocEntry | null },
+  });
   const allDocs = useMemo(() => listDocs(docLocale), [docLocale]);
   const groups = useMemo(() => getDocNavGroups(locale), [locale]);
   const markdownBody = useMemo(

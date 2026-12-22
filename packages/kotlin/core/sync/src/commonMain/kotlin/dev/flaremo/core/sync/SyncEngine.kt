@@ -90,18 +90,31 @@ class SyncEngine(
         val page = transport.fetchChanges(since = cursor.seq, limit = pageLimit)
 
         if (page.changes.isEmpty()) {
+            if (page.nextSeq > cursor.seq) {
+                database.advanceSeq(page.nextSeq)
+            }
             database.recordPull()
-            return PullSummary(applied = 0, nextSince = cursor.seq, hasMore = page.hasMore)
+            return PullSummary(
+                applied = 0,
+                nextSince = maxOf(cursor.seq, page.nextSeq),
+                hasMore = page.hasMore,
+            )
         }
 
-        val memoIds = page.changes
-            .filter { it.entity == "memo" && it.op != "delete" }
-            .map { it.entityId }
-            .distinct()
-        val relationIds = page.changes
-            .filter { it.entity == "relation" && it.op != "delete" }
-            .map { it.entityId }
-            .distinct()
+        // 按 seq 顺序归并同一实体的最终操作，避免同页内「先删后恢复/更新」被后执行的删除覆写。
+        val finalMemoOp = LinkedHashMap<String, String>()
+        val finalRelationOp = LinkedHashMap<String, String>()
+        for (change in page.changes.sortedBy { it.seq }) {
+            when (change.entity) {
+                "memo" -> finalMemoOp[change.entityId] = change.op
+                "relation" -> finalRelationOp[change.entityId] = change.op
+            }
+        }
+
+        val memoIds = finalMemoOp.filterValues { it != "delete" }.keys.toList()
+        val deletedMemoIds = finalMemoOp.filterValues { it == "delete" }.keys.toList()
+        val relationIds = finalRelationOp.filterValues { it != "delete" }.keys.toList()
+        val deletedRelationIds = finalRelationOp.filterValues { it == "delete" }.keys.toList()
 
         if (memoIds.isNotEmpty()) {
             for (chunk in memoIds.chunked(180)) {
@@ -125,11 +138,12 @@ class SyncEngine(
             }
         }
 
-        val deletedMemoIds = page.changes
-            .filter { it.entity == "memo" && it.op == "delete" }
-            .map { it.entityId }
         if (deletedMemoIds.isNotEmpty()) {
             database.markRemoteDeleted(deletedMemoIds, database.currentIsoTimestamp())
+        }
+
+        if (deletedRelationIds.isNotEmpty()) {
+            database.deleteRemoteRelations(deletedRelationIds)
         }
 
         database.advanceSeq(page.nextSeq)
@@ -257,10 +271,11 @@ internal fun RemoteMemo.toRow(): RemoteMemoRow {
             (element as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         }
         .orEmpty()
+    val normalizedStatus = status.lowercase()
     return RemoteMemoRow(
         id = id,
         content = content,
-        status = if (deletedAt != null && status == "normal") "trashed" else status,
+        status = if (deletedAt != null && normalizedStatus == "normal") "trashed" else normalizedStatus,
         pinned = pinned,
         source = source,
         tags = tags,
@@ -275,7 +290,7 @@ internal fun RemoteMemo.toRow(): RemoteMemoRow {
 internal fun RemoteRelation.toRow(): RemoteRelationRow = RemoteRelationRow(
     memoId = memoId,
     relatedMemoId = relatedMemoId,
-    type = type,
+    type = type.lowercase(),
     createdAt = createdAt,
     updatedAt = updatedAt.ifBlank { createdAt },
 )

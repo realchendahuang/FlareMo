@@ -53,6 +53,20 @@ type CredentialField =
   | "volcCorrectTable"
   | "baseUrl";
 
+const VOICE_FIELD_KEYS: Record<
+  Exclude<CredentialField, "baseUrl">,
+  TranslationKey
+> = {
+  appId: "voiceSettings.appId",
+  secretId: "voiceSettings.secretId",
+  secretKey: "voiceSettings.secretKey",
+  apiKey: "voiceSettings.apiKey",
+  volcAppId: "voiceSettings.volcAppId",
+  volcAccessToken: "voiceSettings.volcAccessToken",
+  volcBoostingTable: "voiceSettings.volcBoostingTable",
+  volcCorrectTable: "voiceSettings.volcCorrectTable",
+};
+
 const TENCENT_FIELDS: CredentialField[] = ["appId", "secretId", "secretKey"];
 const VOLCENGINE_FIELDS: CredentialField[] = [
   "volcAppId",
@@ -194,11 +208,13 @@ export function VoicePanel() {
   };
 
   const fieldLabel = (field: CredentialField) => {
-    if (provider === "minimax")
+    if (provider === "minimax") {
       return field === "apiKey"
         ? t("voiceSettings.minimaxApiKey")
         : t("voiceSettings.minimaxBaseUrl");
-    return t(`voiceSettings.${field}` as TranslationKey);
+    }
+    if (field === "baseUrl") return t("voiceSettings.minimaxBaseUrl");
+    return t(VOICE_FIELD_KEYS[field]);
   };
 
   const providerNames: Record<Provider, string> = {

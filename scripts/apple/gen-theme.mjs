@@ -157,23 +157,27 @@ function collectDecls(rules, targetSelector, { allowedLayers = [] } = {}) {
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
+function parseOklchNumber(raw, scale = 1) {
+  if (raw === undefined) return undefined;
+  return raw.endsWith("%") ? (parseFloat(raw) / 100) * scale : parseFloat(raw);
+}
+
+function srgbGamma(v) {
+  return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+}
+
 function parseOklch(value) {
   const match = value.match(
     /^oklch\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([\d.]+)(?:deg)?\s*(?:\/\s*([\d.]+%?))?\s*\)$/,
   );
   if (!match) return null;
   const [, lRaw, cRaw, hRaw, aRaw] = match;
-  const num = (raw, scale = 1) =>
-    raw === undefined
-      ? undefined
-      : raw.endsWith("%")
-        ? (parseFloat(raw) / 100) * scale
-        : parseFloat(raw);
+  const parsedAlpha = aRaw === undefined ? 1 : parseOklchNumber(aRaw);
   return {
-    lightness: num(lRaw),
-    chroma: num(cRaw, 0.4),
+    lightness: parseOklchNumber(lRaw),
+    chroma: parseOklchNumber(cRaw, 0.4),
     hue: parseFloat(hRaw),
-    alpha: aRaw === undefined ? 1 : num(aRaw) > 1 ? num(aRaw) / 100 : num(aRaw),
+    alpha: parsedAlpha > 1 ? parsedAlpha / 100 : parsedAlpha,
   };
 }
 
@@ -191,15 +195,13 @@ function oklchToSRGB({ lightness: L, chroma: C, hue: H, alpha }) {
   const s = sPrime ** 3;
 
   const linear = [
-    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
 
-  const gamma = (v) =>
-    v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
   const [r, g, bl] = linear.map((v) =>
-    Math.round(clamp01(gamma(clamp01(v))) * 255),
+    Math.round(clamp01(srgbGamma(clamp01(v))) * 255),
   );
 
   return { r, g, b: bl, a: Number(clamp01(alpha).toFixed(4)) };
@@ -569,6 +571,11 @@ const radiusSection = swiftRadii
   )
   .join("\n\n");
 
+function renderSwiftShadowLayers(layers) {
+  if (layers.length === 0) return "[]";
+  return `[\n${layers.map((l) => `            FMShadowLayer(x: ${l.x}, y: ${l.y}, blur: ${l.blur}, spread: ${l.spread}, rgba: FMRGBA(red: ${l.color.r}, green: ${l.color.g}, blue: ${l.color.b}, alpha: ${l.color.a}))`).join(",\n")}\n        ]`;
+}
+
 // 阴影
 const shadowPropNames = [
   "--shadow-xs",
@@ -581,11 +588,7 @@ const shadowSection = shadowPropNames
     const name = prop.replace("--shadow-", "");
     const lightLayers = parseShadow(resolveValue(prop, light, new Map()), prop);
     const darkLayers = parseShadow(resolveValue(prop, darkOwn, light), prop);
-    const render = (layers) => {
-      if (layers.length === 0) return "[]";
-      return `[\n${layers.map((l) => `            FMShadowLayer(x: ${l.x}, y: ${l.y}, blur: ${l.blur}, spread: ${l.spread}, rgba: FMRGBA(red: ${l.color.r}, green: ${l.color.g}, blue: ${l.color.b}, alpha: ${l.color.a}))`).join(",\n")}\n        ]`;
-    };
-    return `    /// \`${prop}\`，暗色下全部归零（层级改由表面明度 + 1px 顶部高光表达）\n    public static let ${name} = FMShadowToken(\n        light: ${render(lightLayers)},\n        dark: ${render(darkLayers)}\n    )`;
+    return `    /// \`${prop}\`，暗色下全部归零（层级改由表面明度 + 1px 顶部高光表达）\n    public static let ${name} = FMShadowToken(\n        light: ${renderSwiftShadowLayers(lightLayers)},\n        dark: ${renderSwiftShadowLayers(darkLayers)}\n    )`;
   })
   .join("\n\n");
 

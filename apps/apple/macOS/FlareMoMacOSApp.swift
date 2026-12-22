@@ -18,6 +18,7 @@ struct FlareMoMacOSApp: App {
             FMWorkspaceRoot(model: model)
                 .frame(minWidth: 980, minHeight: 620)
                 .background(FMColor.background.color)
+                .preferredColorScheme(model.appearance.colorScheme)
                 .task { installQuickCapture() }
         }
         .windowStyle(.hiddenTitleBar)
@@ -39,7 +40,8 @@ struct FlareMoMacOSApp: App {
         }
 
         Settings {
-            FMSettingsView(sync: model.sync)
+            FMSettingsView(model: model)
+                .preferredColorScheme(model.appearance.colorScheme)
         }
     }
 

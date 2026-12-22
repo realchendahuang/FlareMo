@@ -201,9 +201,11 @@ function buildTagTree(
     count: node.count,
     children: node.children
       .map(strip)
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      .toSorted((a, b) => a.name.localeCompare(b.name)),
   });
-  return root.children.map(strip).sort((a, b) => a.name.localeCompare(b.name));
+  return root.children
+    .map(strip)
+    .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
 export type RenameTagInput = {
@@ -302,9 +304,9 @@ export async function renameTag(
     ];
     for (const memo of chunkMemos) {
       chunkStatements.push(
-        ...tagMemoUpdateStatements(db, user, memo, now, (memo) => {
-          const content = rewriteTagInContent(memo.content, from, to);
-          const payload = memoPayloadWithTags(memo, (tags) =>
+        ...tagMemoUpdateStatements(db, user, memo, now, (current) => {
+          const content = rewriteTagInContent(current.content, from, to);
+          const payload = memoPayloadWithTags(current, (tags) =>
             tags
               .map((tag) =>
                 tag === from || tag.startsWith(`${from}/`)
@@ -312,7 +314,7 @@ export async function renameTag(
                   : tag,
               )
               .filter((tag, index, all) => all.indexOf(tag) === index)
-              .sort((a, b) => a.localeCompare(b)),
+              .toSorted((a, b) => a.localeCompare(b)),
           );
           return { content, payload };
         }),

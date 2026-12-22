@@ -41,6 +41,17 @@ import dev.flaremo.ui.theme.ToneTheme
  * - 在卡片预览态传 `maxBlocks = 6` 保持时间线干净可扫读；
  * - 在详情页传 `maxBlocks = Int.MAX_VALUE` 并传入 [onToggleTask] 支持直接勾选待办。
  */
+private sealed interface RenderedMarkdownBlock {
+    data class Heading(val level: Int, val text: AnnotatedString) : RenderedMarkdownBlock
+    data class Paragraph(val text: AnnotatedString) : RenderedMarkdownBlock
+    data class BulletItem(val text: AnnotatedString) : RenderedMarkdownBlock
+    data class OrderedItem(val number: String, val text: AnnotatedString) : RenderedMarkdownBlock
+    data class TaskItem(val checked: Boolean, val text: AnnotatedString, val lineIndex: Int) : RenderedMarkdownBlock
+    data class Quote(val text: AnnotatedString) : RenderedMarkdownBlock
+    data class CodeBlock(val language: String?, val code: String) : RenderedMarkdownBlock
+    data object Divider : RenderedMarkdownBlock
+}
+
 @Composable
 fun MarkdownContent(
     markdown: String,
@@ -51,33 +62,64 @@ fun MarkdownContent(
     val colors = ToneTheme.colors
     val typography = ToneTheme.typography
     val blocks = remember(markdown) { MarkdownParser.parseBlocks(markdown) }
-    val visibleBlocks = remember(blocks, maxBlocks) {
-        if (blocks.size > maxBlocks) blocks.take(maxBlocks) else blocks
-    }
     val truncated = blocks.size > maxBlocks
+    val renderedBlocks = remember(blocks, maxBlocks, colors) {
+        val visible = if (blocks.size > maxBlocks) blocks.take(maxBlocks) else blocks
+        visible.map { block ->
+            when (block) {
+                is MarkdownBlock.Heading -> RenderedMarkdownBlock.Heading(
+                    level = block.level,
+                    text = buildInlineAnnotatedString(block.inlines, colors),
+                )
+                is MarkdownBlock.Paragraph -> RenderedMarkdownBlock.Paragraph(
+                    text = buildInlineAnnotatedString(block.inlines, colors),
+                )
+                is MarkdownBlock.BulletItem -> RenderedMarkdownBlock.BulletItem(
+                    text = buildInlineAnnotatedString(block.inlines, colors),
+                )
+                is MarkdownBlock.OrderedItem -> RenderedMarkdownBlock.OrderedItem(
+                    number = block.number,
+                    text = buildInlineAnnotatedString(block.inlines, colors),
+                )
+                is MarkdownBlock.TaskItem -> RenderedMarkdownBlock.TaskItem(
+                    checked = block.checked,
+                    text = buildInlineAnnotatedString(block.inlines, colors),
+                    lineIndex = block.lineIndex,
+                )
+                is MarkdownBlock.Quote -> RenderedMarkdownBlock.Quote(
+                    text = buildInlineAnnotatedString(block.inlines, colors),
+                )
+                is MarkdownBlock.CodeBlock -> RenderedMarkdownBlock.CodeBlock(
+                    language = block.language,
+                    code = block.code,
+                )
+                MarkdownBlock.Divider -> RenderedMarkdownBlock.Divider
+            }
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        for (block in visibleBlocks) {
+        for (block in renderedBlocks) {
             when (block) {
-                is MarkdownBlock.Heading -> {
+                is RenderedMarkdownBlock.Heading -> {
                     val style = when (block.level) {
                         1 -> typography.h1
                         2 -> typography.h2
                         else -> typography.cardTitle.copy(fontWeight = FontWeight.SemiBold)
                     }
                     Text(
-                        text = buildInlineAnnotatedString(block.inlines, colors),
+                        text = block.text,
                         style = style,
                         color = colors.ink,
                     )
                 }
 
-                is MarkdownBlock.Paragraph -> {
+                is RenderedMarkdownBlock.Paragraph -> {
                     Text(
-                        text = buildInlineAnnotatedString(block.inlines, colors),
+                        text = block.text,
                         style = typography.body,
                         color = colors.ink,
                         maxLines = if (maxBlocks < Int.MAX_VALUE) 8 else Int.MAX_VALUE,
@@ -85,7 +127,7 @@ fun MarkdownContent(
                     )
                 }
 
-                is MarkdownBlock.BulletItem -> {
+                is RenderedMarkdownBlock.BulletItem -> {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top,
@@ -97,7 +139,7 @@ fun MarkdownContent(
                             modifier = Modifier.width(16.dp),
                         )
                         Text(
-                            text = buildInlineAnnotatedString(block.inlines, colors),
+                            text = block.text,
                             style = typography.body,
                             color = colors.ink,
                             modifier = Modifier.weight(1f),
@@ -105,7 +147,7 @@ fun MarkdownContent(
                     }
                 }
 
-                is MarkdownBlock.OrderedItem -> {
+                is RenderedMarkdownBlock.OrderedItem -> {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top,
@@ -117,7 +159,7 @@ fun MarkdownContent(
                             modifier = Modifier.padding(end = 6.dp),
                         )
                         Text(
-                            text = buildInlineAnnotatedString(block.inlines, colors),
+                            text = block.text,
                             style = typography.body,
                             color = colors.ink,
                             modifier = Modifier.weight(1f),
@@ -125,7 +167,7 @@ fun MarkdownContent(
                     }
                 }
 
-                is MarkdownBlock.TaskItem -> {
+                is RenderedMarkdownBlock.TaskItem -> {
                     val rowModifier = if (onToggleTask != null) {
                         Modifier
                             .fillMaxWidth()
@@ -162,7 +204,7 @@ fun MarkdownContent(
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = buildInlineAnnotatedString(block.inlines, colors),
+                            text = block.text,
                             style = typography.body.copy(
                                 textDecoration = if (block.checked) TextDecoration.LineThrough else TextDecoration.None,
                             ),
@@ -172,7 +214,7 @@ fun MarkdownContent(
                     }
                 }
 
-                is MarkdownBlock.Quote -> {
+                is RenderedMarkdownBlock.Quote -> {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -187,7 +229,7 @@ fun MarkdownContent(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = buildInlineAnnotatedString(block.inlines, colors),
+                            text = block.text,
                             style = typography.body,
                             color = colors.inkSecondary,
                             modifier = Modifier.weight(1f),
@@ -195,7 +237,7 @@ fun MarkdownContent(
                     }
                 }
 
-                is MarkdownBlock.CodeBlock -> {
+                is RenderedMarkdownBlock.CodeBlock -> {
                     // 严禁卡片内再套边框：仅使用无边框 subtle 底色分层（Tone UI P0-04）。
                     Column(
                         modifier = Modifier
@@ -207,7 +249,7 @@ fun MarkdownContent(
                     ) {
                         if (!block.language.isNullOrBlank()) {
                             Text(
-                                text = block.language.orEmpty(),
+                                text = block.language,
                                 style = typography.caption,
                                 color = colors.inkMuted,
                             )
@@ -220,7 +262,7 @@ fun MarkdownContent(
                     }
                 }
 
-                MarkdownBlock.Divider -> {
+                RenderedMarkdownBlock.Divider -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

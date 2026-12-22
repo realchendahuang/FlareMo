@@ -1,7 +1,7 @@
 import { createOpenApiDocument } from "@flaremo/contracts/openapi";
 import { createCurrentOpenApiDocument } from "@flaremo/contracts/openapi-current";
 import { describe, expect, it } from "vitest";
-import { createFlareMoApp } from "../index";
+import { createFlareMoApp, loadV1Api } from "../index";
 
 /**
  * `/api/v1` is served by two doc families: the current wire document and the
@@ -19,12 +19,20 @@ function normalizePath(path: string) {
   return path.replace(/\{[^}]+\}/g, "{}").replace(/:[A-Za-z0-9_]+/g, "{}");
 }
 
-function routedEndpoints() {
+async function routedEndpoints() {
   const endpoints = new Set<string>();
   for (const route of createFlareMoApp().routes) {
     // "ALL" is Hono's catch-all marker, not a documented verb.
     if (route.method === "ALL") continue;
     endpoints.add(`${route.method} ${normalizePath(route.path)}`);
+  }
+  // `/api/v1` is lazily mounted behind a wildcard proxy in production; load
+  // the real sub-app so every concrete /api/v1 route is still verified here.
+  const v1 = await loadV1Api();
+  for (const route of v1.routes) {
+    if (route.method === "ALL") continue;
+    const fullPath = route.path === "/" ? "/api/v1" : `/api/v1${route.path}`;
+    endpoints.add(`${route.method} ${normalizePath(fullPath)}`);
   }
   return endpoints;
 }
@@ -45,22 +53,22 @@ function documentedEndpoints() {
 }
 
 describe("OpenAPI documents", () => {
-  it("documents every routed /api/v1 endpoint", () => {
+  it("documents every routed /api/v1 endpoint", async () => {
     const documented = documentedEndpoints();
-    const undocumented = [...routedEndpoints()]
+    const undocumented = [...(await routedEndpoints())]
       .filter((endpoint) => endpoint.includes("/api/v1"))
       .filter((endpoint) => !documented.has(endpoint))
-      .sort();
+      .toSorted();
 
     expect(undocumented).toEqual([]);
   });
 
-  it("routes every documented /api/v1 endpoint", () => {
-    const routed = routedEndpoints();
+  it("routes every documented /api/v1 endpoint", async () => {
+    const routed = await routedEndpoints();
     const stale = [...documentedEndpoints()]
       .filter((endpoint) => endpoint.includes("/api/v1"))
       .filter((endpoint) => !routed.has(endpoint))
-      .sort();
+      .toSorted();
 
     expect(stale).toEqual([]);
   });

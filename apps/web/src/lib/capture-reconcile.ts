@@ -68,7 +68,7 @@ export function captureMemoMatchesInput(
   input: Parameters<typeof createMemo>[0],
 ) {
   const desiredTags = normalizedCaptureTags(input);
-  const currentTags = Array.from(new Set(memo.payload.tags ?? [])).sort();
+  const currentTags = Array.from(new Set(memo.payload.tags ?? [])).toSorted();
   return (
     memo.content === input.content &&
     memo.visibility === input.visibility &&
@@ -78,5 +78,5 @@ export function captureMemoMatchesInput(
 }
 
 export function normalizedCaptureTags(input: Parameters<typeof createMemo>[0]) {
-  return Array.from(new Set(input.payload?.tags ?? [])).sort();
+  return Array.from(new Set(input.payload?.tags ?? [])).toSorted();
 }

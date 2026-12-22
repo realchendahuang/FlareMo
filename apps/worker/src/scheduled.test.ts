@@ -124,10 +124,10 @@ describe("scheduled maintenance", () => {
     const database = await mf.getD1Database("DB");
     db = createDb(database);
     await applyFlaremoMigrations(database);
-    user = (await ensureSingleUser(db, {
+    user = await ensureSingleUser(db, {
       email: "owner@example.com",
       name: "Owner",
-    })) as TeamViewer;
+    });
     r2 = new FakeR2Bucket();
     env = {
       DB: database,
@@ -137,7 +137,7 @@ describe("scheduled maintenance", () => {
       // mock keeps the tests off the real crypto path.
       FLAREMO_VAPID_PUBLIC_KEY: "test-public-key",
       FLAREMO_VAPID_PRIVATE_KEY: "test-private-key",
-    } as unknown as FlareMoEnv;
+    };
   });
 
   afterEach(async () => {
@@ -374,11 +374,16 @@ describe("scheduled maintenance", () => {
       .set({ createdAt: "2025-09-15T10:00:00.000Z" })
       .where(eq(memos.id, anchor.id));
     const project = await createProject(db, user, { name: "plan" });
-    await createTask(db, user, { type: "user" }, {
-      project_id: project.id,
-      title: "overdue chore",
-      due_at: "2026-09-01",
-    } as never);
+    await createTask(
+      db,
+      user,
+      { type: "user" },
+      {
+        project_id: project.id,
+        title: "overdue chore",
+        due_at: "2026-09-01",
+      },
+    );
 
     await runScheduledMaintenance(env, NOW);
     let rows = await db.select().from(memosNotifications);
@@ -483,11 +488,16 @@ describe("scheduled maintenance", () => {
     });
 
     const project = await createProject(db, user, { name: "plan" });
-    await createTask(db, user, { type: "user" }, {
-      project_id: project.id,
-      title: "overdue chore",
-      due_at: "2026-09-01",
-    } as never);
+    await createTask(
+      db,
+      user,
+      { type: "user" },
+      {
+        project_id: project.id,
+        title: "overdue chore",
+        due_at: "2026-09-01",
+      },
+    );
 
     const pushes: Array<{ userId: string; payload: PushPayload }> = [];
     vi.mocked(pushNotificationToUser).mockClear();

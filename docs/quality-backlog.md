@@ -179,3 +179,17 @@
 - [ ] **非 all space 的早期日/周历史**：当前回退只覆盖 scoped stats 的 366 天窗口；超出窗口会显示 0。彻底修复需要后端 hourly API 支持 space 维度。
 - [x] **插件 install/uninstall 端到端测试**：已在 `apps/worker/src/admin-endpoints.test.ts` 补齐合法 zip + SHA-256 安装、静态资源访问、篡改哈希/非法 manifest 400 拦截、角色与 PAT scope 守卫及卸载 R2 清理集成测试（v0.33.0）。
 - [ ] **依赖季度升级**：FlareMo 直接依赖仍有既有落后项（含 TypeScript/Vitest/Wrangler 等大版本）；按既有季度节奏处理，不与本轮安全修复混做。
+
+---
+
+## 2026-12-22 Round 2 全栈深度审校、零警告清零与极限性能优化台账
+
+覆盖 Worker/Domain、Web/Site、iOS/Apple、Android/Kotlin、DSH 插件与 `flaremo-cloud` 六端全栈审计与重构。全仓基线：`oxlint` **287 → 0 警告**（885 文件）、`oxfmt --check`、`typecheck:strict`、`persistence:check`、`scripts:test` 47/47、`apple:theme:check`、`apple:i18n:check`、Vitest（1,222 tests）、Playwright E2E 74/74、Site Playwright 冒烟（0 报错）、`dsh-plugin` 115/115、`flaremo-cloud` 40/40、Apple `swift test` 269 passed + iPhone 17 模拟器冒烟 + Release `.xcarchive`、Android/Kotlin 53/53 + R8 APK/AAB + 模拟器冒烟全部通过。
+
+### 已修复与优化
+
+- [x] **Worker 冷启动与 D1 热路径**：静态启动图 **426 → 177 模块（-58.5%）**、**2,347 → 542 KiB（-76.9%）**、`zod` 从启动图清零（834 → 0 KiB）、冷模块求值 **96.7 → 69.1 ms（-28.4%）**；`packages/{domain,contracts}` 补 `sideEffects: false` 与显式 subpath exports，功能路由组按需挂载；`singleUserOnly` 实时 fail-closed 判定消除时间线 `MULTI-INDEX OR` + temp B-tree；`hydrateMemoListMetadata` / `/api/app/me` / `listProjects` 批量化与去重；修复 `listUserNotifications` 多窗口分页截断与 `plugins-api.ts` 懒挂载前缀丢失；`settings-cache`/`identity-cache` 并发防击穿；附件零 R2 D1-ETag 304 与 branding/share ETag 缓存。
+- [x] **Web & Site 首屏与运行时优化**：构建期 `tone.css` 裁剪插件（源码真源不动，Web 阻塞 CSS 351 → 258 KiB，Site 238 → 141 KiB）；Web `/` 首屏 JS **1,051 → 837 KiB**（**74 → 7 个 chunk，-90.5% preload**），语音采集 + Zod、非默认时间视野、`ImageLightbox`、`boring-avatars`（离线容错 + `LazyErrorBoundary`）与 `en-US` 语言包均按需懒加载；Site 剥离 `@base-ui/react` + `@floating-ui` 为零依赖无障碍下拉（`/` 入口 JS 190 → 62 KiB，总 JS 517 → 389 KiB）；清理 4 个死文件与 18 个孤儿 i18n 键（8 语种对齐 `984` 键）。
+- [x] **DSH 插件修复与瘦身**：修复 `workbench.jsx` 二次拉取与“添加实例”不可达、`index.js` `shutdownEmbed` 端口泄漏、`EmbedProxy.start()` 并发竞争与上游流异常清理、`runtime.js` 实例切换/断开即时同步；清理 25 个废弃 `.fm-*` 样式、压缩内联 CSS 并移除薄壳 38 KB 内联字体，`dist/client.js` **109,126 → 48,055 B（-56.0%）**。
+- [x] **Apple (iOS/macOS) & Android/Kotlin 原生端**：修复 `FMInlineScanner` 中段转义偏移、编辑器 UTF-16 光标、`SyncEngine` 同页删除-恢复时序与关系删除、`TokenManager` 单飞持久化与登出取消、`InstanceCapabilities.supports` 假真、Android `HttpSyncTransport` 大写 `state`/`visibility` 归一化、配置变更保活与备份规则脱敏；隔离快速输入框状态减少无效重绘；`Localized.swift` 重新生成与 Web 984 键对齐；补齐单测与模拟器/真包验证。
+- [x] **运维脚本与 `flaremo-cloud`**：清零 `FlareMo/scripts/` 全部 16 条 `oxlint` 警告并去重 `preflight`/`deploy-preflight`/`dev-hot`；收窄控制面 D1 `SELECT` 列、禁用控制面 `preview_urls`、resolver 空 `userId` 短路 fail-closed；新增单次构建统一 5-Worker 发布脚本 `pnpm fleet:deploy`（`scripts/deploy-fleet.mjs`）并扩展 `extractWebEntryAssets` 兼容 `app-shell-*.css`。

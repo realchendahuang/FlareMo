@@ -11,17 +11,23 @@ public struct FMSidebar: View {
     @Binding private var selection: FMSidebarSection
     private let stats: FMSidebarStats
     private let tags: [String]
+    private let selectedTag: String?
+    private let onSelectTag: ((String) -> Void)?
     private let userName: String
 
     public init(
         selection: Binding<FMSidebarSection>,
         stats: FMSidebarStats = .placeholder,
         tags: [String] = [],
+        selectedTag: String? = nil,
+        onSelectTag: ((String) -> Void)? = nil,
         userName: String = "我"
     ) {
         _selection = selection
         self.stats = stats
         self.tags = tags
+        self.selectedTag = selectedTag
+        self.onSelectTag = onSelectTag
         self.userName = userName
     }
 
@@ -59,7 +65,7 @@ public struct FMSidebar: View {
                 .frame(width: 22, height: 22)
                 .overlay {
                     Image(systemName: "flame.fill")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
                 }
                 .accessibilityHidden(true)
@@ -105,7 +111,7 @@ public struct FMSidebar: View {
                 .font(.system(size: 17, weight: .semibold).monospacedDigit())
                 .foregroundStyle(FMColor.foreground.color)
             Text(label)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(FMColor.mutedForeground.color)
         }
         .frame(maxWidth: .infinity)
@@ -150,7 +156,9 @@ public struct FMSidebar: View {
                 .padding(.bottom, 6)
 
             ForEach(tags, id: \.self) { tag in
-                FMNavRow(title: tag, systemImage: "number", isActive: false) {}
+                FMNavRow(title: tag, systemImage: "number", isActive: selectedTag == tag) {
+                    onSelectTag?(tag)
+                }
             }
         }
         .padding(.horizontal, FMWorkspaceMetrics.navRowPaddingHorizontal)
@@ -165,7 +173,7 @@ public struct FMSidebar: View {
                 .frame(width: 22, height: 22)
                 .overlay {
                     Text(String(userName.prefix(1)))
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(FMColor.mutedForeground.color)
                 }
             Text(userName)

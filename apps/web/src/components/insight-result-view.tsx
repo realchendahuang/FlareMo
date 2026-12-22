@@ -40,7 +40,6 @@ export function renderInsightValue(value: unknown, depth = 0): ReactNode {
         {value.slice(0, MAX_ITEMS).map((item, index) => (
           // Parallel JSON arrays have no stable identity; position is the only
           // key the executor's output offers.
-          // biome-ignore lint/suspicious/noArrayIndexKey: rendered JSON has no ids
           <li key={index}>{renderInsightValue(item, depth + 1)}</li>
         ))}
         {value.length > MAX_ITEMS && (

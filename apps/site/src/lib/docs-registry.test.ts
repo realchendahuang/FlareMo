@@ -39,7 +39,7 @@ const markdownSlugs = (dir: string): string[] =>
   readdirSync(new URL(`../../../../${dir}`, import.meta.url))
     .filter((name) => name.endsWith(".md"))
     .map((name) => name.slice(0, -".md".length))
-    .sort();
+    .toSorted();
 
 describe("docs SSG slug list", () => {
   it("matches the Chinese registry entry for entry", () => {
@@ -65,7 +65,7 @@ describe("English translations", () => {
     // keeps a finished page off the site without a single error.
     const exposed = listDocs("en-US")
       .map((doc) => doc.slug)
-      .sort();
+      .toSorted();
     expect(exposed).toEqual(markdownSlugs("docs/en"));
   });
 

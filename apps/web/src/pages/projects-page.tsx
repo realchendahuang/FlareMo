@@ -275,7 +275,7 @@ export function ProjectsPage() {
   return (
     <WorkspaceLayout
       contentMaxWidth={768}
-      header={({
+      renderHeader={({
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileSheetOpen,

@@ -87,7 +87,7 @@ export async function recordSchedulerHeartbeat(
   heartbeat: SchedulerHeartbeat,
 ): Promise<SchedulerHeartbeat | null> {
   const normalized = normalizeSchedulerHeartbeat({
-    ok: Boolean(heartbeat.ok),
+    ok: heartbeat.ok,
     lastRunAt: heartbeat.lastRunAt,
     scheduledAt: heartbeat.scheduledAt,
     durationMs: Math.max(0, Math.round(heartbeat.durationMs)),

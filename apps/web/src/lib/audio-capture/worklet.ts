@@ -16,13 +16,15 @@ class CaptureProcessor extends AudioWorkletProcessor {
   );
   constructor() {
     super();
-    this.port.onmessage = (event) => {
+    this.port.addEventListener("message", (event) => {
       if (event.data === "flush") {
         this.stopped = true;
         this.encoder.flush();
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- MessagePort.postMessage takes no targetOrigin
         this.port.postMessage("flushed");
       }
-    };
+    });
+    this.port.start();
   }
   process(inputs: Float32Array[][]) {
     if (this.stopped) return false;

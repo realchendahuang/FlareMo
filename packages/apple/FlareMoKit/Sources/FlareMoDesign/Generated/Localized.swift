@@ -19,8 +19,8 @@
 // target），生成常量没有资源查找、key 拼错是编译错误。文案只在 UI 层（MainActor）使用，
 // 所以本文件显式 @MainActor，不依赖 target 的默认隔离设置。
 //
-// 本次生成：1028 条文案 / 47 个组 / 67 个带插值的 func。
-// 参与校验的语言：zh-Hans(1028)、en-US(1028)、ja(1028，仅校验)、fr(1028，仅校验)、es(1028，仅校验)、ko(1028，仅校验)、ru(1028，仅校验)、ar(1028，仅校验)。
+// 本次生成：984 条文案 / 48 个组 / 65 个带插值的 func。
+// 参与校验的语言：zh-Hans(984)、en-US(984)、ja(984，仅校验)、fr(984，仅校验)、es(984，仅校验)、ko(984，仅校验)、ru(984，仅校验)、ar(984，仅校验)。
 
 import Foundation
 
@@ -50,16 +50,37 @@ public enum L10n {
 
     // MARK: - 文案组
 
-    /// `account.*`：1 条文案。
+    /// `account.*`：8 条文案。
     @MainActor
     public enum Account {
+        /// `account.avatarPreset.adventurer`
+        public static var avatarPresetAdventurer: String { fmPick("冒险家", "Adventurer") }
+
+        /// `account.avatarPreset.bottts`
+        public static var avatarPresetBottts: String { fmPick("机器人", "Bot") }
+
+        /// `account.avatarPreset.lorelei`
+        public static var avatarPresetLorelei: String { fmPick("二次元", "Anime") }
+
+        /// `account.avatarPreset.notionists`
+        public static var avatarPresetNotionists: String { fmPick("极简手绘", "Minimal sketch") }
+
+        /// `account.avatarPreset.pixelArt`
+        public static var avatarPresetPixelArt: String { fmPick("像素小人", "Pixel art") }
+
+        /// `account.avatarPreset.thumbs`
+        public static var avatarPresetThumbs: String { fmPick("大拇指", "Thumbs") }
+
+        /// `account.dangerZone`
+        public static var dangerZone: String { fmPick("危险操作", "Danger zone") }
+
         /// `account.readerUntil`
         public static func readerUntil(date: String) -> String {
             fmPick("读者有效期至 \(date)", "Reader valid until \(date)")
         }
     }
 
-    /// `admin.*`：136 条文案。
+    /// `admin.*`：132 条文案。
     @MainActor
     public enum Admin {
         /// `admin.activationDescription`
@@ -75,7 +96,7 @@ public enum L10n {
         public static var brandingAccentHex: String { fmPick("十六进制色值", "Hex color value") }
 
         /// `admin.branding.accentHexHint`
-        public static var brandingAccentHexHint: String { fmPick("输入 6 位十六进制色值（如 #7c3aed）。", "Enter a 6-digit hex value, e.g. #7c3aed.") }
+        public static var brandingAccentHexHint: String { fmPick("输入 6 位十六进制色值（如 #8c857c）。", "Enter a 6-digit hex value, e.g. #8c857c.") }
 
         /// `admin.branding.accentHint`
         public static var brandingAccentHint: String { fmPick("已全站实时应用并自动保存。", "Applied across the site instantly and saved automatically.") }
@@ -167,9 +188,6 @@ public enum L10n {
         /// `admin.createUser`
         public static var createUser: String { fmPick("添加成员", "Add member") }
 
-        /// `admin.creatingUser`
-        public static var creatingUser: String { fmPick("正在添加…", "Adding…") }
-
         /// `admin.daysLeft`
         public static func daysLeft(days: String) -> String {
             fmPick("剩 \(days) 天", "\(days)d left")
@@ -211,7 +229,7 @@ public enum L10n {
         public static var integrationsEmailConfirmDelete: String { fmPick("将删除已保存的邮件配置（包括 API Key）。已配置的环境变量不受影响。", "Deletes the saved email configuration (including the API key). Environment configuration is unaffected.") }
 
         /// `admin.integrations.emailDescription`
-        public static var integrationsEmailDescription: String { fmPick("配置注册验证、找回密码等事务邮件的发信渠道。当前支持 Resend（通过其 HTTP API，无需 SMTP）。环境变量（FLAREMO_EMAIL_PROVIDER）配置完整时优先于此处保存的配置。", "Configure the sender for transactional email (verification, password reset). Resend is supported via its HTTP API — no SMTP needed. A fully configured environment (FLAREMO_EMAIL_PROVIDER) takes precedence over this setting.") }
+        public static var integrationsEmailDescription: String { fmPick("用于验证与重置密码的发信渠道（支持 Resend HTTP API，无需 SMTP）。完整的 FLAREMO_EMAIL_PROVIDER 环境变量优先。", "Transactional email via Resend HTTP API (no SMTP). Complete FLAREMO_EMAIL_PROVIDER env vars take precedence.") }
 
         /// `admin.integrations.emailEnvManaged`
         public static var integrationsEmailEnvManaged: String { fmPick("当前由环境变量管理，此处暂不可编辑。如需改用后台配置，请清空相关环境变量。", "Managed by environment variables; editing here is disabled. Clear the env config to manage it here instead.") }
@@ -220,7 +238,7 @@ public enum L10n {
         public static var integrationsEmailError: String { fmPick("邮件配置保存失败。", "Saving the email configuration failed.") }
 
         /// `admin.integrations.emailFrom`
-        public static var integrationsEmailFrom: String { fmPick("发件地址（如 no-reply@example.com）", "From address (e.g. no-reply@example.com)") }
+        public static var integrationsEmailFrom: String { fmPick("发件地址", "From address") }
 
         /// `admin.integrations.emailFromName`
         public static var integrationsEmailFromName: String { fmPick("发件人名称（可选）", "Sender name (optional)") }
@@ -250,7 +268,7 @@ public enum L10n {
         public static var integrationsOauthConfirmDelete: String { fmPick("将删除已保存的社交登录配置，登录页不再显示对应按钮。", "Deletes the saved social sign-in configuration; the buttons disappear from the login page.") }
 
         /// `admin.integrations.oauthDescription`
-        public static var integrationsOauthDescription: String { fmPick("配置后登录页会出现对应按钮；用户以已验证的 Google/GitHub 邮箱登录时自动并入同邮箱账号。回调地址需填入对应平台的 OAuth 应用设置。", "Once configured, the login page shows the matching buttons; users signing in with a verified Google/GitHub email are merged into the account with the same address. Register the callback URL in the provider's OAuth app settings.") }
+        public static var integrationsOauthDescription: String { fmPick("启用后登录页显示对应按钮，已验证的 Google/GitHub 邮箱自动并入同邮箱账号；需在平台侧填写回调地址。", "Shows OAuth buttons on login and merges verified Google/GitHub emails into matching accounts. Register the callback URL with your provider.") }
 
         /// `admin.integrations.oauthEnvManaged`
         public static var integrationsOauthEnvManaged: String { fmPick("当前由环境变量（FLAREMO_OAUTH_*）管理，此处暂不可编辑。", "Managed by environment variables (FLAREMO_OAUTH_*); editing here is disabled.") }
@@ -260,9 +278,6 @@ public enum L10n {
 
         /// `admin.integrations.oauthTitle`
         public static var integrationsOauthTitle: String { fmPick("社交登录", "Social sign-in") }
-
-        /// `admin.integrations.providerActive`
-        public static var integrationsProviderActive: String { fmPick("已启用", "Active") }
 
         /// `admin.integrations.saved`
         public static var integrationsSaved: String { fmPick("集成配置已保存。", "Integration settings saved.") }
@@ -306,7 +321,7 @@ public enum L10n {
         public static var pluginsDefaultBadge: String { fmPick("默认", "Default") }
 
         /// `admin.plugins.description`
-        public static var pluginsDescription: String { fmPick("管理分享卡片等插件贡献：启用、排序、设默认、调选项。社区插件默认关闭，启用后本实例的用户即可看到。", "Manage plugin contributions such as share cards: enable, reorder, set the default, tune options. Community plugins stay off until enabled here.") }
+        public static var pluginsDescription: String { fmPick("启用、排序并配置分享卡片等插件；社区插件默认关闭。", "Enable, reorder, and configure plugins such as share cards. Community plugins start disabled.") }
 
         /// `admin.plugins.failed`
         public static var pluginsFailed: String { fmPick("插件设置保存失败。", "Failed to save plugin settings.") }
@@ -327,12 +342,6 @@ public enum L10n {
         public static func pluginsInstalledBadge(version: String) -> String {
             fmPick("已安装 v\(version)", "v\(version) installed")
         }
-
-        /// `admin.plugins.kindDocument`
-        public static var pluginsKindDocument: String { fmPick("文档", "Document") }
-
-        /// `admin.plugins.kindSandbox`
-        public static var pluginsKindSandbox: String { fmPick("沙箱", "Sandbox") }
 
         /// `admin.plugins.loading`
         public static var pluginsLoading: String { fmPick("加载中…", "Loading…") }
@@ -370,9 +379,6 @@ public enum L10n {
         /// `admin.plugins.storeEmpty`
         public static var pluginsStoreEmpty: String { fmPick("目录里还没有可安装的插件。", "No installable plugins in the directories yet.") }
 
-        /// `admin.plugins.storeUnavailable`
-        public static var pluginsStoreUnavailable: String { fmPick("目录暂时不可用，稍后再试。", "Directories are unavailable right now, try again later.") }
-
         /// `admin.plugins.tierCommunity`
         public static var pluginsTierCommunity: String { fmPick("社区", "Community") }
 
@@ -382,12 +388,15 @@ public enum L10n {
         /// `admin.plugins.tierStore`
         public static var pluginsTierStore: String { fmPick("商店", "Store") }
 
+        /// `admin.plugins.toggleCards`
+        public static var pluginsToggleCards: String { fmPick("展开或收起分享卡片", "Expand or collapse share cards") }
+
         /// `admin.plugins.uninstall`
         public static var pluginsUninstall: String { fmPick("卸载", "Uninstall") }
 
         /// `admin.plugins.uninstallConfirm`
         public static func pluginsUninstallConfirm(name: String) -> String {
-            fmPick("卸载「\(name)」？已安装的插件包会被移除，相关分享卡片将不再可用。", "Uninstall “\(name)”? Its package will be removed and its share cards will no longer be available.")
+            fmPick("卸载「\(name)」？已安装的插件包会被卸载，相关分享卡片将不再可用。", "Uninstall \"\(name)\"? The installed plugin package will be removed, and the related share cards will no longer be available.")
         }
 
         /// `admin.plugins.uninstallFailed`
@@ -485,7 +494,7 @@ public enum L10n {
         public static var usersTitle: String { fmPick("团队成员", "Team members") }
     }
 
-    /// `article.*`：55 条文案。
+    /// `article.*`：58 条文案。
     @MainActor
     public enum Article {
         /// `article.autosaveFailed`
@@ -498,16 +507,16 @@ public enum L10n {
         public static var createFailed: String { fmPick("创建文章失败", "Failed to create the article") }
 
         /// `article.deleteConfirm`
-        public static var deleteConfirm: String { fmPick("删除这篇文章？", "Delete this article?") }
+        public static var deleteConfirm: String { fmPick("将这篇文章移到回收站？", "Move this article to trash?") }
 
         /// `article.deleteDescription`
         public static var deleteDescription: String { fmPick("文章会移到回收站，之后可以在文章列表中恢复。", "It moves to the recycle bin, and you can restore it from the article list.") }
 
         /// `article.deleteFailed`
-        public static var deleteFailed: String { fmPick("删除失败", "Failed to delete") }
+        public static var deleteFailed: String { fmPick("移到回收站失败", "Failed to move to trash") }
 
         /// `article.deleted`
-        public static var deleted: String { fmPick("文章已移入回收站。", "Article moved to the recycle bin.") }
+        public static var deleted: String { fmPick("文章已移到回收站。", "Article moved to trash.") }
 
         /// `article.descriptionHint`
         public static var descriptionHint: String { fmPick("显示在搜索结果和社交卡片上，160 字以内效果最好。", "Shown in search results and social cards; under 160 characters works best.") }
@@ -554,6 +563,9 @@ public enum L10n {
         /// `article.publishFailed`
         public static var publishFailed: String { fmPick("发布失败，请重试。", "Publish failed; please retry.") }
 
+        /// `article.publishOptions`
+        public static var publishOptions: String { fmPick("自定义链接与摘要", "Custom link & summary") }
+
         /// `article.publishSuccess`
         public static var publishSuccess: String { fmPick("文章已发布。", "Article published.") }
 
@@ -571,6 +583,9 @@ public enum L10n {
 
         /// `article.restored`
         public static var restored: String { fmPick("文章已恢复。", "Article restored.") }
+
+        /// `article.saveFailedRetry`
+        public static var saveFailedRetry: String { fmPick("保存失败，重试", "Save failed, retry") }
 
         /// `article.saved`
         public static var saved: String { fmPick("已保存", "Saved") }
@@ -629,11 +644,14 @@ public enum L10n {
         /// `article.toolTaskList`
         public static var toolTaskList: String { fmPick("任务列表", "Task list") }
 
-        /// `article.unpublishAction`
-        public static var unpublishAction: String { fmPick("下线", "Unpublish") }
+        /// `article.toolbarLabel`
+        public static var toolbarLabel: String { fmPick("格式工具栏", "Formatting toolbar") }
 
         /// `article.unpublishDescription`
         public static var unpublishDescription: String { fmPick("下线后公开链接立即失效，搜索引擎会在下次抓取时收到 404。", "Unpublishing takes the public link down immediately; search engines get a 404 on the next crawl.") }
+
+        /// `article.unpublishFailed`
+        public static var unpublishFailed: String { fmPick("下线失败，请重试。", "Unpublish failed; please retry.") }
 
         /// `article.unpublishSuccess`
         public static var unpublishSuccess: String { fmPick("文章已下线。", "Article unpublished.") }
@@ -663,7 +681,7 @@ public enum L10n {
         public static var unavailable: String { fmPick("文件加载失败，可能已被删除。", "The file failed to load; it may have been deleted.") }
     }
 
-    /// `auth.*`：134 条文案。
+    /// `auth.*`：126 条文案。
     @MainActor
     public enum Auth {
         /// `auth.accountTitle`
@@ -696,8 +714,8 @@ public enum L10n {
         /// `auth.captchaRequired`
         public static var captchaRequired: String { fmPick("请先完成验证码。", "Complete the captcha first.") }
 
-        /// `auth.captchaVerifying`
-        public static var captchaVerifying: String { fmPick("验证码校验中…", "Verifying captcha…") }
+        /// `auth.captchaVerifyAction`
+        public static var captchaVerifyAction: String { fmPick("完成验证", "Verify captcha") }
 
         /// `auth.changeAvatar`
         public static var changeAvatar: String { fmPick("更换头像", "Change avatar") }
@@ -735,9 +753,6 @@ public enum L10n {
         /// `auth.createToken`
         public static var createToken: String { fmPick("创建令牌", "Create token") }
 
-        /// `auth.creatingToken`
-        public static var creatingToken: String { fmPick("正在创建…", "Creating…") }
-
         /// `auth.currentPassword`
         public static var currentPassword: String { fmPick("当前密码", "Current password") }
 
@@ -761,7 +776,7 @@ public enum L10n {
 
         /// `auth.deleteTokenConfirm`
         public static func deleteTokenConfirm(name: String) -> String {
-            fmPick("删除后该令牌将从列表中永久移除。确定删除「\(name)」吗？", "The token will be permanently removed from the list. Delete “\(name)”?")
+            fmPick("删除「\(name)」？该令牌将从列表中永久移除。", "Delete \"\(name)\"? This token will be permanently removed from the list.")
         }
 
         /// `auth.displayName`
@@ -777,7 +792,7 @@ public enum L10n {
         public static var emailOrUsername: String { fmPick("邮箱或用户名", "Email or username") }
 
         /// `auth.emailOrUsernamePlaceholder`
-        public static var emailOrUsernamePlaceholder: String { fmPick("you@example.com 或 @username", "you@example.com or @username") }
+        public static var emailOrUsernamePlaceholder: String { fmPick("邮箱或 @用户名", "Email or @username") }
 
         /// `auth.emailTitle`
         public static var emailTitle: String { fmPick("修改邮箱", "Change email") }
@@ -802,9 +817,6 @@ public enum L10n {
 
         /// `auth.forgotPasswordSelfHostHint`
         public static var forgotPasswordSelfHostHint: String { fmPick("此部署未配置邮件服务，请使用恢复密钥重置：", "This deployment has no email provider configured. Reset with the recovery key instead:") }
-
-        /// `auth.forgotPasswordSending`
-        public static var forgotPasswordSending: String { fmPick("发送中…", "Sending…") }
 
         /// `auth.forgotPasswordSent`
         public static var forgotPasswordSent: String { fmPick("如果该邮箱已注册，重置邮件已发出（1 小时内有效）。请到邮箱点击链接设置新密码。", "If that address is registered, a reset email is on its way. The link expires in 1 hour — click it to choose a new password.") }
@@ -843,13 +855,10 @@ public enum L10n {
         public static var newPassword: String { fmPick("新密码", "New password") }
 
         /// `auth.noEmailProviderNote`
-        public static var noEmailProviderNote: String { fmPick("本实例未配置邮件服务：忘记密码与邮件验证功能关闭，密码找回需管理员协助。", "This deployment has no email provider: forgot-password and email verification are disabled, and password recovery needs administrator help.") }
+        public static var noEmailProviderNote: String { fmPick("未配置邮件服务：找回密码与邮箱验证已关闭，需管理员协助重置。", "No email provider configured: password reset and email verification are disabled; contact an admin to recover access.") }
 
         /// `auth.noTokens`
         public static var noTokens: String { fmPick("还没有个人访问令牌，在上方创建一个。", "No personal access tokens yet — create one above.") }
-
-        /// `auth.oneTimeSetup`
-        public static var oneTimeSetup: String { fmPick("一次性初始化", "One-time setup") }
 
         /// `auth.password`
         public static var password: String { fmPick("密码", "Password") }
@@ -881,9 +890,6 @@ public enum L10n {
         /// `auth.registerTitle`
         public static var registerTitle: String { fmPick("注册 FlareMo 账户", "Create a FlareMo account") }
 
-        /// `auth.registering`
-        public static var registering: String { fmPick("正在注册…", "Signing up…") }
-
         /// `auth.registrationClosed`
         public static var registrationClosed: String { fmPick("当前未开放注册，请联系管理员。", "Registration is currently closed. Contact your administrator.") }
 
@@ -899,9 +905,6 @@ public enum L10n {
         /// `auth.resendVerification`
         public static var resendVerification: String { fmPick("重新发送验证邮件", "Resend verification email") }
 
-        /// `auth.resendVerificationSending`
-        public static var resendVerificationSending: String { fmPick("发送中…", "Sending…") }
-
         /// `auth.resendVerificationSent`
         public static var resendVerificationSent: String { fmPick("验证邮件已重新发送，请查收。", "Verification email resent. Check your inbox.") }
 
@@ -910,11 +913,14 @@ public enum L10n {
 
         /// `auth.revokeTokenConfirm`
         public static func revokeTokenConfirm(name: String) -> String {
-            fmPick("撤销后使用该令牌的客户端将立即失去访问权限，且无法恢复。确定撤销「\(name)」吗？", "Clients using this token lose access immediately and it cannot be restored. Revoke “\(name)”?")
+            fmPick("撤销「\(name)」？使用该令牌的客户端将立即失去访问权限，且无法恢复。", "Revoke \"\(name)\"? Clients using this token will immediately lose access, and this cannot be undone.")
         }
 
         /// `auth.revoked`
         public static var revoked: String { fmPick("已撤销", "Revoked") }
+
+        /// `auth.saveAvatar`
+        public static var saveAvatar: String { fmPick("保存头像", "Save avatar") }
 
         /// `auth.saveName`
         public static var saveName: String { fmPick("保存姓名", "Save name") }
@@ -922,23 +928,14 @@ public enum L10n {
         /// `auth.saveUsername`
         public static var saveUsername: String { fmPick("保存用户名", "Save username") }
 
-        /// `auth.saving`
-        public static var saving: String { fmPick("正在保存…", "Saving…") }
-
         /// `auth.sessionNotStored`
         public static var sessionNotStored: String { fmPick("登录已通过，但浏览器未能保存登录状态；请检查是否禁用了本站 Cookie 后重试。", "Sign-in succeeded, but the browser did not keep the session. Check whether cookies for this site are blocked, then try again.") }
-
-        /// `auth.settingUp`
-        public static var settingUp: String { fmPick("正在初始化…", "Setting up…") }
 
         /// `auth.setupDescription`
         public static var setupDescription: String { fmPick("此页面只在实例尚未初始化时可用，完成后将永久关闭。", "This page is available only while the instance is uninitialized and permanently closes after setup.") }
 
         /// `auth.setupFailed`
         public static var setupFailed: String { fmPick("初始化失败。请检查输入；若已部分完成，请联系管理员恢复。", "Setup could not finish. Check the input; if it partially completed, ask an administrator to recover it.") }
-
-        /// `auth.setupSecretNotice`
-        public static var setupSecretNotice: String { fmPick("初始化密钥仅用于本次初始化，请从安全渠道获取。", "The setup secret is used only for this one-time setup. Obtain it through a secure channel.") }
 
         /// `auth.setupTitle`
         public static var setupTitle: String { fmPick("创建首个工作区账户", "Create the first workspace account") }
@@ -963,9 +960,6 @@ public enum L10n {
 
         /// `auth.signUp`
         public static var signUp: String { fmPick("注册", "Sign up") }
-
-        /// `auth.signingIn`
-        public static var signingIn: String { fmPick("正在登录…", "Signing in…") }
 
         /// `auth.socialSignInHint`
         public static var socialSignInHint: String { fmPick("或通过以下方式继续", "or continue with") }
@@ -1225,10 +1219,10 @@ public enum L10n {
         public static var emailInUse: String { fmPick("该邮箱已被使用，请换一个。", "That email is already in use. Use a different one.") }
 
         /// `common.export`
-        public static var export: String { fmPick("导出", "Export") }
+        public static var export: String { fmPick("导出记录", "Export records") }
 
         /// `common.import`
-        public static var `import`: String { fmPick("导入", "Import") }
+        public static var `import`: String { fmPick("导入记录", "Import records") }
 
         /// `common.loading`
         public static var loading: String { fmPick("加载中…", "Loading…") }
@@ -1410,7 +1404,7 @@ public enum L10n {
         public static var wikiLink: String { fmPick("引用记录", "Link a note") }
     }
 
-    /// `connect.*`：37 条文案。
+    /// `connect.*`：36 条文案。
     @MainActor
     public enum Connect {
         /// `connect.approvedDescription`
@@ -1526,14 +1520,11 @@ public enum L10n {
         /// `connect.submit`
         public static var submit: String { fmPick("批准配对", "Approve pairing") }
 
-        /// `connect.submitting`
-        public static var submitting: String { fmPick("正在批准…", "Approving…") }
-
         /// `connect.title`
         public static var title: String { fmPick("批准配对", "Approve a pairing") }
     }
 
-    /// `detail.*`：30 条文案。
+    /// `detail.*`：29 条文案。
     @MainActor
     public enum Detail {
         /// `detail.backlinks`
@@ -1547,6 +1538,9 @@ public enum L10n {
 
         /// `detail.createShare`
         public static var createShare: String { fmPick("创建分享", "Create share") }
+
+        /// `detail.diffLegend`
+        public static var diffLegend: String { fmPick("旧版本 (−) → 当前 (+)", "Old version (−) → Current (+)") }
 
         /// `detail.graphCenter`
         public static var graphCenter: String { fmPick("本篇", "This note") }
@@ -1579,7 +1573,7 @@ public enum L10n {
         public static var related: String { fmPick("相关记录", "Related notes") }
 
         /// `detail.relatedMemoPlaceholder`
-        public static var relatedMemoPlaceholder: String { fmPick("搜索记录内容或输入记录 ID", "Search note content or enter a note ID") }
+        public static var relatedMemoPlaceholder: String { fmPick("搜索要关联的记录内容", "Search note content to link") }
 
         /// `detail.relatedSharedTags`
         public static func relatedSharedTags(tags: String) -> String {
@@ -1591,12 +1585,6 @@ public enum L10n {
 
         /// `detail.relationGraph`
         public static var relationGraph: String { fmPick("关系图", "Graph") }
-
-        /// `detail.relationType.comment`
-        public static var relationTypeComment: String { fmPick("评论", "Comment") }
-
-        /// `detail.relationType.reference`
-        public static var relationTypeReference: String { fmPick("引用", "Reference") }
 
         /// `detail.relations`
         public static var relations: String { fmPick("关联", "Links") }
@@ -1631,7 +1619,17 @@ public enum L10n {
         public static var unavailable: String { fmPick("记录不可用", "Note unavailable") }
     }
 
-    /// `explorer.*`：37 条文案。
+    /// `editor.*`：2 条文案。
+    @MainActor
+    public enum Editor {
+        /// `editor.discardChanges`
+        public static var discardChanges: String { fmPick("放弃修改", "Discard changes") }
+
+        /// `editor.unsavedEscHint`
+        public static var unsavedEscHint: String { fmPick("有未保存更改，再按 Esc 放弃", "Unsaved changes — press Esc again to discard") }
+    }
+
+    /// `explorer.*`：31 条文案。
     @MainActor
     public enum Explorer {
         /// `explorer.backToToday`
@@ -1676,18 +1674,6 @@ public enum L10n {
             fmPick("\(count) 条记录", "\(count) notes")
         }
 
-        /// `explorer.periodAfternoon`
-        public static var periodAfternoon: String { fmPick("下午（12–18）", "Afternoon (12-18)") }
-
-        /// `explorer.periodEvening`
-        public static var periodEvening: String { fmPick("晚间（18–24）", "Evening (18-24)") }
-
-        /// `explorer.periodMorning`
-        public static var periodMorning: String { fmPick("早晨（06–12）", "Morning (06-12)") }
-
-        /// `explorer.periodNight`
-        public static var periodNight: String { fmPick("夜间（00–06）", "Night (00-06)") }
-
         /// `explorer.previousPeriod`
         public static var previousPeriod: String { fmPick("上一期", "Previous period") }
 
@@ -1723,14 +1709,8 @@ public enum L10n {
             fmPick("删除标签 \(tag)？相关记录中的 #标签 会被移除。", "Delete tag \(tag)? The #tag in related notes will be removed.")
         }
 
-        /// `explorer.tagDeleteFailed`
-        public static var tagDeleteFailed: String { fmPick("删除标签失败，请重试", "Delete failed, please retry") }
-
         /// `explorer.tagDeleted`
         public static var tagDeleted: String { fmPick("标签已删除", "Tag deleted") }
-
-        /// `explorer.tagRenameFailed`
-        public static var tagRenameFailed: String { fmPick("重命名失败，请重试", "Rename failed, please retry") }
 
         /// `explorer.tags`
         public static var tags: String { fmPick("标签", "Tags") }
@@ -1792,7 +1772,7 @@ public enum L10n {
         public static var zoomOut: String { fmPick("缩小", "Zoom out") }
     }
 
-    /// `insight.*`：20 条文案。
+    /// `insight.*`：18 条文案。
     @MainActor
     public enum Insight {
         /// `insight.checkAgain`
@@ -1801,11 +1781,8 @@ public enum L10n {
         /// `insight.createFailed`
         public static var createFailed: String { fmPick("洞察任务创建失败，请稍后重试。", "Couldn't create the insight task. Try again later.") }
 
-        /// `insight.creating`
-        public static var creating: String { fmPick("正在提交…", "Submitting…") }
-
         /// `insight.delete`
-        public static var delete: String { fmPick("删除", "Delete") }
+        public static var delete: String { fmPick("删除洞察", "Delete insight") }
 
         /// `insight.deleteDescription`
         public static var deleteDescription: String { fmPick("删除后无法恢复。", "This can't be undone.") }
@@ -1818,9 +1795,6 @@ public enum L10n {
 
         /// `insight.deleted`
         public static var deleted: String { fmPick("已删除这条洞察", "Insight deleted") }
-
-        /// `insight.description`
-        public static var description: String { fmPick("让已连接的 AI 客户端读一遍这条记录，给出一份简短洞察。", "Let a connected AI client read this note and return a short insight.") }
 
         /// `insight.emptyResult`
         public static var emptyResult: String { fmPick("AI 客户端返回了空结果。", "The AI client returned an empty result.") }
@@ -1916,7 +1890,7 @@ public enum L10n {
         public static var imageUnavailable: String { fmPick("图片无法加载", "Image unavailable") }
     }
 
-    /// `memo.*`：21 条文案。
+    /// `memo.*`：20 条文案。
     @MainActor
     public enum Memo {
         /// `memo.convertToTask`
@@ -1980,9 +1954,6 @@ public enum L10n {
 
         /// `memo.visibilityAndShare`
         public static var visibilityAndShare: String { fmPick("可见性与分享", "Visibility & Sharing") }
-
-        /// `memo.visibilityDialogDescription`
-        public static var visibilityDialogDescription: String { fmPick("管理此条记录的访问权限与公开链接。", "Manage access permissions and public share link.") }
     }
 
     /// `nav.*`：6 条文案。
@@ -2081,17 +2052,11 @@ public enum L10n {
         /// `projects.archivedGroup`
         public static var archivedGroup: String { fmPick("已归档", "Archived") }
 
-        /// `projects.deleteProjectDescription`
-        public static var deleteProjectDescription: String { fmPick("项目及其所有任务都会被删除，此操作不可撤销。", "The project and all its tasks will be deleted. This cannot be undone.") }
+        /// `projects.createProject`
+        public static var createProject: String { fmPick("创建项目", "Create project") }
 
-        /// `projects.deleteProjectTitle`
-        public static var deleteProjectTitle: String { fmPick("删除项目？", "Delete project?") }
-
-        /// `projects.deleteTaskDescription`
-        public static var deleteTaskDescription: String { fmPick("此任务将被永久删除。", "This task will be permanently deleted.") }
-
-        /// `projects.deleteTaskTitle`
-        public static var deleteTaskTitle: String { fmPick("删除任务？", "Delete task?") }
+        /// `projects.createTask`
+        public static var createTask: String { fmPick("创建任务", "Create task") }
 
         /// `projects.editProject`
         public static var editProject: String { fmPick("编辑项目", "Edit project") }
@@ -2127,7 +2092,7 @@ public enum L10n {
         public static var fromMemo: String { fmPick("来自记录", "From note") }
 
         /// `projects.group.doneToday`
-        public static var groupDoneToday: String { fmPick("今天已完成", "Done today") }
+        public static var groupDoneToday: String { fmPick("已完成", "Completed") }
 
         /// `projects.group.overdue`
         public static var groupOverdue: String { fmPick("已逾期", "Overdue") }
@@ -2176,6 +2141,12 @@ public enum L10n {
         /// `projects.quickAdd.tomorrow`
         public static var quickAddTomorrow: String { fmPick("明天到期", "Due tomorrow") }
 
+        /// `projects.saveProject`
+        public static var saveProject: String { fmPick("保存项目", "Save project") }
+
+        /// `projects.saveTask`
+        public static var saveTask: String { fmPick("保存任务", "Save task") }
+
         /// `projects.setStatus`
         public static var setStatus: String { fmPick("设为状态", "Set status") }
 
@@ -2198,7 +2169,7 @@ public enum L10n {
         public static var trashEmpty: String { fmPick("回收站是空的", "Trash is empty") }
 
         /// `projects.unarchive`
-        public static var unarchive: String { fmPick("恢复", "Restore") }
+        public static var unarchive: String { fmPick("取消归档", "Unarchive") }
 
         /// `projects.unassigned`
         public static var unassigned: String { fmPick("未分配", "Unassigned") }
@@ -2271,39 +2242,9 @@ public enum L10n {
         public static var unsupported: String { fmPick("当前浏览器环境不支持网页推送提醒（iOS 请先将站点添加到主屏幕）。", "Web push notifications are not supported in this browser (on iOS, add FlareMo to your Home Screen first).") }
     }
 
-    /// `pwa.*`：14 条文案。
+    /// `pwa.*`：4 条文案。
     @MainActor
     public enum Pwa {
-        /// `pwa.dismiss`
-        public static var dismiss: String { fmPick("不再提示", "Don't show again") }
-
-        /// `pwa.installButton`
-        public static var installButton: String { fmPick("安装 FlareMo", "Install FlareMo") }
-
-        /// `pwa.installDescription`
-        public static var installDescription: String { fmPick("把 FlareMo 装到桌面或主屏幕，像原生应用一样打开，并支持离线记录与自动同步。", "Install FlareMo to your desktop or home screen to open it like a native app, with offline capture and automatic sync.") }
-
-        /// `pwa.installTitle`
-        public static var installTitle: String { fmPick("安装桌面应用", "Install desktop app") }
-
-        /// `pwa.installUnavailable`
-        public static var installUnavailable: String { fmPick("当前浏览器不支持一键安装。", "This browser cannot install the app directly.") }
-
-        /// `pwa.installedDescription`
-        public static var installedDescription: String { fmPick("当前已在独立窗口中运行。离线记录会在恢复联网后自动同步。", "Running in its own window. Offline notes sync automatically once you are back online.") }
-
-        /// `pwa.installedTitle`
-        public static var installedTitle: String { fmPick("已安装为应用", "Installed as an app") }
-
-        /// `pwa.iosHint`
-        public static var iosHint: String { fmPick("在 Safari 中点击「分享」，再选择「添加到主屏幕」，即可安装。", "In Safari, tap Share and choose “Add to Home Screen” to install.") }
-
-        /// `pwa.offlineDescription`
-        public static var offlineDescription: String { fmPick("断网时仍可继续写记录与草稿，重新联网后按顺序自动提交。", "Keep writing notes and drafts without a connection; they submit in order once access returns.") }
-
-        /// `pwa.offlineTitle`
-        public static var offlineTitle: String { fmPick("离线可用", "Works offline") }
-
         /// `pwa.updateAvailable`
         public static var updateAvailable: String { fmPick("有新版本可用", "A new version is available") }
 
@@ -2356,7 +2297,7 @@ public enum L10n {
         public static var seek: String { fmPick("播放进度", "Playback position") }
     }
 
-    /// `recover.*`：7 条文案。
+    /// `recover.*`：6 条文案。
     @MainActor
     public enum Recover {
         /// `recover.description`
@@ -2371,9 +2312,6 @@ public enum L10n {
         /// `recover.submit`
         public static var submit: String { fmPick("恢复密码", "Recover password") }
 
-        /// `recover.submitting`
-        public static var submitting: String { fmPick("正在恢复…", "Recovering…") }
-
         /// `recover.success`
         public static var success: String { fmPick("owner 密码已恢复。现在可以登录。", "Owner password recovered. You can now sign in.") }
 
@@ -2381,7 +2319,7 @@ public enum L10n {
         public static var title: String { fmPick("管理员恢复", "Administrator recovery") }
     }
 
-    /// `reset.*`：7 条文案。
+    /// `reset.*`：6 条文案。
     @MainActor
     public enum Reset {
         /// `reset.description`
@@ -2396,9 +2334,6 @@ public enum L10n {
         /// `reset.submit`
         public static var submit: String { fmPick("重设密码", "Reset password") }
 
-        /// `reset.submitting`
-        public static var submitting: String { fmPick("正在重设…", "Resetting…") }
-
         /// `reset.success`
         public static var success: String { fmPick("密码已更新。现在可以用新密码登录。", "Password updated. You can now sign in with it.") }
 
@@ -2406,7 +2341,7 @@ public enum L10n {
         public static var title: String { fmPick("重设密码", "Reset password") }
     }
 
-    /// `review.*`：59 条文案。
+    /// `review.*`：55 条文案。
     @MainActor
     public enum Review {
         /// `review.archive`
@@ -2484,6 +2419,9 @@ public enum L10n {
         /// `review.mutedRestore`
         public static var mutedRestore: String { fmPick("全部恢复", "Restore all") }
 
+        /// `review.mutedRestored`
+        public static var mutedRestored: String { fmPick("已恢复所有不再回顾的记录", "All muted notes restored to review") }
+
         /// `review.mutedTitle`
         public static var mutedTitle: String { fmPick("设为不再回顾的记录", "Notes set to not show again") }
 
@@ -2543,19 +2481,6 @@ public enum L10n {
             fmPick("从 \(start) 到 \(end)", "From \(start) to \(end)")
         }
 
-        /// `review.todayIntro`
-        public static func todayIntro(count: String) -> String {
-            fmPick("还有 \(count) 条旧记录等你重读。", "\(count) old notes left to reread today.")
-        }
-
-        /// `review.todayIntroDone`
-        public static func todayIntroDone(count: String) -> String {
-            fmPick("今天的 \(count) 条旧记录都读过了。", "All \(count) of today's old notes are read.")
-        }
-
-        /// `review.todayIntroEmpty`
-        public static var todayIntroEmpty: String { fmPick("今天没有要重读的旧记录。", "No old notes to reread today.") }
-
         /// `review.viaJump`
         public static var viaJump: String { fmPick("一次大跨越", "A big leap") }
 
@@ -2596,12 +2521,6 @@ public enum L10n {
             fmPick("已走过 \(count) 条", "\(count) stops so far")
         }
 
-        /// `review.walkIntro`
-        public static var walkIntro: String { fmPick("从一条旧记录出发，沿着标签和引用走到下一条。", "Start from an old note and follow its tags and links to the next one.") }
-
-        /// `review.walkKeyHint`
-        public static var walkKeyHint: String { fmPick("← → 键也能走", "← → keys work too") }
-
         /// `review.weeksAgo`
         public static func weeksAgo(count: String) -> String {
             fmPick("\(count) 周前", "\(count) weeks ago")
@@ -2626,7 +2545,7 @@ public enum L10n {
         public static var label: String { fmPick("记录范围", "Note scope") }
     }
 
-    /// `search.*`：21 条文案。
+    /// `search.*`：20 条文案。
     @MainActor
     public enum Search {
         /// `search.actionNewMemo`
@@ -2649,9 +2568,6 @@ public enum L10n {
 
         /// `search.noResultsHint`
         public static var noResultsHint: String { fmPick("关键词没找到？试试语义搜索，按意思来找。", "No keyword matches? Try semantic search — find by meaning instead.") }
-
-        /// `search.pressEnterHint`
-        public static var pressEnterHint: String { fmPick("按回车查看", "Press Enter to view") }
 
         /// `search.remoteUnavailable`
         public static var remoteUnavailable: String { fmPick("全局搜索暂不可用，当前仅显示本地匹配结果", "Global search is unavailable. Showing local matches only.") }
@@ -2744,7 +2660,7 @@ public enum L10n {
         public static var title: String { fmPick("设置", "Settings") }
     }
 
-    /// `share.*`：21 条文案。
+    /// `share.*`：19 条文案。
     @MainActor
     public enum Share {
         /// `share.copyFailed`
@@ -2759,9 +2675,6 @@ public enum L10n {
         /// `share.exportImage`
         public static var exportImage: String { fmPick("导出图片", "Export image") }
 
-        /// `share.exporting`
-        public static var exporting: String { fmPick("导出中…", "Exporting…") }
-
         /// `share.generatingLink`
         public static var generatingLink: String { fmPick("正在生成链接…", "Generating link…") }
 
@@ -2772,9 +2685,6 @@ public enum L10n {
         public static func imageStats(count: String, days: String) -> String {
             fmPick("\(count) 条记录 · \(days) 天", "\(count) notes · \(days) days")
         }
-
-        /// `share.imageSubtitle`
-        public static var imageSubtitle: String { fmPick("选一个模板，导出成图片", "Pick a template and export it as an image") }
 
         /// `share.imageTitle`
         public static var imageTitle: String { fmPick("生成图片卡片", "Create image card") }
@@ -2813,7 +2723,7 @@ public enum L10n {
         public static var unavailableDescription: String { fmPick("链接可能已过期、被撤销或对应记录不可公开访问。", "The link may have expired, been revoked, or point to a note that is no longer public.") }
     }
 
-    /// `shortcuts.*`：11 条文案。
+    /// `shortcuts.*`：10 条文案。
     @MainActor
     public enum Shortcuts {
         /// `shortcuts.cancel`
@@ -2839,9 +2749,6 @@ public enum L10n {
 
         /// `shortcuts.sidebar`
         public static var sidebar: String { fmPick("收起或展开侧栏", "Collapse or expand the sidebar") }
-
-        /// `shortcuts.subtitle`
-        public static var subtitle: String { fmPick("随时可用的全局快捷键。", "Global shortcuts, available anywhere.") }
 
         /// `shortcuts.theme`
         public static var theme: String { fmPick("切换明暗模式", "Toggle dark mode") }
@@ -2894,7 +2801,7 @@ public enum L10n {
         public static var team: String { fmPick("团队空间", "Team Space") }
     }
 
-    /// `theme.*`：9 条文案。
+    /// `theme.*`：8 条文案。
     @MainActor
     public enum Theme {
         /// `theme.dark`
@@ -2909,9 +2816,6 @@ public enum L10n {
         /// `theme.lightDescription`
         public static var lightDescription: String { fmPick("保持素雅明亮的界面风格", "Clean and bright classic interface") }
 
-        /// `theme.previewDetails`
-        public static var previewDetails: String { fmPick("快捷键", "Shortcuts") }
-
         /// `theme.shortcutTip`
         public static var shortcutTip: String { fmPick("在任何非输入区域按 D 键可快速切换明暗模式", "Press D in non-input areas to quickly toggle theme") }
 
@@ -2925,7 +2829,7 @@ public enum L10n {
         public static var title: String { fmPick("外观模式", "Appearance") }
     }
 
-    /// `toast.*`：53 条文案。
+    /// `toast.*`：51 条文案。
     @MainActor
     public enum Toast {
         /// `toast.accessRequired`
@@ -3001,13 +2905,10 @@ public enum L10n {
         public static var projectCreated: String { fmPick("项目已创建", "Project created") }
 
         /// `toast.projectDeleteFailed`
-        public static var projectDeleteFailed: String { fmPick("删除项目失败", "Failed to delete project") }
-
-        /// `toast.projectDeleted`
-        public static var projectDeleted: String { fmPick("项目已删除", "Project deleted") }
+        public static var projectDeleteFailed: String { fmPick("将项目移到回收站失败", "Failed to move project to trash") }
 
         /// `toast.projectUnarchived`
-        public static var projectUnarchived: String { fmPick("项目已恢复", "Project restored") }
+        public static var projectUnarchived: String { fmPick("项目已取消归档", "Project unarchived") }
 
         /// `toast.projectUpdateFailed`
         public static var projectUpdateFailed: String { fmPick("更新项目失败", "Failed to update project") }
@@ -3065,10 +2966,7 @@ public enum L10n {
         public static var taskCreated: String { fmPick("任务已创建", "Task created") }
 
         /// `toast.taskDeleteFailed`
-        public static var taskDeleteFailed: String { fmPick("删除任务失败", "Failed to delete task") }
-
-        /// `toast.taskDeleted`
-        public static var taskDeleted: String { fmPick("任务已删除", "Task deleted") }
+        public static var taskDeleteFailed: String { fmPick("将任务移到回收站失败", "Failed to move task to trash") }
 
         /// `toast.taskPending`
         public static var taskPending: String { fmPick("任务处理中…", "Task in progress…") }
@@ -3149,16 +3047,13 @@ public enum L10n {
         public static var statusSucceeded: String { fmPick("已完成", "Done") }
     }
 
-    /// `update.*`：13 条文案。
+    /// `update.*`：12 条文案。
     @MainActor
     public enum Update {
         /// `update.availableTitle`
         public static func availableTitle(version: String) -> String {
             fmPick("有新版本 \(version)", "New version \(version) available")
         }
-
-        /// `update.badge`
-        public static var badge: String { fmPick("有更新", "Update") }
 
         /// `update.checkFailed`
         public static var checkFailed: String { fmPick("暂时无法检查最新版本。", "Latest version check unavailable right now.") }
@@ -3218,7 +3113,7 @@ public enum L10n {
         public static var imageCompressionDescription: String { fmPick("上传前把图片转为 WebP；关闭后保留原图上传。", "Convert images to WebP before upload. Turn off to upload the original file as-is.") }
     }
 
-    /// `usage.*`：25 条文案。
+    /// `usage.*`：24 条文案。
     @MainActor
     public enum Usage {
         /// `usage.cfD1Rows`
@@ -3228,7 +3123,7 @@ public enum L10n {
         public static var cfD1Storage: String { fmPick("D1 存储", "D1 storage") }
 
         /// `usage.cfDisclaimer`
-        public static var cfDisclaimer: String { fmPick("数据来自 Cloudflare Analytics 官方口径；R2 存储约有 24 小时延迟，最终计费以 Cloudflare Dashboard 为准。", "Figures come from Cloudflare Analytics directly; R2 storage lags by about 24 hours. Final billing is governed by the Cloudflare Dashboard.") }
+        public static var cfDisclaimer: String { fmPick("数据源自 Cloudflare Analytics（R2 延迟约 24 小时），计费以 Cloudflare Dashboard 为准。", "From Cloudflare Analytics (R2 lags ~24h). Final billing follows the Cloudflare Dashboard.") }
 
         /// `usage.cfPartial`
         public static var cfPartial: String { fmPick("部分数据不可用", "Some data unavailable") }
@@ -3290,9 +3185,6 @@ public enum L10n {
         /// `usage.vectorTitle`
         public static var vectorTitle: String { fmPick("向量用量", "Vector usage") }
 
-        /// `usage.vectorUnavailable`
-        public static var vectorUnavailable: String { fmPick("暂时无法获取向量用量。", "Vector usage is unavailable right now.") }
-
         /// `usage.vectors`
         public static var vectors: String { fmPick("向量数", "Vectors") }
     }
@@ -3329,7 +3221,7 @@ public enum L10n {
         public static var publicDescription: String { fmPick("任何获得链接的人均可查看", "Anyone with the link can view") }
     }
 
-    /// `voiceSettings.*`：41 条文案。
+    /// `voiceSettings.*`：33 条文案。
     @MainActor
     public enum VoiceSettings {
         /// `voiceSettings.apiKey`
@@ -3342,16 +3234,10 @@ public enum L10n {
         public static var clearConfig: String { fmPick("清除语音配置", "Clear voice configuration") }
 
         /// `voiceSettings.clearConfirm`
-        public static var clearConfirm: String { fmPick("确定要清除当前的语音服务凭据配置吗？清除后语音转文字功能将被停用。", "Are you sure you want to clear voice service credentials? Speech-to-text will be disabled.") }
+        public static var clearConfirm: String { fmPick("清除当前的语音服务凭据配置？清除后语音转文字功能将被停用。", "Clear the current voice service credentials? Voice-to-text will be disabled after clearing.") }
 
         /// `voiceSettings.configure`
         public static var configure: String { fmPick("配置服务凭据", "Configure credentials") }
-
-        /// `voiceSettings.configured`
-        public static var configured: String { fmPick("凭据已配置", "Credentials configured") }
-
-        /// `voiceSettings.confirmDelete`
-        public static var confirmDelete: String { fmPick("删除凭据并停用语音服务？删除后环境变量不会自动接管，需重新配置。", "Delete credentials and disable voice capture? Environment variables will not take over automatically afterwards; reconfigure to enable again.") }
 
         /// `voiceSettings.credentials`
         public static var credentials: String { fmPick("凭据", "Credentials") }
@@ -3363,22 +3249,16 @@ public enum L10n {
         public static var deleted: String { fmPick("凭据已删除，语音服务已停用。", "Credentials deleted. Voice capture disabled.") }
 
         /// `voiceSettings.description`
-        public static var description: String { fmPick("全站共享服务，仅实例所有者可配置。保存的密钥不会回显，留空保留已存凭据。", "Shared site service, configured only by the instance owner. Saved secrets are never displayed. Leave fields blank to keep credentials saved here.") }
+        public static var description: String { fmPick("全站共享，仅所有者可配置。密钥不回显，留空保留原值。", "Site-wide setting managed by the owner. Saved secrets are never shown; leave fields blank to keep existing values.") }
 
         /// `voiceSettings.enabled`
         public static var enabled: String { fmPick("启用语音记录", "Enable voice capture") }
 
         /// `voiceSettings.envManaged`
-        public static var envManaged: String { fmPick("当前由环境变量（FLAREMO_ASR_*）提供凭据，此处保存的配置将在移除环境变量后生效。", "Credentials currently come from environment variables (FLAREMO_ASR_*). Settings saved here take effect after those variables are removed.") }
+        public static var envManaged: String { fmPick("当前由 FLAREMO_ASR_* 环境变量接管，移除后此处配置才会生效。", "Managed by FLAREMO_ASR_* env vars. Remove them for settings saved here to take effect.") }
 
         /// `voiceSettings.error`
         public static var error: String { fmPick("操作失败，请刷新配置后重试；检查凭据、余额和服务区域。", "Operation failed. Reload settings and check credentials, balance, and region.") }
-
-        /// `voiceSettings.loadError`
-        public static var loadError: String { fmPick("无法加载语音配置，请刷新重试。", "Could not load voice settings. Refresh to retry.") }
-
-        /// `voiceSettings.migration`
-        public static var migration: String { fmPick("首次改用站点设置或切换服务商时，请填写全部凭据；部署环境的密钥不会自动导入。", "Enter all credentials when first switching to site settings or changing provider. Environment secrets are not imported automatically.") }
 
         /// `voiceSettings.minimax`
         public static var minimax: String { fmPick("MiniMax", "MiniMax") }
@@ -3399,13 +3279,10 @@ public enum L10n {
         public static var modelLabel: String { fmPick("识别模型", "Recognition model") }
 
         /// `voiceSettings.plainStore`
-        public static var plainStore: String { fmPick("未设置加密密钥（FLAREMO_VOICE_CONFIG_KEY），凭据将以明文存入数据库（D1 自带静态加密）；配置密钥后再次保存即可升级为加密存储。", "No encryption key (FLAREMO_VOICE_CONFIG_KEY) is set, so credentials are stored as plaintext in the database (D1 is encrypted at rest). Set the key and save again to upgrade to encrypted storage.") }
+        public static var plainStore: String { fmPick("未配置 FLAREMO_VOICE_CONFIG_KEY，凭据以明文存于 D1（静态加密）；配置后重新保存即可升级加密。", "FLAREMO_VOICE_CONFIG_KEY is unset; credentials are stored in plaintext in D1 (encrypted at rest). Set the key and re-save to encrypt.") }
 
         /// `voiceSettings.provider`
         public static var provider: String { fmPick("服务商", "Provider") }
-
-        /// `voiceSettings.save`
-        public static var save: String { fmPick("保存配置", "Save settings") }
 
         /// `voiceSettings.saved`
         public static var saved: String { fmPick("配置已保存。", "Settings saved.") }
@@ -3430,15 +3307,6 @@ public enum L10n {
 
         /// `voiceSettings.testWarning`
         public static var testWarning: String { fmPick("连接测试使用当前生效的配置，可能产生少量云服务费用，不验证实际转写质量。", "Connection tests use the effective settings and may incur cloud charges. They do not verify transcription quality.") }
-
-        /// `voiceSettings.title`
-        public static var title: String { fmPick("语音识别设置", "Voice recognition settings") }
-
-        /// `voiceSettings.unconfigured`
-        public static var unconfigured: String { fmPick("尚未配置", "Not configured") }
-
-        /// `voiceSettings.unreadable`
-        public static var unreadable: String { fmPick("无法解密原凭据。请恢复加密密钥，或删除凭据后重新配置。", "Cannot decrypt saved credentials. Restore the encryption key, or delete and replace the credentials.") }
 
         /// `voiceSettings.volcAccessToken`
         public static var volcAccessToken: String { fmPick("火山引擎 Access Token", "Volcano Engine Access Token") }

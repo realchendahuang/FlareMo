@@ -38,11 +38,46 @@ import FlareMoDesign
 import FlareMoMarkdown
 import SwiftUI
 
+/// 阅读态 Markdown 块级解析结果的有界 LRU 缓存。
+///
+/// 避免 SwiftUI 列表滚动或父视图状态刷新触发 `FMBlockView(markdown:)` 重新跑 cmark-gfm AST 解析。
+@MainActor
+enum FMBlockParseCache {
+    static let capacity = 256
+    private static var entries: [String: [FMBlockContent]] = [:]
+    private static var order: [String] = []
+
+    static func contents(for markdown: String) -> [FMBlockContent] {
+        guard !markdown.isEmpty else { return [] }
+        if let hit = entries[markdown] {
+            if let idx = order.firstIndex(of: markdown), idx != order.count - 1 {
+                order.remove(at: idx)
+                order.append(markdown)
+            }
+            return hit
+        }
+        let parsed = FMBlockParser.contents(in: markdown)
+        entries[markdown] = parsed
+        order.append(markdown)
+        if order.count > capacity {
+            let evicted = order.removeFirst()
+            entries.removeValue(forKey: evicted)
+        }
+        return parsed
+    }
+
+    static func clear() {
+        entries.removeAll(keepingCapacity: false)
+        order.removeAll(keepingCapacity: false)
+    }
+
+    static var count: Int { entries.count }
+}
+
 /// 阅读态 Markdown 视图。
 ///
-/// 最省事的用法：`FMBlockView(markdown: memo.content)`。
-/// 详情页建议先在模型层把 `FMBlockParser.contents(in:)` 的结果缓存下来，
-/// 再用 `FMBlockView(contents:)`，避免每次 body 求值都重新解析。
+/// 最省事的用法：`FMBlockView(markdown: memo.content)`（内部走 `FMBlockParseCache` LRU 缓存）。
+/// 详情页也可以直接传预解析的 `FMBlockView(contents:)`。
 public struct FMBlockView: View {
     /// 已解析好的块（每块带自己的内容文本，span 偏移相对这段文本）。
     public let contents: [FMBlockContent]
@@ -53,7 +88,7 @@ public struct FMBlockView: View {
     /// 点击待办勾选框的回调（参数为正文里 0-based 的第几个待办项）。为 `nil` 时仅只读渲染。
     public let onToggleTodo: ((Int) -> Void)?
 
-    /// 直接渲染 Markdown 源码。
+    /// 直接渲染 Markdown 源码（命中进程内 LRU 缓存，避免滚动/父视图刷新重复跑 AST 解析）。
     public init(
         markdown: String,
         textColor: Color? = nil,
@@ -61,7 +96,7 @@ public struct FMBlockView: View {
         onToggleTodo: ((Int) -> Void)? = nil
     ) {
         self.init(
-            contents: FMBlockParser.contents(in: markdown),
+            contents: FMBlockParseCache.contents(for: markdown),
             textColor: textColor,
             onTagClick: onTagClick,
             onToggleTodo: onToggleTodo

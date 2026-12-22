@@ -143,7 +143,7 @@ export function visibleCardViews(
   const orderIndex = new Map(
     settings.cards.order.map((id, index) => [id, index] as const),
   );
-  return [...visible].sort((a, b) => {
+  return visible.toSorted((a, b) => {
     const aOrder = orderIndex.get(a.id);
     const bOrder = orderIndex.get(b.id);
     if (aOrder !== undefined && bOrder !== undefined) return aOrder - bOrder;

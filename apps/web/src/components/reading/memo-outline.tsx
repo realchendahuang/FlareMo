@@ -33,7 +33,7 @@ export function MemoOutline({
         (records) => {
           const visible = records
             .filter((record) => record.isIntersecting)
-            .sort(
+            .toSorted(
               (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
             );
           if (visible[0]?.target.id) setActiveId(visible[0].target.id);

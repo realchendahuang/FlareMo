@@ -47,7 +47,7 @@ public struct URLSessionSyncTransport: SyncTransport {
             URLQueryItem(name: "limit", value: String(limit)),
         ]
         guard let url = components?.url else { throw SyncError.retryable("URL 组合失败") }
-        let data = try await send(URLRequest(url: url), method: "GET")
+        let data = try await send(URLRequest(url: url), method: "GET", allowNotFoundFailure: false)
         return try Self.decoder.decode(SyncChangesPage.self, from: data)
     }
 
@@ -60,7 +60,7 @@ public struct URLSessionSyncTransport: SyncTransport {
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         urlRequest.httpBody = try Self.encoder.encode(request)
-        let data = try await send(urlRequest, method: "POST")
+        let data = try await send(urlRequest, method: "POST", allowNotFoundFailure: false)
         return try Self.decoder.decode(HydrateResponse.self, from: data)
     }
 
@@ -133,7 +133,9 @@ public struct URLSessionSyncTransport: SyncTransport {
                 serverMemo: nil
             )
         }
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if urlRequest.httpBody != nil {
+            urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
 
         do {
             let data = try await send(urlRequest, method: urlRequest.httpMethod ?? "POST")
@@ -145,6 +147,8 @@ public struct URLSessionSyncTransport: SyncTransport {
                 message: nil,
                 serverMemo: memo
             )
+        } catch is CancellationError {
+            throw CancellationError()
         } catch SyncError.unauthorized {
             throw SyncError.unauthorized
         } catch let SyncHTTPFailure.status(code, _) where code == 404 && operation.op == "delete" {
@@ -212,6 +216,8 @@ public struct URLSessionSyncTransport: SyncTransport {
                 serverMemo: nil,
                 serverEntityId: serverID
             )
+        } catch is CancellationError {
+            throw CancellationError()
         } catch SyncError.unauthorized {
             throw SyncError.unauthorized
         } catch {
@@ -231,20 +237,34 @@ public struct URLSessionSyncTransport: SyncTransport {
         _ request: URLRequest,
         method: String,
         allowRefreshRetry: Bool = true,
-        overrideToken: String? = nil
+        overrideToken: String? = nil,
+        allowNotFoundFailure: Bool = true
     ) async throws -> Data {
         var request = request
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
         let token: String
         if let overrideToken {
             token = overrideToken
         } else {
-            token = try await configuration.accessToken()
+            do {
+                token = try await configuration.accessToken()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch FlareMoAPIError.unauthorized, FlareMoAPIError.notAuthenticated {
+                throw SyncError.unauthorized
+            } catch {
+                throw SyncError.retryable(String(describing: error))
+            }
         }
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await configuration.session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
         } catch {
             throw SyncError.retryable(String(describing: error))
         }
@@ -262,10 +282,16 @@ public struct URLSessionSyncTransport: SyncTransport {
                         request,
                         method: method,
                         allowRefreshRetry: false,
-                        overrideToken: freshToken
+                        overrideToken: freshToken,
+                        allowNotFoundFailure: allowNotFoundFailure
                     )
-                } catch {
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch FlareMoAPIError.unauthorized, FlareMoAPIError.notAuthenticated, SyncError.unauthorized {
                     throw SyncError.unauthorized
+                } catch {
+                    // 断网/超时导致的刷新失败属于瞬态错误，绝不能误判成「凭证已失效」。
+                    throw SyncError.retryable(String(describing: error))
                 }
             }
             throw SyncError.unauthorized
@@ -274,7 +300,10 @@ public struct URLSessionSyncTransport: SyncTransport {
         case 410:
             throw SyncError.cursorExpired
         case 404:
-            throw SyncHTTPFailure.status(404, data)
+            if allowNotFoundFailure {
+                throw SyncHTTPFailure.status(404, data)
+            }
+            throw SyncError.retryable("HTTP 404")
         case 409:
             throw SyncHTTPFailure.status(409, data)
         default:

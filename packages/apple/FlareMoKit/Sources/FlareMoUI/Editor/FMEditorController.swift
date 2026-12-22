@@ -21,7 +21,9 @@
             let selected = range.length > 0 ? source.substring(with: range) : ""
             let replacement = marker + selected + marker
             replace(in: textView, range: range, with: replacement)
-            textView.setSelectedRange(NSRange(location: range.location + marker.count, length: selected.count))
+            textView.setSelectedRange(
+                NSRange(location: range.location + marker.utf16.count, length: selected.utf16.count)
+            )
         }
 
         /// 给选中的每一行加/去前缀（列表、待办、引用）。整段都带了就当作取消。
@@ -50,7 +52,7 @@
             guard textView.shouldChangeText(in: range, replacementString: replacement) else { return }
             textView.textStorage?.replaceCharacters(in: range, with: replacement)
             textView.didChangeText()
-            textView.setSelectedRange(NSRange(location: range.location + replacement.count, length: 0))
+            textView.setSelectedRange(NSRange(location: range.location + replacement.utf16.count, length: 0))
             textView.scrollRangeToVisible(textView.selectedRange())
         }
     }

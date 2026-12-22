@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 import { localized } from "./plugin-row";
 import type { PluginSettingsState } from "./use-plugin-settings";
 
+const draftKey = (cardId: string, specKey: string) => `${cardId}:${specKey}`;
+
 /** Per-card controls: order, default, visibility and the card's own options. */
 export function PluginCardsManager({
   cardRows,
@@ -42,12 +44,10 @@ export function PluginCardsManager({
   );
   const [drafts, setDrafts] = useState<Record<string, string | number>>({});
 
-  const draftKey = (cardId: string, specKey: string) => `${cardId}:${specKey}`;
-
   return (
     <SettingsSectionGroup title={t("admin.plugins.cards")}>
       {cardRows.map((row) => {
-        const isExpanded = expandedCards[row.id] === true;
+        const isExpanded = expandedCards[row.id];
         return (
           <div className="flex flex-col gap-3 px-3.5 py-2.5" key={row.id}>
             <div className="flex items-center justify-between gap-3">

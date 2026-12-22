@@ -40,9 +40,6 @@ import SwiftUI
     /// 3. 撤销栈、查找、听写、服务菜单、无障碍全部走系统原生，不自己实现。
     public struct FMEditorView: NSViewRepresentable {
         @Binding private var text: String
-        private let placeholder: String
-        private let minHeight: CGFloat
-        private let maxHeight: CGFloat
         private let onFocusChange: ((Bool) -> Void)?
         /// 每 +1 一次就抢一次焦点。SwiftUI 的 @FocusState 管不到 NSViewRepresentable，
         /// 所以用「信号计数」这种笨但可靠的办法。
@@ -59,10 +56,8 @@ import SwiftUI
             focusSignal: Int = 0,
             controller: FMEditorController? = nil
         ) {
+            _ = (placeholder, minHeight, maxHeight)
             _text = text
-            self.placeholder = placeholder
-            self.minHeight = minHeight
-            self.maxHeight = maxHeight
             self.onFocusChange = onFocusChange
             self.focusSignal = focusSignal
             self.controller = controller
@@ -141,9 +136,6 @@ import SwiftUI
             /// 上次处理过的焦点信号，用来判断这次 updateNSView 是不是新请求。
             var lastFocusSignal = 0
 
-            /// 已经上过样式的段落范围，用来算"这次改了哪几段"。
-            private var styledRange: NSRange = NSRange(location: 0, length: 0)
-
             init(text: Binding<String>) {
                 self.text = text
             }
@@ -181,18 +173,24 @@ import SwiftUI
                         source: textView.string
                     )
                     storage.endEditing()
-                    styledRange = full
                     textView.needsLayout = true
                     return
                 }
                 restyleAroundSelection(in: textView)
             }
 
-            /// 只重算受影响的段落。这是"打字不卡"的关键：一次按键只动一行。
+            /// 只重算受影响的段落。这是"打字不卡"的关键：一次按键只动一行；
+            /// 若正文含围栏代码块标记，则全量重算以免围栏开合导致下文样式陈旧。
             private func restyleAroundSelection(in textView: NSTextView) {
-                let string = textView.string as NSString
+                let source = textView.string
+                if source.contains("```") || source.contains("~~~") {
+                    apply(text: source, forceFullRestyle: true)
+                    return
+                }
+                let string = source as NSString
                 let selection = textView.selectedRange()
-                let paragraph = string.paragraphRange(for: NSRange(location: selection.location, length: 0))
+                let clampedLocation = min(selection.location, string.length)
+                let paragraph = string.paragraphRange(for: NSRange(location: clampedLocation, length: 0))
                 // 上一段也要重算：删掉段首的 "- " 会让上一段的列表结构变化。
                 let previousEnd = paragraph.location
                 let previousStart = max(0, previousEnd - 1)
@@ -202,12 +200,11 @@ import SwiftUI
                     length: paragraph.location + paragraph.length - start
                 )
 
-                let storage = textView.textStorage!
+                guard let storage = textView.textStorage else { return }
                 storage.beginEditing()
                 FMEditorStyler.applyBaseAttributes(to: storage, range: range)
-                FMEditorStyler.applySpans(to: storage, in: range, source: textView.string)
+                FMEditorStyler.applySpans(to: storage, in: range, source: source)
                 storage.endEditing()
-                styledRange = range
 
                 // 让 SwiftUI 的尺寸跟着换行/删行更新
                 textView.needsLayout = true
@@ -243,7 +240,7 @@ import SwiftUI
         }
 
         public static func applySpans(to storage: NSTextStorage, in range: NSRange, source: String) {
-            let spans = spans(in: source, limitedTo: range)
+            let spans = FMInlineScanner.spans(in: source)
             // 扫描器的 `.heading` span 只覆盖 `# ` 前缀（前缀要单独降色），
             // 但编辑器里整行都该是标题字号——不然写的时候只有井号变大，正文还是 15pt，
             // 和阅读态、Web 编辑器都不一致。这里先算「每行是几级标题」，整行套字号。
@@ -383,12 +380,6 @@ import SwiftUI
             case 3: 16
             default: bodyFontSize
             }
-        }
-
-        /// 行内 span 来自 `FlareMoMarkdown` 的手写扫描器（单遍、无 AST）。
-        /// 10KB 文本 release 约 0.1ms，逐键调用无感。
-        private static func spans(in source: String, limitedTo range: NSRange) -> [FMSourceSpan] {
-            FMInlineScanner.spans(in: source)
         }
     }
 

@@ -78,6 +78,33 @@ export async function attachmentObjectResponse(input: {
     }
   }
 
+  const ifNoneMatch = input.request.headers.get("if-none-match");
+  if (!wantsThumbnail && !r2Range && ifNoneMatch && input.attachment.etag) {
+    const knownEtag = /^(?:W\/)?"/.test(input.attachment.etag)
+      ? input.attachment.etag
+      : `"${input.attachment.etag}"`;
+    if (etagMatches(ifNoneMatch, knownEtag)) {
+      const headers = new Headers();
+      headers.set(
+        "content-type",
+        input.attachment.contentType ?? "application/octet-stream",
+      );
+      headers.set("etag", knownEtag);
+      headers.set("accept-ranges", "bytes");
+      headers.set("cache-control", input.cacheControl);
+      headers.set(
+        "content-disposition",
+        contentDisposition(
+          input.attachment.filename,
+          input.inlineRequested && isInlineSafe(input.attachment.contentType)
+            ? "inline"
+            : "attachment",
+        ),
+      );
+      return new Response(null, { status: 304, headers });
+    }
+  }
+
   const object = await input.bucket.get(
     input.attachment.r2Key,
     r2Range ? { range: r2Range } : undefined,
@@ -102,9 +129,7 @@ export async function attachmentObjectResponse(input: {
     ),
   );
 
-  if (
-    etagMatches(input.request.headers.get("if-none-match"), object.httpEtag)
-  ) {
+  if (etagMatches(ifNoneMatch, object.httpEtag)) {
     cancelStreamBody(object.body);
     return new Response(null, { status: 304, headers });
   }

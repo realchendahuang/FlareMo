@@ -23,7 +23,7 @@ export function compatMemoPayload(
   const payload = { ...record(input.payload) };
   if (Array.isArray(input.tags)) payload.tags = input.tags;
   if (isRecord(input.property)) {
-    const property = input.property as Record<string, unknown>;
+    const property = input.property;
     payload.property = {
       ...(typeof property.title === "string" ? { title: property.title } : {}),
       ...(typeof property.hasLink === "boolean"
