@@ -305,6 +305,115 @@ describe("updateMemo tag re-extraction", () => {
     const tree = await listTagHierarchy(db, member, {});
     expect(tree.map((node) => node.name)).toEqual(["imported-tag"]);
   });
+
+  it("keeps tags when the patch changes only visibility", async () => {
+    // Issue #168: the visibility dialog PATCHes content+visibility; the
+    // visibility-only path (no content, no payload) must keep the stored
+    // tags instead of wiping payload.tags and the memo_tags rows.
+    const memo = await createMemo(db, member, {
+      content: "public note #随笔",
+      visibility: "private",
+      source: "web",
+    });
+    expect(memo.payload.tags).toEqual(["随笔"]);
+    expect(
+      (await listTagHierarchy(db, member, {})).map((node) => ({
+        name: node.name,
+        count: node.count,
+      })),
+    ).toEqual([{ name: "随笔", count: 1 }]);
+
+    await updateMemo(db, member, memo.id, { visibility: "public" });
+    const published = await getMemoById(db, member, memo.id);
+    expect(published.payload.tags).toEqual(["随笔"]);
+    expect(
+      (await listTagHierarchy(db, member, {})).map((node) => ({
+        name: node.name,
+        count: node.count,
+      })),
+    ).toEqual([{ name: "随笔", count: 1 }]);
+  });
+
+  it("keeps client-managed payload tags when the patch changes only visibility", async () => {
+    const memo = await createMemo(db, member, {
+      content: "plain note",
+      visibility: "private",
+      source: "web",
+    });
+    // Tags the content does not spell out (API client / import path).
+    await updateMemo(db, member, memo.id, {
+      payload: { tags: ["api-tag"] },
+    });
+    expect((await getMemoById(db, member, memo.id)).payload.tags).toEqual([
+      "api-tag",
+    ]);
+
+    await updateMemo(db, member, memo.id, { visibility: "public" });
+    const published = await getMemoById(db, member, memo.id);
+    expect(published.payload.tags).toEqual(["api-tag"]);
+    expect(
+      (await listTagHierarchy(db, member, {})).map((node) => node.name),
+    ).toEqual(["api-tag"]);
+  });
+
+  it("keeps client-managed tags through the web visibility PATCH that echoes unchanged content", async () => {
+    // Issue #168's exact repro: an API client manages tags via payload.tags
+    // while the content spells out no #tags. The web visibility dialog then
+    // PATCHes { content: <unchanged>, visibility } — the old code saw
+    // metadataChanged (content present) without a payload and re-derived
+    // tags from the content, wiping payload.tags and deleting every memo_tags
+    // row. The unchanged content must keep the stored tags.
+    const memo = await createMemo(db, member, {
+      content: "plain note without tags",
+      visibility: "private",
+      source: "web",
+    });
+    await updateMemo(db, member, memo.id, {
+      payload: { tags: ["client-tag"] },
+    });
+    expect((await getMemoById(db, member, memo.id)).payload.tags).toEqual([
+      "client-tag",
+    ]);
+    expect(
+      (await listTagHierarchy(db, member, {})).map((node) => node.name),
+    ).toEqual(["client-tag"]);
+
+    await updateMemo(db, member, memo.id, {
+      content: "plain note without tags",
+      visibility: "public",
+    });
+    const published = await getMemoById(db, member, memo.id);
+    expect(published.payload.tags).toEqual(["client-tag"]);
+    expect(
+      (await listTagHierarchy(db, member, {})).map((node) => ({
+        name: node.name,
+        count: node.count,
+      })),
+    ).toEqual([{ name: "client-tag", count: 1 }]);
+  });
+
+  it("re-derives tags on a content edit alongside a visibility change", async () => {
+    // The web dialog PATCHes content+visibility together (issue #168's
+    // original flow): the content edit must still re-extract tags from the
+    // new content instead of freezing the old list.
+    const memo = await createMemo(db, member, {
+      content: "old draft",
+      visibility: "private",
+      source: "web",
+    });
+    await updateMemo(db, member, memo.id, {
+      content: "new draft #随笔",
+      visibility: "public",
+    });
+    const published = await getMemoById(db, member, memo.id);
+    expect(published.payload.tags).toEqual(["随笔"]);
+    expect(
+      (await listTagHierarchy(db, member, {})).map((node) => ({
+        name: node.name,
+        count: node.count,
+      })),
+    ).toEqual([{ name: "随笔", count: 1 }]);
+  });
 });
 
 describe("getMemoStats until anchor", () => {

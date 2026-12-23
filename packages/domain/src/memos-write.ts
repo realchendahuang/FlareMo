@@ -269,17 +269,27 @@ export async function updateMemo(
   if (input.payload !== undefined && nextClientId) {
     nextPayload.client_id = nextClientId;
   }
-  // Tags are domain truth re-derived from the new content on every edit, so
-  // an edit that adds/removes `#tags` updates them. But when the caller sends
-  // an explicit payload (import overwrite, revision restore, API clients
-  // managing tags outside the content), its tags win — content-derived tags
-  // would drop tags the content itself does not spell out.
+  // Tag resolution order:
+  // 1. An explicit payload's tags win outright (import overwrite, revision
+  //    restore, API clients managing tags outside the content).
+  // 2. When the content itself changed, re-derive from it (issue #139): an
+  //    edit that adds/removes `#tags` updates them.
+  // 3. Otherwise keep the stored list. A visibility-only PATCH (issue #168)
+  //    sends {content: <unchanged>, visibility}; re-deriving from the
+  //    unchanged content would drop tags the content does not spell out, so
+  //    the stored tags are authoritative here. A payload that carries no
+  //    tags falls back to re-extraction, matching createMemo.
+  const contentChanged =
+    input.content !== undefined && nextContent !== existing.content;
+  const storedTags = nextPayload.tags;
+  const nextTags =
+    input.payload !== undefined
+      ? storedTags
+      : contentChanged
+        ? extractTags(nextContent)
+        : storedTags;
   const tags = metadataChanged
-    ? normalizeMemoTags(
-        input.payload !== undefined
-          ? (nextPayload.tags ?? extractTags(nextContent))
-          : extractTags(nextContent),
-      )
+    ? normalizeMemoTags(nextTags ?? extractTags(nextContent))
     : [];
   if (metadataChanged) {
     nextPayload.tags = tags;
