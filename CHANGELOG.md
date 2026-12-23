@@ -2,6 +2,25 @@
 
 FlareMo 使用 SemVer。每个 release 都要写清楚升级影响、Cloudflare 资源变化和兼容层变化。
 
+## v0.33.1
+
+**Workers 免费版冷启动与通知轮询优化、修改可见性保留标签修复、PWA manifest 修复、Tone UI 全栈对齐与 Round 2 性能收口。** 无新增数据库 migration、无新环境变量或 Cloudflare 绑定变化；Memos 兼容面与 Better Auth / Origin 安全契约不变，直接升级即可。
+
+### 修复与性能优化
+
+- **避免 Cookie 读路径冷启动加载 Better Auth 并降低通知轮询频率（修复 #163）**：浏览器 Cookie 会话热路径改用纯 Web Crypto HMAC-SHA256 验签 + D1 `auth_sessions` 索引查表（与 Better Auth `better-call` cookie 格式、HTTPS `__Secure-flaremo.session_token` / HTTP `flaremo.session_token` 命名、7 天过期 / 24 小时滑动续期及登出改密即时吊销完全对齐，异常全路径 fail-closed），将 Worker 静态启动图收口在 **177 模块 / 0.54 MiB**（`zod=0`、`better-auth=NO`），大幅降低 Cloudflare Workers Free 10 ms CPU 触发 1102 的概率；前端 `useNotifications()` 补充 `staleTime: 60s`、`refetchInterval: 5m`、`refetchIntervalInBackground: false` 避免后台或高频轮询；在 `docs/deploy.md` 与 `docs/en/deploy.md` 补充 Workers Free 10 ms CPU 边界与 Paid 方案说明。
+- **修复修改记录可见性时标签丢失（修复 #168 / PR #169）**：`updateMemo` 仅更新 `visibility`（未传 `content`）时保留原有标签，不再误清标签索引。
+- **修复 PWA `site.webmanifest` 与工程工具链升级（修复 #164 / #165）**：修正 `apps/web/public/site.webmanifest` 路径问题，并将仓库 lint/format/typecheck 工具链迁移至 Oxc（`oxlint` / `oxfmt`）与 `tsrs`。
+- **Tone UI（TN-BRAND-111）全栈视觉对齐与 Round 2 深度性能收口**：Web、官网、SSR/邮件、DSH 插件与 iOS / Android 原生客户端全面对齐 Tone UI 规范并接入单一真源主题生成器；全仓 `oxlint` 清零 0 警告，落地 `singleUserOnly` 时间线快路径、D1 批量水合、零 R2 D1-ETag 304 缓存与 Web/官网按需懒加载减重。
+
+### 兼容面、认证与升级说明
+
+- **数据库 migration**：无新增 migration（最新仍为 `0050_pat_scope_backfill`）。
+- **Cloudflare 资源与配置**：无新增环境变量、secret、D1/R2/Queue/Workers AI 绑定或 Cloudflare Access 配置变化。
+- **Memos 兼容面与认证安全**：Memos REST / Connect / `/mcp` 兼容子集不变；Better Auth cookie 命名、会话吊销、bootstrap、signup 状态、`FLAREMO_PUBLIC_URL` / `FLAREMO_TRUSTED_ORIGINS` Origin 校验与 PAT `notes` / `admin` scope 契约全部保持不变。
+- **升级步骤**：拉取 `v0.33.1` 直接构建并执行 `pnpm deploy`（或自托管部署 workflow）即可，无需额外手工迁移步骤。
+- **已知问题**：Cloudflare Workers Free 计划单请求 CPU 上限为 10 ms，常规 Cookie 读请求已绕过 Better Auth 冷启动，但登录/注册/改密等首次加载完整 Better Auth 运行时的路径仍可能触及免费档 CPU 限额；如追求零 1102 稳定运行，建议使用 Workers Paid 计划（详见 `docs/deploy.md`）。
+
 ## v0.33.0
 
 **卡片就地编辑附件上传、X/Twitter 链接预览、Ember 3 全站交互打磨与运行时可靠性加固。** 无新增数据库 migration、无新环境变量或 Cloudflare 绑定变化；Memos 兼容面与 Better Auth / Origin 安全契约不变，直接升级即可。
