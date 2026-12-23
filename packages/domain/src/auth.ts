@@ -516,12 +516,14 @@ export async function listFlaremoUsersWithMemberships(
 }
 
 /**
- * Resolve a Better Auth session token for the current-Memos auth facade.
+ * Resolve a Better Auth session token for the browser session fast path and
+ * the current-Memos auth facade.
  *
- * Better Auth's browser session remains the source of truth. This helper only
- * lets a Memos-compatible client carry the opaque session token returned by
- * `/api/v1/auth/signin` in an Authorization header; it does not introduce a
- * second token store or a shared-password fallback.
+ * Better Auth's `auth_sessions` table remains the source of truth: querying D1
+ * directly on every request avoids loading Better Auth on warm/cold browser
+ * requests while preserving immediate invalidation on sign-out and password
+ * reset. Joining `auth_users` here gives `/api/app/me` email/username/image in
+ * the same single indexed query.
  */
 export async function getFlaremoUserByAuthSessionToken(
   db: FlareMoDb,
@@ -530,6 +532,9 @@ export async function getFlaremoUserByAuthSessionToken(
   const row = await db
     .select({
       session: authSessions,
+      authEmail: authUsers.email,
+      authUsername: authUsers.username,
+      authImage: authUsers.image,
       user: users,
       role: authMembers.role,
       expiresAt: authMembers.expiresAt,
@@ -545,6 +550,7 @@ export async function getFlaremoUserByAuthSessionToken(
         ),
     })
     .from(authSessions)
+    .innerJoin(authUsers, eq(authUsers.id, authSessions.userId))
     .innerJoin(authUserLinks, eq(authUserLinks.authUserId, authSessions.userId))
     .innerJoin(users, eq(users.id, authUserLinks.flaremoUserId))
     .leftJoin(authOrganizations, eq(authOrganizations.slug, DEFAULT_TEAM_SLUG))
@@ -566,6 +572,11 @@ export async function getFlaremoUserByAuthSessionToken(
 
   return {
     authUserId: row.session.userId,
+    authUser: {
+      email: row.authEmail,
+      username: row.authUsername,
+      image: row.authImage,
+    },
     session: row.session,
     user: buildTeamViewer(row),
   };

@@ -224,6 +224,18 @@ curl -I "$FLAREMO_URL/api/public/shares/not-a-real-token"
 - The root application, `/api/v1/*`, and `/openapi.json` are not bypassed.
 - Access is not treated as FlareMo application identity; private API requests still use a Better Auth cookie/session bearer or `memos_pat_` PAT.
 
+## Workers Free plan boundaries
+
+FlareMo is a full-featured application (authentication, full-text and vector search, attachments, and queues), so per-request Worker CPU time naturally sits close to Cloudflare Workers **Free plan's 10ms CPU/request hard cap**. The Worker static startup graph has been trimmed to ~542 KiB (`zod=0`, with `better-auth` excluded from the cold-start browser cookie hot path via lightweight HMAC-SHA256 + D1 session verification), and SPA notification polling has been relaxed to 5-minute foreground-only intervals to reduce unnecessary cold-isolate wakeups on idle tabs.
+
+Even so, the Workers Free 10ms CPU/request hard cap remains tight. It can run a lightweight single-user instance, provided you keep these boundaries in mind (observed in issues #138 and #163):
+
+- **Sign-in is the most CPU-intensive path** (argon2/scrypt password verification) and is the first to hit Error 1102 when combined with a cold start or concurrent load.
+- Keeping many workspace tabs open for hours, or running high-frequency polling or bursty concurrent writes, can still occasionally hit Error 1102 on cold isolates (or cause subsequent requests, including `/api/app/health`, to return 503 until the isolate cools down).
+- Bulk operations (large deletes or imports) can also hit single-request Error 1102 near the limit; retrying usually succeeds.
+
+Recommended usage on the Free plan: single user, avoid leaving many workspace tabs open, low-frequency writes, and no high-concurrency automated traffic. Workers Paid removes the 10ms CPU cap and avoids these constraints. If you consistently hit Error 1102 on Workers Free under normal use, confirm whether it matches the scenarios above before upgrading — application configuration cannot bypass the platform cap.
+
 ## Local Development
 
 ```bash

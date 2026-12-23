@@ -54,7 +54,11 @@ export function useNotifications() {
     queryKey: queryKeys.notifications,
     queryFn: listNotifications,
     retry: false,
-    refetchInterval: 60_000,
+    // Avoid waking cold Workers Free isolates every minute on idle/background
+    // tabs; focus, navigation, and opening the dialog still refresh on demand.
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    refetchIntervalInBackground: false,
   });
   const archiveMutation = useMutation({
     mutationFn: archiveNotification,
